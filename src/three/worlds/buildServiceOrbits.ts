@@ -5,12 +5,6 @@ import {
   ServiceSpec,
   WorldSpec,
 } from '../../config/universeData';
-import { SimahMaterialLibrary } from '../materials/simahMaterials';
-import {
-  DIAMOND_BADGE_CONFIG,
-  buildDiamondGlassGeometry,
-  buildDiamondRimGeometry,
-} from './diamondBadgeGeometry';
 import { HoveredServiceProjection } from './types';
 
 export interface ServiceOrbitSystem {
@@ -36,353 +30,69 @@ export interface ServiceOrbitSystem {
   dispose: () => void;
 }
 
-// Pre-allocated math scratchpad (zero GC inside animation loop)
-const _parentWorldQuat = new THREE.Quaternion();
-const _targetLocalQuat = new THREE.Quaternion();
 const _worldPos = new THREE.Vector3();
 const _camUp = new THREE.Vector3();
 const _projected = new THREE.Vector3();
-const _idleRimColor = new THREE.Color(DIAMOND_BADGE_CONFIG.rimIdleHex);
-const _hoverBrandPurple = new THREE.Color(
-  DIAMOND_BADGE_CONFIG.hoverBrandPurpleHex,
-);
-const _hoverWarmGold = new THREE.Color(DIAMOND_BADGE_CONFIG.hoverWarmGoldHex);
-const _hoverRimBlend = new THREE.Color('#c87696');
-const _idleRimEmissive = new THREE.Color('#4a3410');
-const _hoverRimEmissive = new THREE.Color()
-  .copy(_hoverBrandPurple)
-  .lerp(_hoverWarmGold, 0.42);
-const _glassIdleEmissive = new THREE.Color('#090512');
-const _glassHoverEmissive = new THREE.Color()
-  .copy(_hoverBrandPurple)
-  .lerp(_hoverWarmGold, 0.22);
 
-/**
- * Generates a soft inner rounded-square glow texture tinted with SIMAH brand
- * purple (#972587) blended into champagne gold (#E5C158) for hover illumination.
- */
-function createDiamondInnerGlowTexture(): THREE.CanvasTexture {
-  const size = 256;
+// Hand-drawn 24-unit marks with generous negative space at small screen sizes.
+const paths: Record<ServiceIconKey, string> = {
+  identity: 'M3 9 8 4H16L21 9 12 20Z M3 9H21 M8 4 12 9 16 4 M12 9V20',
+  strategy: 'M20 12A8 8 0 1 1 4 12A8 8 0 1 1 20 12 M16 8 13 13 8 16 11 11Z',
+  campaigns: 'M3 10V15H8L19 19V5L8 10Z M8 10V15L10 20',
+  content: 'M4 20 7 9 15 4 20 9 15 17Z M4 20 11 13 M12 7 17 12',
+  film: 'M3 17Q-1 12 3 7 M7 15Q4 12 7 9 M17 9Q20 12 17 15 M21 7Q25 12 21 17 M14 12A2 2 0 1 1 10 12A2 2 0 1 1 14 12',
+  photography: 'M3 8H7L9 5H15L17 8H21V19H3Z M16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13',
+  motion: 'M10 5 21 12 10 19Z M3 9H6 M1 13H6 M4 17H6',
+  direction: 'M6 4H18L21 10 12 15 3 10Z M12 15V20 M8 21 12 16 16 21',
+  labs: 'M9 3H15 M10 3V10L4 20H20L14 10V3 M8 14H16',
+  bootcamps: 'M2 9 12 4 22 9 12 14Z M6 12V17Q12 21 18 17V12',
+  workshops: 'M4 5H20V19H4Z M9 5V19 M15 5V19',
+  shows: 'M12 20 4 12C-1 5 8 2 12 8C16 2 25 5 20 12Z',
+  audio: 'M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11Z M5 10A7 7 0 0 0 19 10 M12 17V21',
+  video: 'M3 6H14V18H3Z M14 11 21 7V17L14 13',
+};
+
+const overrides: Record<string, string> = {
+  'training-storyboard': paths.workshops,
+  'training-graphic-design': paths.content,
+  'podcast-video-episodes': 'M4 19V14 M10 19V11 M16 19V14 M3 10 10 5 15 9 21 3 M16 3H21V8',
+  'podcast-editing-on-demand': 'M12 5C10 2 6 3 6 7C2 8 2 15 6 16C6 21 10 22 12 19C14 22 18 21 18 16C22 15 22 8 18 7C18 3 14 2 12 5V19 M6 7 8 9 M18 16 16 14',
+};
+
+// Bake the satin edge and ink once. No moving specular highlights or stacked glass.
+function badgeTexture(service: ServiceSpec) {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, size, size);
-
-  const grad = ctx.createRadialGradient(
-    size * 0.5,
-    size * 0.48,
-    size * 0.04,
-    size * 0.5,
-    size * 0.5,
-    size * 0.48,
-  );
-  grad.addColorStop(0, 'rgba(229, 193, 88, 0.46)');
-  grad.addColorStop(0.42, 'rgba(151, 37, 135, 0.64)');
-  grad.addColorStop(0.84, 'rgba(151, 37, 135, 0.34)');
-  grad.addColorStop(1, 'rgba(151, 37, 135, 0)');
-
-  ctx.fillStyle = grad;
+  const face = ctx.createLinearGradient(0, 0, 90, 128);
+  face.addColorStop(0, '#482540');
+  face.addColorStop(0.65, '#180f21');
+  face.addColorStop(1, '#28172d');
+  const edge = ctx.createLinearGradient(0, 0, 110, 110);
+  edge.addColorStop(0, '#fff0c4');
+  edge.addColorStop(0.65, '#ad8059');
+  edge.addColorStop(1, '#d8ad83');
   ctx.beginPath();
-  ctx.roundRect(14, 14, size - 28, size - 28, 36);
+  ctx.arc(64, 64, 59, 0, Math.PI * 2);
+  ctx.fillStyle = face;
   ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * Draws a razor-sharp, high-contrast, pure white (#FFFFFF) upright architectural
- * icon on a transparent 256x256 canvas with a very subtle luminous halo so every
- * service icon reads immediately at a glance inside the dark crystal glass diamond.
- */
-function createServiceIconTexture(
-  icon: ServiceIconKey,
-  maxAnisotropy: number,
-): THREE.CanvasTexture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.clearRect(0, 0, size, size);
-
-  // Pure crisp white (#FFFFFF) with subtle emissive-style optical bloom halo
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.55)';
-  ctx.shadowBlur = 2;
-  ctx.lineWidth = 13;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  const cx = 128;
-  const cy = 128;
-
-  switch (icon) {
-    case 'identity': {
-      // Faceted diamond mark + crisp bright core
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 66);
-      ctx.lineTo(cx + 66, cy);
-      ctx.lineTo(cx, cy + 66);
-      ctx.lineTo(cx - 66, cy);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 17, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'strategy': {
-      // Architectural compass rose / directional vector
-      ctx.beginPath();
-      ctx.arc(cx, cy, 60, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 22, cy + 22);
-      ctx.lineTo(cx + 38, cy - 38);
-      ctx.lineTo(cx + 10, cy - 38);
-      ctx.moveTo(cx + 38, cy - 38);
-      ctx.lineTo(cx + 38, cy - 10);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx - 22, cy + 22, 11, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'campaigns': {
-      // Broadcast signal arcs radiating from origin node
-      ctx.beginPath();
-      ctx.arc(cx - 32, cy + 28, 13, 0, Math.PI * 2);
-      ctx.fill();
-      for (const r of [42, 72, 102]) {
-        ctx.beginPath();
-        ctx.arc(cx - 32, cy + 28, r, -Math.PI * 0.46, 0.04);
-        ctx.stroke();
-      }
-      break;
-    }
-    case 'content': {
-      // Precision fountain pen nib / editorial emblem
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 68);
-      ctx.lineTo(cx + 46, cy + 10);
-      ctx.lineTo(cx + 22, cy + 60);
-      ctx.lineTo(cx - 22, cy + 60);
-      ctx.lineTo(cx - 46, cy + 10);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 68);
-      ctx.lineTo(cx, cy + 4);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy + 14, 11, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'film': {
-      // Minimal cinema frame + crisp play prism
-      ctx.beginPath();
-      ctx.roundRect(cx - 66, cy - 46, 132, 92, 10);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 14, cy - 24);
-      ctx.lineTo(cx + 30, cy);
-      ctx.lineTo(cx - 14, cy + 24);
-      ctx.closePath();
-      ctx.fill();
-      break;
-    }
-    case 'photography': {
-      // Precision camera aperture iris
-      ctx.beginPath();
-      ctx.arc(cx, cy, 60, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + 40, cy - 40, 10, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'motion': {
-      // Isometric 3D wireframe cube
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 66);
-      ctx.lineTo(cx + 58, cy - 33);
-      ctx.lineTo(cx + 58, cy + 33);
-      ctx.lineTo(cx, cy + 66);
-      ctx.lineTo(cx - 58, cy + 33);
-      ctx.lineTo(cx - 58, cy - 33);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 66);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx + 58, cy - 33);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx - 58, cy - 33);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx, cy + 66);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'direction': {
-      // Viewfinder brackets + focal center
-      const d = 58;
-      const b = 28;
-      ctx.beginPath();
-      ctx.moveTo(cx - d, cy - d + b);
-      ctx.lineTo(cx - d, cy - d);
-      ctx.lineTo(cx - d + b, cy - d);
-      ctx.moveTo(cx + d - b, cy - d);
-      ctx.lineTo(cx + d, cy - d);
-      ctx.lineTo(cx + d, cy - d + b);
-      ctx.moveTo(cx + d, cy + d - b);
-      ctx.lineTo(cx + d, cy + d);
-      ctx.lineTo(cx + d - b, cy + d);
-      ctx.moveTo(cx - d + b, cy + d);
-      ctx.lineTo(cx - d, cy + d);
-      ctx.lineTo(cx - d, cy + d - b);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'labs': {
-      // Rising stacked growth chevrons
-      for (let i = -1; i <= 1; i++) {
-        const yOff = i * 30;
-        ctx.beginPath();
-        ctx.moveTo(cx - 48, cy + yOff + 18);
-        ctx.lineTo(cx, cy + yOff - 18);
-        ctx.lineTo(cx + 48, cy + yOff + 18);
-        ctx.stroke();
-      }
-      ctx.beginPath();
-      ctx.arc(cx, cy - 52, 10, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'bootcamps': {
-      // Interlocking architectural knowledge tiers
-      ctx.beginPath();
-      ctx.roundRect(cx - 58, cy - 54, 116, 30, 6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(cx - 44, cy - 8, 88, 30, 6);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(cx - 30, cy + 38, 60, 20, 6);
-      ctx.fill();
-      break;
-    }
-    case 'workshops': {
-      // Equilateral triad of connected nodes
-      const pts: Array<[number, number]> = [
-        [cx, cy - 56],
-        [cx + 54, cy + 40],
-        [cx - 54, cy + 40],
-      ];
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      ctx.lineTo(pts[1][0], pts[1][1]);
-      ctx.lineTo(pts[2][0], pts[2][1]);
-      ctx.closePath();
-      ctx.stroke();
-      for (const [px, py] of pts) {
-        ctx.beginPath();
-        ctx.arc(px, py, 13, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      break;
-    }
-    case 'shows': {
-      // Studio condenser mic capsule
-      ctx.beginPath();
-      ctx.roundRect(cx - 28, cy - 66, 56, 84, 28);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy - 6, 48, 0.14, Math.PI - 0.14);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + 42);
-      ctx.lineTo(cx, cy + 68);
-      ctx.moveTo(cx - 32, cy + 68);
-      ctx.lineTo(cx + 32, cy + 68);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, cy - 22, 10, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'audio': {
-      // Balanced five-bar acoustic waveform
-      const heights = [30, 70, 108, 70, 30];
-      heights.forEach((h, idx) => {
-        const x = cx + (idx - 2) * 28;
-        ctx.beginPath();
-        ctx.moveTo(x, cy - h / 2);
-        ctx.lineTo(x, cy + h / 2);
-        ctx.stroke();
-      });
-      ctx.beginPath();
-      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'video': {
-      // Dual-lens broadcast monitor
-      ctx.beginPath();
-      ctx.roundRect(cx - 66, cy - 42, 90, 84, 12);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + 30, cy - 18);
-      ctx.lineTo(cx + 68, cy - 38);
-      ctx.lineTo(cx + 68, cy + 38);
-      ctx.lineTo(cx + 30, cy + 18);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx - 21, cy, 14, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  return tex;
-}
-
-interface OrbitNodeEntry {
-  spec: ServiceSpec;
-  pivot: THREE.Group;
-  billboardGroup: THREE.Group;
-  diamondFrameGroup: THREE.Group;
-  glassMat: THREE.MeshPhysicalMaterial;
-  rimMat: THREE.MeshPhysicalMaterial;
-  innerGlowMat: THREE.MeshBasicMaterial;
-  iconMat: THREE.MeshStandardMaterial;
-  hitProxy: THREE.Mesh;
-  baseAngle: number;
-  hoverFactor: number;
-  hasAlignedOnce: boolean;
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.translate(19, 19);
+  ctx.scale(3.75, 3.75);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.15;
+  ctx.strokeStyle = '#fff0d4';
+  ctx.stroke(new Path2D(overrides[service.id] ?? paths[service.icon]));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 export function buildServiceOrbitSystem(
   worldSpec: WorldSpec,
-  _materials: SimahMaterialLibrary,
-  maxAnisotropy: number,
+  makeTexture: (spec: ServiceSpec) => THREE.Texture = badgeTexture,
 ): ServiceOrbitSystem {
   const group = new THREE.Group();
   group.name = `service-orbit-${worldSpec.id}`;
@@ -400,7 +110,7 @@ export function buildServiceOrbitSystem(
   planeGroup.rotation.set(tiltX, 0, tiltZ);
   group.add(planeGroup);
 
-  const ringHalfWidth = 0.024;
+  const ringHalfWidth = 0.17;
   const trackGeo = new THREE.RingGeometry(
     orbitRadius - ringHalfWidth,
     orbitRadius + ringHalfWidth,
@@ -410,49 +120,31 @@ export function buildServiceOrbitSystem(
   const trackMat = new THREE.ShaderMaterial({
     uniforms: {
       uRadius: { value: orbitRadius },
-      uHalfWidth: { value: ringHalfWidth },
-      uBaseColor: { value: new THREE.Color('#eae4f2') },
-      uAccentColor: { value: new THREE.Color('#E5C158') },
-      uOpacity: { value: 0.32 },
-      uTime: { value: 0 },
+      uOpacity: { value: 0.42 },
     },
     vertexShader: `
-      varying vec3 vLocalPos;
+      varying vec2 vPlane;
       void main() {
-        vLocalPos = position;
+        vPlane = position.xz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       uniform float uRadius;
-      uniform float uHalfWidth;
-      uniform vec3 uBaseColor;
-      uniform vec3 uAccentColor;
       uniform float uOpacity;
-      uniform float uTime;
-      varying vec3 vLocalPos;
-
+      varying vec2 vPlane;
       void main() {
-        float radialDist = abs(length(vLocalPos.xz) - uRadius) / uHalfWidth;
-        float hairline = exp(-pow(radialDist * 4.6, 2.0));
-        float halo = exp(-pow(radialDist * 1.75, 2.0)) * 0.28;
-
-        float theta = atan(vLocalPos.z, vLocalPos.x);
-        float arcGlow = 0.5 + 0.5 * cos(theta - uTime * 0.09);
-        float secondaryWave = 0.5 + 0.5 * cos(theta * 2.0 + uTime * 0.045);
-        float falloff = mix(0.75, 1.0, arcGlow);
-
-        vec3 tint = mix(uBaseColor, uAccentColor, secondaryWave * 0.52);
-        vec3 col = tint * (hairline * 1.18 + halo * 0.62);
-        float alpha = clamp((hairline + halo) * falloff * uOpacity, 0.0, 0.9);
-
-        gl_FragColor = vec4(col, alpha);
+        float d = length(vPlane) - uRadius;
+        float pixel = max(fwidth(d), 0.001);
+        float coverage = 1.0 - smoothstep(0.0, pixel, abs(d));
+        gl_FragColor = vec4(0.72, 0.52, 0.36, uOpacity * coverage);
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    forceSinglePass: true,
     toneMapped: false,
   });
   disposableGeometries.push(trackGeo);
@@ -461,275 +153,52 @@ export function buildServiceOrbitSystem(
   trackRing.renderOrder = 5;
   planeGroup.add(trackRing);
 
-  // Shared luxury 3D Floating Glass Diamond geometries
-  const glassGeo = buildDiamondGlassGeometry();
-  const rimGeo = buildDiamondRimGeometry();
-  const innerGlowGeo = new THREE.PlaneGeometry(
-    DIAMOND_BADGE_CONFIG.squareSize * 1.02,
-    DIAMOND_BADGE_CONFIG.squareSize * 1.02,
-  );
-  const iconPlaneGeo = new THREE.PlaneGeometry(
-    DIAMOND_BADGE_CONFIG.iconPlaneSize,
-    DIAMOND_BADGE_CONFIG.iconPlaneSize,
-  );
-  // Generous invisible proxy sphere matching the rotated diamond silhouette for effortless picking
-  const hitGeo = new THREE.SphereGeometry(0.34, 12, 10);
-  disposableGeometries.push(glassGeo, rimGeo, innerGlowGeo, iconPlaneGeo, hitGeo);
-
-  const innerGlowTex = createDiamondInnerGlowTexture();
-  disposableTextures.push(innerGlowTex);
-
+  // The track and every anchor share one transform including the orbital tilt.
+  const hitGeo = new THREE.SphereGeometry(0.36, 8, 6);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  disposableGeometries.push(hitGeo);
   disposableMaterials.push(hitMat);
-
-  const entries: OrbitNodeEntry[] = [];
-  const hitProxies: THREE.Mesh[] = [];
   let isDivisionFocused = false;
   let isUniverseView = true;
   let hoveredServiceId: string | null = null;
   let selectedServiceId: string | null = null;
-  let orbitAngle =
-    worldSpec.id === 'agency' ? 0.35 : worldSpec.id === 'studio' ? 1.1 : 0.7;
-
-  const count = worldSpec.services.length;
-  worldSpec.services.forEach((service, idx) => {
-    const baseAngle = (idx / Math.max(count, 1)) * Math.PI * 2;
+  let orbitAngle = worldSpec.id === 'agency' ? 0.35 : worldSpec.id === 'studio' ? 1.1 : 0.7;
+  const entries = worldSpec.services.map((spec, index) => {
     const pivot = new THREE.Group();
-    pivot.name = `service-node-${service.id}`;
-    group.add(pivot);
-
-    // Camera-facing billboard container (always oriented smoothly toward the viewer)
-    const billboardGroup = new THREE.Group();
-    billboardGroup.name = `service-billboard-${service.id}`;
-    pivot.add(billboardGroup);
-
-    // 45-degree rotated rounded-square frame assembly (forms crisp luxury diamond)
-    const diamondFrameGroup = new THREE.Group();
-    diamondFrameGroup.rotation.z = DIAMOND_BADGE_CONFIG.diamondRotationZ;
-    billboardGroup.add(diamondFrameGroup);
-
-    // 1. Ultra-thin dark crystal glass diamond core
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(DIAMOND_BADGE_CONFIG.glassMaterial.colorHex),
-      transparent: DIAMOND_BADGE_CONFIG.glassMaterial.transparent,
-      opacity: DIAMOND_BADGE_CONFIG.glassMaterial.opacity,
-      roughness: DIAMOND_BADGE_CONFIG.glassMaterial.roughness,
-      metalness: DIAMOND_BADGE_CONFIG.glassMaterial.metalness,
-      clearcoat: DIAMOND_BADGE_CONFIG.glassMaterial.clearcoat,
-      clearcoatRoughness:
-        DIAMOND_BADGE_CONFIG.glassMaterial.clearcoatRoughness,
-      envMapIntensity: 1.15,
-      emissive: _glassIdleEmissive.clone(),
-      emissiveIntensity: 0.14,
-      depthWrite: false,
-    });
-    disposableMaterials.push(glassMat);
-    const glassMesh = new THREE.Mesh(glassGeo, glassMat);
-    glassMesh.renderOrder = 11;
-    diamondFrameGroup.add(glassMesh);
-
-    // 2. Subtle hover-illuminated inner brand glow (#972587 + #E5C158)
-    const innerGlowMat = new THREE.MeshBasicMaterial({
-      map: innerGlowTex,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
-    });
-    disposableMaterials.push(innerGlowMat);
-    const innerGlowMesh = new THREE.Mesh(innerGlowGeo, innerGlowMat);
-    innerGlowMesh.position.z = 0.008;
-    innerGlowMesh.renderOrder = 12;
-    diamondFrameGroup.add(innerGlowMesh);
-
-    // 3. Razor-thin delicate chamfered champagne-gold metallic rim
-    const rimMat = new THREE.MeshPhysicalMaterial({
-      color: _idleRimColor.clone(),
-      emissive: _idleRimEmissive.clone(),
-      emissiveIntensity: 0.24,
-      metalness: 0.92,
-      roughness: 0.16,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      envMapIntensity: 1.35,
-    });
-    disposableMaterials.push(rimMat);
-    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-    rimMesh.renderOrder = 13;
-    diamondFrameGroup.add(rimMesh);
-
-    // 4. Crisp, upright (0 deg rotation) pure-white high-contrast icon centered in diamond
-    const iconTex = createServiceIconTexture(service.icon, maxAnisotropy);
-    disposableTextures.push(iconTex);
-    const iconMat = new THREE.MeshStandardMaterial({
-      map: iconTex,
-      emissiveMap: iconTex,
-      color: new THREE.Color('#FFFFFF'),
-      emissive: new THREE.Color('#FFFFFF'),
-      emissiveIntensity: 0.95,
-      roughness: 0.18,
-      metalness: 0.0,
-      transparent: true,
-      alphaTest: 0.12,
-      depthWrite: false,
-    });
-    disposableMaterials.push(iconMat);
-    const iconMesh = new THREE.Mesh(iconPlaneGeo, iconMat);
-    iconMesh.rotation.z = DIAMOND_BADGE_CONFIG.iconRotationZ;
-    iconMesh.position.z = 0.017;
-    iconMesh.renderOrder = 14;
-    billboardGroup.add(iconMesh);
-
-    // 5. Invisible hit proxy for smooth hover/click raycasting
-    const hitProxy = new THREE.Mesh(hitGeo, hitMat);
-    hitProxy.userData.serviceId = service.id;
-    hitProxy.userData.divisionId = worldSpec.id;
-    pivot.add(hitProxy);
-    hitProxies.push(hitProxy);
-
-    entries.push({
-      spec: service,
-      pivot,
-      billboardGroup,
-      diamondFrameGroup,
-      glassMat,
-      rimMat,
-      innerGlowMat,
-      iconMat,
-      hitProxy,
-      baseAngle,
-      hoverFactor: 0,
-      hasAlignedOnce: false,
-    });
+    pivot.name = 'service-node-' + spec.id;
+    planeGroup.add(pivot);
+    const map = makeTexture(spec);
+    const material = new THREE.SpriteMaterial({map, transparent:true, depthWrite:false, toneMapped:false, fog:false});
+    disposableMaterials.push(material);
+    disposableTextures.push(map);
+    const badge = new THREE.Sprite(material);
+    badge.renderOrder = 14;
+    const hit = new THREE.Mesh(hitGeo, hitMat);
+    hit.userData = {serviceId:spec.id, divisionId:worldSpec.id};
+    pivot.add(badge, hit);
+    return {spec, pivot, badge, hit, baseAngle:index * Math.PI * 2 / worldSpec.services.length, hover:0};
   });
-
-  // Reusable orbital plane scratchpad
-  const localPos = new THREE.Vector3();
-  const planeEuler = new THREE.Euler(tiltX, 0, tiltZ, 'XYZ');
-
-  const positionNodes = (
-    elapsed: number,
-    delta: number,
-    motionEnabled: boolean,
-    camera?: THREE.Camera,
-  ) => {
-    const anyHighlightedInThisOrbit = entries.some(
-      (e) => e.spec.id === hoveredServiceId || e.spec.id === selectedServiceId,
-    );
-
-    if (motionEnabled && !anyHighlightedInThisOrbit) {
-      const speed = isDivisionFocused ? 0.055 : 0.04;
-      orbitAngle += delta * speed;
+  const hitProxies = entries.map(e => e.hit);
+  let diameter = 0.65;
+  const active = (id: string) => id === hoveredServiceId || id === selectedServiceId;
+  const positionNodes = (delta: number, motionEnabled: boolean) => {
+    const dt = Math.min(delta, 0.05);
+    if (motionEnabled && !entries.some(e => active(e.spec.id))) {
+      orbitAngle = (orbitAngle + dt * (isDivisionFocused ? 0.044 : 0.032)) % (Math.PI * 2);
     }
-
-    const targetTrackOpacity = isDivisionFocused
-      ? 0.72
-      : isUniverseView
-        ? 0.42
-        : 0.16;
-    trackMat.uniforms.uOpacity.value = THREE.MathUtils.damp(
-      trackMat.uniforms.uOpacity.value,
-      targetTrackOpacity,
-      6,
-      Math.max(delta, 1 / 60),
-    );
-    trackMat.uniforms.uTime.value = elapsed;
-
-    const dt = Math.max(delta, 1 / 120);
-    const slerpFactor = 1 - Math.exp(-11 * dt);
-
-    for (let i = 0; i < entries.length; i++) {
-      const e = entries[i];
+    const factor = 1 - Math.exp(-9 * dt);
+    const opacity = trackMat.uniforms.uOpacity;
+    opacity.value = THREE.MathUtils.lerp(opacity.value, isDivisionFocused ? 0.6 : isUniverseView ? 0.42 : 0.22, factor);
+    diameter = THREE.MathUtils.lerp(diameter, isDivisionFocused ? 0.55 : isUniverseView ? 0.65 : 0.5, factor);
+    for (const e of entries) {
       const theta = e.baseAngle + orbitAngle;
-      localPos.set(
-        Math.cos(theta) * orbitRadius,
-        Math.sin(elapsed * 0.26 + i * 1.4) * 0.032,
-        Math.sin(theta) * orbitRadius * 0.86,
-      );
-      localPos.applyEuler(planeEuler);
-      e.pivot.position.copy(localPos);
-
-      // Smoothly face camera from any angle while keeping upright icon strictly at 0 deg
-      if (camera) {
-        e.pivot.getWorldQuaternion(_parentWorldQuat);
-        _targetLocalQuat
-          .copy(_parentWorldQuat)
-          .invert()
-          .multiply(camera.quaternion);
-        if (!e.hasAlignedOnce) {
-          e.billboardGroup.quaternion.copy(_targetLocalQuat);
-          e.hasAlignedOnce = true;
-        } else {
-          e.billboardGroup.quaternion.slerp(_targetLocalQuat, slerpFactor);
-        }
-      }
-
-      const isActive =
-        e.spec.id === hoveredServiceId || e.spec.id === selectedServiceId;
-
-      // Smooth damped hover factor (0 -> 1) driving scale, border, and inner glow
-      e.hoverFactor = THREE.MathUtils.damp(
-        e.hoverFactor,
-        isActive ? 1 : 0,
-        10.5,
-        dt,
-      );
-
-      const baseScale = isDivisionFocused
-        ? DIAMOND_BADGE_CONFIG.idleScale
-        : isUniverseView
-          ? 0.9
-          : 0.78;
-      const targetScale =
-        baseScale *
-        THREE.MathUtils.lerp(
-          DIAMOND_BADGE_CONFIG.idleScale,
-          DIAMOND_BADGE_CONFIG.hoverScale,
-          e.hoverFactor,
-        );
-      e.billboardGroup.scale.setScalar(targetScale);
-
-      // Illuminate diamond rim with #972587 + #E5C158 on hover
-      e.rimMat.color.copy(_idleRimColor).lerp(_hoverRimBlend, e.hoverFactor * 0.45);
-      e.rimMat.emissive
-        .copy(_idleRimEmissive)
-        .lerp(_hoverRimEmissive, e.hoverFactor);
-      e.rimMat.emissiveIntensity = THREE.MathUtils.lerp(
-        isDivisionFocused ? 0.32 : 0.22,
-        1.52,
-        e.hoverFactor,
-      );
-
-      // Illuminate dark crystal glass interior subtly on hover
-      e.glassMat.opacity = THREE.MathUtils.lerp(
-        DIAMOND_BADGE_CONFIG.glassMaterial.opacity,
-        DIAMOND_BADGE_CONFIG.glassMaterial.hoverOpacity,
-        e.hoverFactor,
-      );
-      e.glassMat.emissive
-        .copy(_glassIdleEmissive)
-        .lerp(_glassHoverEmissive, e.hoverFactor);
-      e.glassMat.emissiveIntensity = THREE.MathUtils.lerp(
-        0.12,
-        0.62,
-        e.hoverFactor,
-      );
-
-      // Soft brand-purple & champagne-gold inner glow layer
-      e.innerGlowMat.opacity = e.hoverFactor * 0.38;
-
-      // Crisp pure white upright icon boosts subtly on hover
-      e.iconMat.emissiveIntensity = THREE.MathUtils.lerp(
-        0.52,
-        0.86,
-        e.hoverFactor,
-      );
+      e.pivot.position.set(orbitRadius * Math.cos(theta), 0, orbitRadius * Math.sin(theta));
+      e.hover = THREE.MathUtils.lerp(e.hover, active(e.spec.id) ? 1 : 0, factor);
+      e.badge.scale.setScalar(diameter * (1 + e.hover * 0.18));
+      e.badge.material.color.setScalar(0.82 + e.hover * 0.18);
     }
   };
-
-  // Position cleanly on frame 0
-  positionNodes(0, 0.016, false);
+  positionNodes(0, false);
 
   return {
     group,
@@ -757,12 +226,8 @@ export function buildServiceOrbitSystem(
       if (!entry) return null;
 
       entry.pivot.getWorldPosition(_worldPos);
-      // Offset directly beneath the bottom vertex of the hovered diamond in camera-up space
       _camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-      const bottomOffset =
-        DIAMOND_BADGE_CONFIG.squareSize *
-        0.74 *
-        entry.billboardGroup.scale.x;
+      const bottomOffset = entry.badge.getWorldScale(_projected).y * 0.5;
       _projected.copy(_worldPos).addScaledVector(_camUp, -bottomOffset);
       _projected.project(camera);
 
@@ -784,8 +249,8 @@ export function buildServiceOrbitSystem(
           y <= viewportHeight + 40,
       };
     },
-    update: (elapsed, delta, motionEnabled, camera) => {
-      positionNodes(elapsed, delta, motionEnabled, camera);
+    update: (_elapsed, delta, motionEnabled) => {
+      positionNodes(delta, motionEnabled);
     },
     dispose: () => {
       for (const g of disposableGeometries) g.dispose();

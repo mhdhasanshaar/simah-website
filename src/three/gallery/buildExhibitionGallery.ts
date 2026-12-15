@@ -21,6 +21,7 @@ export interface ExhibitionGalleryHandle {
   group: THREE.Group;
   hitProxies: THREE.Mesh[];
   setItems: (items: readonly SelectedWorkItem[], viewportAspect: number) => void;
+  prepare: () => void;
   getLayout: () => ExhibitionLayoutResult;
   setHoveredWork: (workId: string | null) => void;
   setViewportAspect: (aspect: number) => void;
@@ -901,8 +902,9 @@ export function buildExhibitionGallery(options: {
     node.textureState = 'unloaded';
   };
 
-  buildNodes(currentLayout);
-
+  // Layout is needed by the camera immediately. Defer media geometry and canvases
+  // until the visitor approaches the exhibition.
+  let prepared = false;
   const repositionExistingNodes = (
     layout: ExhibitionLayoutResult,
     tierChanged: boolean,
@@ -938,7 +940,12 @@ export function buildExhibitionGallery(options: {
       currentAspect = viewportAspect;
       currentLayout = computeExhibitionLayout(currentItems, currentAspect);
       hoveredWorkId = null;
+      if (prepared) buildNodes(currentLayout);
+    },
+    prepare: () => {
+      if (prepared) return;
       buildNodes(currentLayout);
+      prepared = true;
     },
     getLayout: () => currentLayout,
     setHoveredWork: (workId) => {
@@ -951,7 +958,7 @@ export function buildExhibitionGallery(options: {
       currentAspect = aspect;
       hoveredWorkId = null;
       currentLayout = computeExhibitionLayout(currentItems, currentAspect);
-      repositionExistingNodes(currentLayout, wasCompact !== isCompact);
+      if (prepared) repositionExistingNodes(currentLayout, wasCompact !== isCompact);
     },
     setLocale: (locale) => {
       if (currentLocale === locale) return;

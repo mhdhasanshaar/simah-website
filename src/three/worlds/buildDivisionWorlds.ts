@@ -50,8 +50,6 @@ function createDivisionSculpture(options: {
   layers: Partial<Record<LogoLayerRole, LayerExtrudeStyle>>;
   hitSize: [number, number, number];
   phaseOffset: number;
-  materials: SimahMaterialLibrary;
-  maxAnisotropy: number;
 }): WorldSculptureHandle {
   const {
     id,
@@ -60,8 +58,6 @@ function createDivisionSculpture(options: {
     layers,
     hitSize,
     phaseOffset,
-    materials,
-    maxAnisotropy,
   } = options;
   const spec = getWorldSpec(id);
   const root = new THREE.Group();
@@ -81,13 +77,13 @@ function createDivisionSculpture(options: {
     key: id,
     svgSource,
     targetWidth,
-    curveDivisions: 24,
+    curveDivisions: 10,
     layers,
   });
   sculpturePivot.add(logoGroup);
 
   // Refined single-track orbiting service medallions around the division sculpture
-  const serviceOrbits = buildServiceOrbitSystem(spec, materials, maxAnisotropy);
+  const serviceOrbits = buildServiceOrbitSystem(spec);
   root.add(serviceOrbits.group);
 
   const hitProxy = createHitProxy(
@@ -143,12 +139,11 @@ function createDivisionSculpture(options: {
 
 /**
  * Builds all four SIMAH division sculptures with ultra-sleek badge-like depth,
- * razor-sharp 24-segment curves, smooth 5-segment beveled chamfers (0.04/0.03),
+ * simplified outlines, two-step bevels,
  * and luxury PBR metallic finishes.
  */
 export function buildAllDivisionWorlds(
   materials: SimahMaterialLibrary,
-  maxAnisotropy: number,
 ): WorldSculptureHandle[] {
   // 01 — SIMAH AGENCY: Sleek satin-metallic plum & champagne-gold calligraphic emblem + mirror-chrome wordmark
   const agency = createDivisionSculpture({
@@ -157,14 +152,12 @@ export function buildAllDivisionWorlds(
     targetWidth: 2.38,
     phaseOffset: 0.7,
     hitSize: [2.75, 2.75, 1.1],
-    materials,
-    maxAnisotropy,
     layers: {
       primary: {
         depth: 0.12,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.0,
         frontMaterial: materials.royalPurpleLacquer,
@@ -180,7 +173,7 @@ export function buildAllDivisionWorlds(
         depth: 0.11,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.052,
         frontMaterial: materials.liquidGold,
@@ -190,7 +183,7 @@ export function buildAllDivisionWorlds(
         depth: 0.095,
         bevelThickness: 0.034,
         bevelSize: 0.024,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.038,
         frontMaterial: materials.rosePinkAccent,
@@ -200,7 +193,7 @@ export function buildAllDivisionWorlds(
         depth: 0.055,
         bevelThickness: 0.016,
         bevelSize: 0.01,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.032,
         frontMaterial: materials.mirrorChrome,
@@ -216,14 +209,12 @@ export function buildAllDivisionWorlds(
     targetWidth: 2.32,
     phaseOffset: 2.0,
     hitSize: [2.65, 2.75, 1.1],
-    materials,
-    maxAnisotropy,
     layers: {
       secondary: {
         depth: 0.1,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: -0.035,
         frontMaterial: materials.smokedCrystalGlass,
@@ -233,7 +224,7 @@ export function buildAllDivisionWorlds(
         depth: 0.13,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.008,
         frontMaterial: materials.studioTitaniumPlum,
@@ -249,7 +240,7 @@ export function buildAllDivisionWorlds(
         depth: 0.1,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.062,
         frontMaterial: materials.brushedChampagneGold,
@@ -259,7 +250,7 @@ export function buildAllDivisionWorlds(
         depth: 0.055,
         bevelThickness: 0.016,
         bevelSize: 0.01,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.028,
         frontMaterial: materials.mirrorChrome,
@@ -275,14 +266,12 @@ export function buildAllDivisionWorlds(
     targetWidth: 2.42,
     phaseOffset: 3.4,
     hitSize: [2.75, 2.2, 1.1],
-    materials,
-    maxAnisotropy,
     layers: {
       primary: {
         depth: 0.13,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.01,
         normalizeUv: true,
@@ -307,7 +296,7 @@ export function buildAllDivisionWorlds(
         depth: 0.09,
         bevelThickness: 0.026,
         bevelSize: 0.016,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.025,
         frontMaterial: materials.dichroicPlumMetal,
@@ -317,7 +306,7 @@ export function buildAllDivisionWorlds(
         depth: 0.06,
         bevelThickness: 0.018,
         bevelSize: 0.011,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.015,
         frontMaterial: materials.mirrorChrome,
@@ -327,7 +316,7 @@ export function buildAllDivisionWorlds(
         depth: 0.06,
         bevelThickness: 0.018,
         bevelSize: 0.011,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.032,
         frontMaterial: materials.brushedChampagneGold,
@@ -343,14 +332,12 @@ export function buildAllDivisionWorlds(
     targetWidth: 2.45,
     phaseOffset: 4.8,
     hitSize: [2.75, 2.2, 1.1],
-    materials,
-    maxAnisotropy,
     layers: {
       accent: {
         depth: 0.14,
         bevelThickness: 0.04,
         bevelSize: 0.03,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.045,
         frontMaterial: materials.liquidGold,
@@ -360,7 +347,7 @@ export function buildAllDivisionWorlds(
         depth: 0.11,
         bevelThickness: 0.036,
         bevelSize: 0.024,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.0,
         frontMaterial: materials.velvetDeepPlum,
@@ -376,7 +363,7 @@ export function buildAllDivisionWorlds(
         depth: 0.095,
         bevelThickness: 0.032,
         bevelSize: 0.02,
-        bevelSegments: 5,
+        bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.038,
         frontMaterial: materials.rosePinkAccent,

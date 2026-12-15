@@ -133,7 +133,7 @@ export function UniverseViewport({
         onHoverWork: (proj) => callbacksRef.current.onHoverWorkProjection(proj),
         onReady: () => { setSceneReady(true); setWebglError(null); },
         onWebglError: (msg) => setWebglError(msg),
-      });
+      }, scrollRig);
       engineRef.current = engine;
       setSceneReady(true);
       setWebglError(null);

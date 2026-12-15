@@ -121,7 +121,7 @@ export function createSimahStudioEnvironment(
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileCubemapShader();
-  const envRT = pmrem.fromScene(envScene, 0.035);
+  const envRT = pmrem.fromScene(envScene, 0.035, 0.1, 100, {size: 128});
 
   for (const g of geometries) g.dispose();
   for (const m of materials) m.dispose();

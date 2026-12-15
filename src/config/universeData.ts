@@ -158,7 +158,7 @@ export const WORLD_SPECS: readonly WorldSpec[] = [
     cameraOffset: { x: 2.05, y: 0.52, z: 6.25 },
     lookAtOffset: { x: 0, y: -0.45, z: 0 },
     orbitRadius: 2.15,
-    orbitTiltX: 0.42,
+    orbitTiltX: 0.62,
     orbitTiltZ: -0.18,
     services: [
       {
@@ -226,7 +226,7 @@ export const WORLD_SPECS: readonly WorldSpec[] = [
     cameraOffset: { x: -2.1, y: 0.52, z: 6.25 },
     lookAtOffset: { x: 0, y: -0.45, z: 0 },
     orbitRadius: 2.15,
-    orbitTiltX: 0.38,
+    orbitTiltX: 0.65,
     orbitTiltZ: 0.2,
     services: [
       {
@@ -300,7 +300,7 @@ export const WORLD_SPECS: readonly WorldSpec[] = [
     cameraOffset: { x: -1.2, y: 0.48, z: 6.05 },
     lookAtOffset: { x: 0, y: -0.45, z: 0 },
     orbitRadius: 2.15,
-    orbitTiltX: 0.44,
+    orbitTiltX: 0.58,
     orbitTiltZ: -0.14,
     services: [
       {
@@ -378,7 +378,7 @@ export const WORLD_SPECS: readonly WorldSpec[] = [
     cameraOffset: { x: 1.2, y: 0.48, z: 6.05 },
     lookAtOffset: { x: 0, y: -0.45, z: 0 },
     orbitRadius: 2.15,
-    orbitTiltX: 0.4,
+    orbitTiltX: 0.58,
     orbitTiltZ: 0.16,
     services: [
       {

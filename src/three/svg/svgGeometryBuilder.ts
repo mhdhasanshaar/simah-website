@@ -228,7 +228,23 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
         }
       }
 
-      geo.computeVertexNormals();
+      // ExtrudeGeometry already supplies flat normals. Combine all coplanar caps
+      // and all bevels per layer so each material needs just one draw.
+      if (geo.groups.length > 2 && !geo.index) {
+        const indices = new Uint32Array(geo.attributes.position.count);
+        let offset = 0;
+        const groups = geo.groups.slice();
+        geo.clearGroups();
+        for (const material of [0, 1]) {
+          const begin = offset;
+          for (const g of groups) {
+            if (g.materialIndex !== material) continue;
+            for (let i=0; i<g.count; i++) indices[offset++] = g.start + i;
+          }
+          geo.addGroup(begin, offset - begin, material);
+        }
+        geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      }
       return new THREE.Vector3(
         localCenter.x - raw2DCenter.x * scaleFactor,
         localCenter.y - raw2DCenter.y * scaleFactor,
@@ -264,7 +280,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
         bevelEnabled: true,
         bevelThickness: bp.bevelSize * invScale * 0.9,
         bevelSize: bp.bevelSize * invScale,
-        bevelSegments: 4,
+        bevelSegments: 2,
         curveSegments,
       });
       const backOffset = prepareGeometry(backGeo, false);
@@ -284,7 +300,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
         bevelEnabled: true,
         bevelThickness: ov.bevelSize * invScale * 0.9,
         bevelSize: ov.bevelSize * invScale,
-        bevelSegments: 4,
+        bevelSegments: 2,
         curveSegments,
       });
       const ovOffset = prepareGeometry(ovGeo, false);

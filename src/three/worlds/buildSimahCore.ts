@@ -46,25 +46,21 @@ function createCoreHairlineHaloMaterial(): THREE.ShaderMaterial {
       void main() {
         float angle = atan(vLocalPos.y, vLocalPos.x);
         float radius = length(vLocalPos.xy);
-        float distFromCore = abs(radius - 3.16) / 0.036;
-
-        float coreLine = exp(-pow(distFromCore * 4.4, 2.0));
-        float softHalo = exp(-pow(distFromCore * 1.75, 2.0)) * 0.28;
-
-        float waveA = 0.5 + 0.5 * cos(angle * 2.0 - uTime * 0.10);
-        float waveB = 0.5 + 0.5 * sin(angle - uTime * 0.05);
-        float falloff = mix(0.75, 1.0, waveA);
-
-        vec3 tint = mix(uColorViolet, uColorGold, waveB * 0.65 + 0.2);
-        vec3 color = tint * (coreLine * 1.08 + softHalo * 0.52);
-        float alpha = clamp((coreLine + softHalo) * falloff * 0.62, 0.0, 0.72);
-
-        gl_FragColor = vec4(color, alpha);
+        float px = max(fwidth(radius), 0.004);
+        float dist = abs(radius - 3.16);
+        float line = 1.0 - smoothstep(0.0, px, dist);
+        float arc = smoothstep(0.45, 0.64, cos(2.0 * (angle - 0.75)));
+        float warmth = 0.4 + 0.2 * sin(angle - uTime * 0.05);
+        vec3 tint = mix(uColorViolet, uColorGold, mix(warmth, 1.0, arc));
+        float halo = exp(-dist * 50.0) * 0.12;
+        gl_FragColor = vec4(tint, (line + halo) * mix(0.32, 0.78, arc));
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true,
     blending: THREE.AdditiveBlending,
     toneMapped: true,
   });
@@ -329,33 +325,13 @@ export function buildSimahCore(
   meridianGroup.rotation.set(0.32, 0.14, -0.22);
   floatGroup.add(meridianGroup);
 
-  const meridianGeo = new THREE.TorusGeometry(3.16, 0.007, 16, 128);
-  disposableGeometries.push(meridianGeo);
-  const meridianMesh = new THREE.Mesh(meridianGeo, materials.obsidianAnodized);
-  meridianGroup.add(meridianMesh);
-
-  const hairlineHaloGeo = new THREE.RingGeometry(3.124, 3.196, 128);
+  const hairlineHaloGeo = new THREE.RingGeometry(3.09, 3.23, 128);
   const hairlineHaloMat = createCoreHairlineHaloMaterial();
   disposableGeometries.push(hairlineHaloGeo);
   disposableMaterials.push(hairlineHaloMat);
   const hairlineHaloMesh = new THREE.Mesh(hairlineHaloGeo, hairlineHaloMat);
   hairlineHaloMesh.renderOrder = 12;
   meridianGroup.add(hairlineHaloMesh);
-
-  // Two opposing sleek champagne-gold hairline arcs integrated flush on the meridian
-  const goldArcGeo = new THREE.TorusGeometry(
-    3.162,
-    0.01,
-    16,
-    64,
-    Math.PI * 0.32,
-  );
-  disposableGeometries.push(goldArcGeo);
-  const goldArcA = new THREE.Mesh(goldArcGeo, materials.liquidGold);
-  goldArcA.rotation.z = 0.25;
-  const goldArcB = new THREE.Mesh(goldArcGeo, materials.liquidGold);
-  goldArcB.rotation.z = Math.PI + 0.25;
-  meridianGroup.add(goldArcA, goldArcB);
 
   // Four minimal cardinal diamond markers seated on the meridian
   const markerGeo = new THREE.OctahedronGeometry(0.042, 0);

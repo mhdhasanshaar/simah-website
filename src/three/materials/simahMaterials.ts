@@ -24,7 +24,7 @@ export interface SimahMaterialLibrary {
   coreCrystalShell: THREE.MeshPhysicalMaterial;
   coreFresnelGlass: THREE.ShaderMaterial;
   crystalPrismFacet: THREE.MeshPhysicalMaterial;
-  // Luminous HDR accents (selected by UnrealBloomPass threshold >= 1.0)
+  // Luminous accents
   emissiveGold: THREE.MeshStandardMaterial;
   emissiveViolet: THREE.MeshStandardMaterial;
   emissiveRose: THREE.MeshStandardMaterial;
@@ -222,15 +222,16 @@ function createOpticalCrystalRimShader(options: {
         float spec = pow(max(dot(N, H), 0.0), 84.0);
 
         vec3 col = edgeTint * (fresnel * uRimStrength + fineEdge * 0.24);
-        col += vec3(0.96, 0.94, 0.98) * (softbox * 0.26 + spec * 0.18);
+        col += vec3(0.96, 0.94, 0.98) * (softbox * 0.44 + spec * 0.29);
 
         float alpha = clamp(
-          fresnel * 0.44 + fineEdge * 0.22 + softbox * 0.18 + spec * 0.12,
+          fresnel * 0.44 + fineEdge * 0.22 + softbox * 0.28 + spec * 0.19,
           0.0,
           0.56
         );
 
         gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
       }
     `,
     transparent: true,
@@ -264,7 +265,6 @@ function createPurpleGradientTexture(maxAnisotropy: number): THREE.CanvasTexture
 }
 
 export function createSimahMaterials(
-  isSoftwareGl: boolean,
   maxAnisotropy: number,
 ): SimahMaterialLibrary {
   const brushedMap = createBrushedMetalTexture(maxAnisotropy);
@@ -344,8 +344,8 @@ export function createSimahMaterials(
 
   const mirrorChrome = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#f4f1f8'),
-    metalness: 0.92,
-    roughness: 0.14,
+    metalness: 0.65,
+    roughness: 0.24,
     clearcoat: 1.0,
     clearcoatRoughness: 0.06,
     envMapIntensity: 1.35,
@@ -392,9 +392,8 @@ export function createSimahMaterials(
     color: new THREE.Color('#ddd0e8'),
     metalness: 0.05,
     roughness: 0.08,
-    transmission: isSoftwareGl ? 0 : 0.86,
     transparent: true,
-    opacity: isSoftwareGl ? 0.5 : 1.0,
+    opacity: 0.5,
     ior: 1.48,
     thickness: 0.75,
     attenuationColor: new THREE.Color('#7a2f7f'),
@@ -433,9 +432,8 @@ export function createSimahMaterials(
     color: new THREE.Color('#8ac996'),
     metalness: 0.08,
     roughness: 0.07,
-    transmission: isSoftwareGl ? 0 : 0.82,
     transparent: true,
-    opacity: isSoftwareGl ? 0.3 : 1.0,
+    opacity: 0.3,
     ior: 1.48,
     thickness: 0.5,
     attenuationColor: new THREE.Color(SIMAH_PALETTE.darkGreen),
@@ -463,9 +461,8 @@ export function createSimahMaterials(
     color: new THREE.Color('#c892c6'),
     metalness: 0.04,
     roughness: 0.07,
-    transmission: isSoftwareGl ? 0 : 0.86,
     transparent: true,
-    opacity: isSoftwareGl ? 0.16 : 1.0,
+    opacity: 0.16,
     ior: 1.46,
     thickness: 0.45,
     attenuationColor: new THREE.Color('#8a2d82'),
@@ -474,7 +471,7 @@ export function createSimahMaterials(
     clearcoatRoughness: 0.05,
   });
 
-  // Clean, dark-tinted crystal orb (zero transmission Z-fighting/flicker with Bloom;
+  // Single translucent shell with a controlled reflection (the
   // inner SIMAH emblem remains 100% sharp and clearly readable at all angles)
   const coreCrystalShell = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color('#1c1229'),
@@ -484,7 +481,7 @@ export function createSimahMaterials(
     metalness: 0.1,
     clearcoat: 1.0,
     clearcoatRoughness: 0.08,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.54,
     depthWrite: false,
   });
 
@@ -493,8 +490,8 @@ export function createSimahMaterials(
     rimViolet: '#a75bd6',
     rimPlatinum: '#ddd4ee',
     rimGold: '#E5C158',
-    rimStrength: 0.46,
-    fresnelPower: 4.35,
+    rimStrength: 0.72,
+    fresnelPower: 3.35,
   });
 
   const crystalPrismFacet = new THREE.MeshPhysicalMaterial({
@@ -509,7 +506,7 @@ export function createSimahMaterials(
     depthWrite: false,
   });
 
-  // Selective HDR emissive accents (peak > 1.3 luminanceThreshold for subtle Bloom highlights only)
+  // Emissive accents for the neural streams
   const emissiveGold = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#ffefc2'),
     emissive: new THREE.Color('#E5C158'),
@@ -542,7 +539,7 @@ export function createSimahMaterials(
     color: new THREE.Color('#07060b'),
     metalness: 0.36,
     roughness: 0.56,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.54,
     bumpMap: grainMap,
     bumpScale: 0.0025,
     alphaMap: floorAlphaMap,

@@ -1,10 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { InterpolatedScrollRig } from '../../config/scrollChoreography';
 import {
   AGENCY_FILMS,
@@ -68,16 +63,11 @@ const _universeColor = new THREE.Color();
 const _galleryBgColor = new THREE.Color('#040407');
 const _galleryFogColor = new THREE.Color('#040408');
 
-function detectSoftwareWebGL(): boolean {
+function detectSoftwareWebGL(gl: WebGLRenderingContext): boolean {
   try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = (probeCanvas.getContext('webgl2') ||
-      probeCanvas.getContext('webgl')) as WebGLRenderingContext | null;
-    if (!gl) return false;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const rendererStr = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return /SwiftShader|llvmpipe|Softpipe|Software|Basic Render/i.test(
       rendererStr,
     );
@@ -98,16 +88,13 @@ export class SimahUniverseEngine {
   private materials: SimahMaterialLibrary;
 
   private envRT: THREE.WebGLRenderTarget;
-  private composer: EffectComposer | null = null;
-  private composerRenderTarget: THREE.WebGLRenderTarget | null = null;
-  private bloomPass: UnrealBloomPass | null = null;
   private keyLight: THREE.DirectionalLight;
   private fillLight: THREE.HemisphereLight;
   private warmFillLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
   private purpleAccentLight: THREE.PointLight;
   private goldAccentLight: THREE.PointLight;
-  private studioSoftboxes: THREE.RectAreaLight[] = [];
+
 
   private universeGroup: THREE.Group;
   private worlds: WorldSculptureHandle[] = [];
@@ -156,32 +143,30 @@ export class SimahUniverseEngine {
   private lastFrameMs = performance.now();
   private elapsedSeconds = 0;
 
-  constructor(container: HTMLElement, callbacks: SimahEngineCallbacks) {
+  private openingBlend = 0;
+  private focusTarget: FocusTargetId = 'universe';
+  private portraitOverview = 0;
+
+  constructor(container: HTMLElement, callbacks: SimahEngineCallbacks, initialRig: InterpolatedScrollRig | null = null) {
     this.container = container;
     this.callbacks = callbacks;
-    this.isSoftwareGl = detectSoftwareWebGL();
 
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      antialias: true,
+      powerPreference: 'default',
       alpha: false,
     });
-    this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.8, Math.sqrt(3200000 / (width * height))),
-    );
-    this.renderer.setSize(width, height, false);
+    this.isSoftwareGl = detectSoftwareWebGL(this.renderer.getContext());
+    this.resizeBuffer(width, height);
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = LIGHTING_PRESETS.obsidian.exposure;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -233,24 +218,12 @@ export class SimahUniverseEngine {
     this.controls.addEventListener('start', this.handleControlsStart);
 
     // Clean 3-point luxury studio lighting rig:
-    // 1. Soft Warm Key Light (sculpts bevels & metallic gradients with crisp shadow map)
+    // 1. Soft Warm Key Light (sculpts bevels & metallic gradients with contact shadows)
     this.keyLight = new THREE.DirectionalLight(
       initLighting.keyColor,
       initLighting.keyIntensity,
     );
     this.keyLight.position.set(7.5, 11.5, 9.5);
-    if (!this.isSoftwareGl) {
-      this.keyLight.castShadow = true;
-      this.keyLight.shadow.mapSize.set(1024, 1024);
-      this.keyLight.shadow.camera.near = 2;
-      this.keyLight.shadow.camera.far = 36;
-      this.keyLight.shadow.camera.left = -11;
-      this.keyLight.shadow.camera.right = 11;
-      this.keyLight.shadow.camera.top = 11;
-      this.keyLight.shadow.camera.bottom = -11;
-      this.keyLight.shadow.bias = -0.0005;
-      this.keyLight.shadow.normalBias = 0.02;
-    }
     this.scene.add(this.keyLight);
 
     // 2. Cool/Purple Rim Light (razor-sharp edge separation from obsidian backdrop)
@@ -292,25 +265,11 @@ export class SimahUniverseEngine {
     this.goldAccentLight.position.set(6.8, 3.8, 4.8);
     this.scene.add(this.goldAccentLight);
 
-    if (!this.isSoftwareGl) {
-      RectAreaLightUniformsLib.init();
-      const topSoftbox = new THREE.RectAreaLight('#fff7eb', 0.87, 12, 2.2);
-      topSoftbox.position.set(0, 9.2, 2.5);
-      topSoftbox.lookAt(0, 1.0, 0);
-      this.scene.add(topSoftbox);
-
-      const rimSoftbox = new THREE.RectAreaLight('#c884f5', 0.69, 14, 1.8);
-      rimSoftbox.position.set(0, 4.5, -8.5);
-      rimSoftbox.lookAt(0, 1.2, 0);
-      this.scene.add(rimSoftbox);
-      this.studioSoftboxes.push(topSoftbox, rimSoftbox);
-    }
-
     const maxAnisotropy = Math.min(
       this.renderer.capabilities.getMaxAnisotropy(),
       8,
     );
-    this.materials = createSimahMaterials(this.isSoftwareGl, maxAnisotropy);
+    this.materials = createSimahMaterials(maxAnisotropy);
 
     // Encapsulate the entire main SIMAH universe so it can exit completely during Selected Works
     this.universeGroup = new THREE.Group();
@@ -325,7 +284,7 @@ export class SimahUniverseEngine {
 
     // Build monumental SIMAH Core + 4 frameless sculpted divisions + subtle meridians
     const coreWorld = buildSimahCore(this.materials);
-    const divisionWorlds = buildAllDivisionWorlds(this.materials, maxAnisotropy);
+    const divisionWorlds = buildAllDivisionWorlds(this.materials);
     this.worlds = [coreWorld, ...divisionWorlds];
 
     for (const w of this.worlds) {
@@ -354,36 +313,6 @@ export class SimahUniverseEngine {
     this.galleryPurpleRim.position.set(-4.5, 1.8, -4.0);
     this.scene.add(this.galleryPurpleRim);
 
-    if (!this.isSoftwareGl) {
-      // Selective bloom on real GPUs
-      // ensures subtle glow ONLY on true HDR highlights, never washing out logos.
-      const pixelRatio = this.renderer.getPixelRatio();
-      this.composerRenderTarget = new THREE.WebGLRenderTarget(
-        Math.max(Math.floor(width * pixelRatio), 1),
-        Math.max(Math.floor(height * pixelRatio), 1),
-        {
-          type: THREE.HalfFloatType,
-          samples: pixelRatio < 1.4 && width * height < 2200000 ? 2 : 0,
-        },
-      );
-      this.composer = new EffectComposer(
-        this.renderer,
-        this.composerRenderTarget,
-      );
-      this.composer.setPixelRatio(pixelRatio);
-      this.composer.setSize(width, height);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(width, height),
-        0.14,
-        0.36,
-        1.45,
-      );
-      this.composer.addPass(this.bloomPass);
-      this.composer.addPass(new OutputPass());
-      this.renderer.compile(this.scene, this.camera);
-    }
-
     const dom = this.renderer.domElement;
     dom.addEventListener('pointermove', this.handlePointerMove);
     dom.addEventListener('pointerleave', this.handlePointerLeave);
@@ -399,7 +328,10 @@ export class SimahUniverseEngine {
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
 
-    this.renderFrame(0);
+    this.openingBlend = initialRig?.heroBlend ?? 0;
+    if (initialRig) this.setScrollRig(initialRig, true);
+    else this.renderFrame(0);
+    this.lastFrameMs = performance.now();
     this.callbacks.onReady?.();
     this.scheduleNextTick();
   }
@@ -522,6 +454,7 @@ export class SimahUniverseEngine {
   }
 
   public setFocusTarget(target: FocusTargetId, instant = false): void {
+    this.focusTarget = target;
     const preset = getCameraPresetForTarget(target);
     this.desiredCamPos.set(
       preset.position.x,
@@ -531,6 +464,23 @@ export class SimahUniverseEngine {
     this.desiredTarget.set(preset.target.x, preset.target.y, preset.target.z);
 
     const isUniverse = target === 'universe';
+    // Fit the outer orbit, including the near side of the tilted ring.
+    const aspect = Math.max(0.32, this.camera.aspect);
+    if (isUniverse) {
+      const portrait = aspect < 1;
+      const distance = portrait ? 2 + 5.2 / (0.32 * aspect) : 4 + 8.95 / (0.32 * aspect);
+      this.desiredCamPos.z = Math.max(preset.position.z, distance);
+      if (portrait) {
+        this.desiredCamPos.x = 0;
+        this.desiredCamPos.y = 3.6;
+        this.desiredTarget.y = 1.8;
+      }
+    } else {
+      const radius = target === 'core' ? 3.3 : 2.64;
+      const offset = this.desiredCamPos.clone().sub(this.desiredTarget);
+      const distance = Math.min(46, radius / (0.32 * Math.min(aspect, 1.35)) + 1.15);
+      if (offset.length() < distance) this.desiredCamPos.copy(this.desiredTarget).add(offset.setLength(distance));
+    }
     for (const w of this.worlds) {
       w.setFocusState(w.id === target, isUniverse);
     }
@@ -588,6 +538,7 @@ export class SimahUniverseEngine {
       );
       this.galleryExhibition.setItems(state.items, aspect);
     }
+    if (this.targetGalleryBlend > 0) this.galleryExhibition.prepare();
 
     if (!this.inspectModeEnabled) {
       this.syncCameraTargetsFromScroll();
@@ -652,9 +603,6 @@ export class SimahUniverseEngine {
       this.universeGroup.scale.setScalar(1);
       this.galleryExhibition.group.visible = false;
       this.setLightingPreset(this.activeLightingId);
-      if (this.bloomPass) {
-        this.bloomPass.strength = 0.14;
-      }
       this.camera.fov = 36;
       this.camera.updateProjectionMatrix();
       this.lockOrbitConstraintsToVantage(this.desiredCamPos, this.desiredTarget);
@@ -888,10 +836,24 @@ export class SimahUniverseEngine {
     }
   };
 
+  private resizeBuffer(w: number, h: number): boolean {
+    const compact = Math.min(w, h) < 600 || navigator.hardwareConcurrency <= 4;
+    const pixels = this.isSoftwareGl ? 950000 : compact ? 1550000 : 3600000;
+    const ratio = Math.min(window.devicePixelRatio, this.isSoftwareGl ? 1 : 1.8, Math.sqrt(pixels / (w*h)));
+    // Setting canvas dimensions clears it, even when the size is unchanged.
+    const canvas = this.renderer.domElement;
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+      this.renderer.setDrawingBufferSize(w, h, ratio);
+      return true;
+    }
+    return false;
+  }
+
   private handleResize(): void {
     const w = Math.max(this.container.clientWidth, 1);
     const h = Math.max(this.container.clientHeight, 1);
     const aspect = w / h;
+    const aspectChanged = Math.abs(aspect - this.camera.aspect) > 0.001;
     this.camera.aspect = aspect;
     this.galleryExhibition.setViewportAspect(aspect);
     if (this.hoveredWorkId !== null) {
@@ -904,16 +866,11 @@ export class SimahUniverseEngine {
       this.callbacks.onHoverServiceProjection?.(null);
     }
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h, false);
-    if (this.composer) {
-      this.composer.setSize(w, h);
-    }
-    if (this.bloomPass) {
-      this.bloomPass.resolution.set(w, h);
-    }
-    if (!this.inspectModeEnabled) {
-      this.syncCameraTargetsFromScroll();
-    }
+    const resized = this.resizeBuffer(w, h);
+    if (!this.inspectModeEnabled) this.syncCameraTargetsFromScroll();
+    else if (aspectChanged) this.setFocusTarget(this.focusTarget);
+    // ResizeObserver runs before paint. Fill the new buffer before it can flash blank.
+    if (resized && !this.paused && !document.hidden) this.renderFrame(0);
   }
 
   private handleContextLost = (e: Event): void => {
@@ -992,10 +949,6 @@ export class SimahUniverseEngine {
       0.52,
       blend,
     );
-    if (this.bloomPass) {
-      this.bloomPass.strength = THREE.MathUtils.lerp(0.14, 0.09, blend);
-    }
-
     // Travelling gallery spotlight & restrained purple edge fill following the camera
     this.galleryKeySpot.intensity = blend * 28;
     this.galleryKeySpot.position.set(
@@ -1022,10 +975,16 @@ export class SimahUniverseEngine {
     }
   }
 
-  private frameOpeningScene(): void {
-    const blend = this.inspectModeEnabled ? 0 : this.latestScrollRig?.heroBlend ?? 0;
+  private frameOpeningScene(dt: number): void {
+    const target = this.inspectModeEnabled ? 0 : this.latestScrollRig?.heroBlend ?? 0;
+    this.openingBlend = THREE.MathUtils.damp(this.openingBlend, target, 8, dt);
+    if (Math.abs(this.openingBlend - target) < 0.0001) this.openingBlend = target;
+    const blend = this.openingBlend;
     const { clientWidth: width, clientHeight: height } = this.container;
     if (!width || !height) return;
+    const portrait = this.inspectModeEnabled && this.focusTarget === 'universe' && width < height;
+    this.portraitOverview = THREE.MathUtils.damp(this.portraitOverview, portrait ? 1 : 0, 8, dt);
+    const compact = this.portraitOverview;
     const landscapePhone = width >= 560 && width < 960 && width / height >= 1.3;
     const stacked = !landscapePhone && (width < 960 || width / height <= 1.1);
     const shiftX = stacked ? 0 : Math.min(width * 0.22, height * 0.45) * blend;
@@ -1042,21 +1001,21 @@ export class SimahUniverseEngine {
         const size = stacked
           ? Math.min(0.75, width / height * 1.65, Math.max(0.48, 0.9 - 190 / height))
           : landscapePhone ? 0.87 : Math.min(1.08, width / height * 0.78);
-        world.group.scale.setScalar(THREE.MathUtils.lerp(1, size, blend));
+        world.group.scale.setScalar(THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
         continue;
       }
       const {x, y, z} = spec.position;
       const side = Math.sign(x);
       const gap = Math.min(4.4, width / height * 2.22);
       world.group.position.set(
-        THREE.MathUtils.lerp(x, side * (stacked || landscapePhone ? 22 : gap), blend),
-        THREE.MathUtils.lerp(y, z > 0 ? -1.6 : 4.65, blend),
-        THREE.MathUtils.lerp(z, 0, blend),
+        THREE.MathUtils.lerp(THREE.MathUtils.lerp(x, side * 2.72, compact), side * (stacked || landscapePhone ? 22 : gap), blend),
+        THREE.MathUtils.lerp(THREE.MathUtils.lerp(y, z > 0 ? -1.35 : 5, compact), z > 0 ? -1.6 : 4.65, blend),
+        THREE.MathUtils.lerp(z * (1 - compact), 0, blend),
       );
       const orbitScale = Math.min(0.61, width / height * 0.37);
-      world.group.scale.setScalar(THREE.MathUtils.lerp(1, orbitScale, blend));
+      world.group.scale.setScalar(THREE.MathUtils.lerp(1 - compact * 0.1, orbitScale, blend));
     }
-    this.conduits.group.visible = blend < 0.05;
+    this.conduits.group.visible = blend < 0.05 && compact < 0.05;
   }
 
   private renderFrame(delta: number, camDelta = delta): void {
@@ -1070,7 +1029,7 @@ export class SimahUniverseEngine {
     if (!this.inspectModeEnabled) {
       const prevBlend = this.galleryBlend;
       const blendLambda = this.isSoftwareGl ? 9 : 5.4;
-      const step = Math.max(camDelta, 1 / 60);
+      const step = camDelta;
       this.galleryBlend = THREE.MathUtils.damp(
         this.galleryBlend,
         this.targetGalleryBlend,
@@ -1089,7 +1048,7 @@ export class SimahUniverseEngine {
 
     if (this.isTransitioningCamera) {
       const lambda = this.isSoftwareGl ? 9.5 : 5.6;
-      const step = Math.max(camDelta, 1 / 60);
+      const step = camDelta;
       this.camera.position.x = THREE.MathUtils.damp(
         this.camera.position.x,
         this.desiredCamPos.x,
@@ -1129,8 +1088,8 @@ export class SimahUniverseEngine {
       );
 
       if (
-        this.camera.position.distanceTo(this.desiredCamPos) < 0.025 &&
-        this.controls.target.distanceTo(this.desiredTarget) < 0.025
+        this.camera.position.distanceTo(this.desiredCamPos) < 0.003 &&
+        this.controls.target.distanceTo(this.desiredTarget) < 0.003
       ) {
         this.camera.position.copy(this.desiredCamPos);
         this.controls.target.copy(this.desiredTarget);
@@ -1147,7 +1106,7 @@ export class SimahUniverseEngine {
     } else {
       this.camera.lookAt(this.controls.target);
     }
-    this.frameOpeningScene();
+    this.frameOpeningScene(camDelta);
     this.camera.updateMatrixWorld();
 
     if (this.universeGroup.visible) {
@@ -1221,11 +1180,7 @@ export class SimahUniverseEngine {
       this.callbacks.onHoverWork?.(null);
     }
 
-    if (this.composer) {
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderer.render(this.scene, this.camera);
   }
 
   private afterDraw(next: () => void): void {
@@ -1251,7 +1206,7 @@ export class SimahUniverseEngine {
         this.pacingTimerId = window.setTimeout(poll, 10);
       } else {
         gl.deleteSync(sync);
-        this.pacingTimerId = window.setTimeout(next, 80);
+        this.pacingTimerId = window.setTimeout(next, 12);
       }
     };
     this.pacingTimerId = window.setTimeout(poll, 10);
@@ -1264,17 +1219,26 @@ export class SimahUniverseEngine {
 
   private paused = false;
   public setPaused(value: boolean): void {
+    if (this.paused && !value) this.lastFrameMs = performance.now();
     this.paused = value;
   }
 
   private tick = (): void => {
     if (!this.running || this.contextLost) return;
     if (this.paused || document.hidden) {
+      this.lastFrameMs = performance.now();
       this.pacingTimerId = window.setTimeout(this.tick, 120);
       return;
     }
     const now = performance.now();
     const realDelta = Math.max((now - this.lastFrameMs) / 1000, 0.001);
+    // Keep input responsive, but avoid rendering slow orbital motion at 120/144 Hz.
+    const resting = !this.inspectModeEnabled && !this.isTransitioningCamera &&
+      !this.hoveredServiceId && !this.hoveredWorkId && now - this.lastHoverCheckMs > 350;
+    if (!this.isSoftwareGl && resting && realDelta < (this.motionEnabled ? 0.031 : 0.1)) {
+      this.rafId = requestAnimationFrame(this.tick);
+      return;
+    }
     const animDelta = Math.min(realDelta, 0.05);
     const camDelta = this.isSoftwareGl
       ? Math.min(realDelta, 0.35)
@@ -1310,8 +1274,6 @@ export class SimahUniverseEngine {
     for (const g of this.disposableGeometries) g.dispose();
     for (const m of this.disposableMaterials) m.dispose();
     for (const t of this.disposableTextures) t.dispose();
-    this.composer?.dispose();
-    this.composerRenderTarget?.dispose();
     this.envRT.dispose();
     this.renderer.dispose();
     if (dom.parentNode === this.container) {
