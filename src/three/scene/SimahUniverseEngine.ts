@@ -1118,6 +1118,8 @@ export class SimahUniverseEngine {
         this.elapsedSeconds,
         delta,
         this.motionEnabled,
+        this.openingBlend,
+        this.renderer.getPixelRatio(),
       );
 
       // Project hovered diamond badge bottom vertex into 2D screen space for the frosted-glass pill

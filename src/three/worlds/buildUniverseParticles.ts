@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export interface UniverseParticlesHandle {
   group: THREE.Group;
-  update: (elapsed: number, delta: number, motionEnabled: boolean) => void;
+  update: (elapsed: number, delta: number, motionEnabled: boolean, opening: number, pixelRatio: number) => void;
   dispose: () => void;
 }
 
@@ -190,12 +190,55 @@ function createSphericalParticleStratum(options: {
  * stardust specks distributed in a wide 3D sphere behind and around the SIMAH
  * sculptures, immune to fog attenuation and camera clipping.
  */
+// A sparse foreground layer anchored to the opening composition. One draw call,
+// fixed seed and slow drift with no brightness pulses or particle respawning.
+function createHeroDust() {
+  const seeds = new Float32Array(84 * 3);
+  for (let i = 0; i < seeds.length; i++) seeds[i] = seededNoise(i, 43);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+  const material = new THREE.ShaderMaterial({
+    uniforms: {time: {value: 0}, opacity: {value: 0}, density: {value: 1}},
+    transparent: true, depthTest: false, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: `
+      uniform float time, density;
+      varying vec3 tint;
+      void main() {
+        vec2 p = position.xy * 2.0 - 1.0;
+        float z = position.z;
+        p.x += 0.024 * sin(time * 0.16 + z * 35.0);
+        p.y += (0.025 + 0.04 * z) * sin(time * 0.21 + position.x * 36.0);
+        gl_Position = vec4(p, 0., 1.);
+        gl_PointSize = density * (5.5 + 9.0 * z * z);
+        tint = mix(vec3(1.,0.68,0.28), vec3(0.78,0.39,0.83), step(0.73, fract(z * 4.0)));
+      }
+    `,
+    fragmentShader: `
+      uniform float opacity;
+      varying vec3 tint;
+      void main() {
+        vec2 d = gl_PointCoord - 0.5;
+        float r = dot(d,d);
+        float light = 0.75 * exp(-115.0 * r) + 0.22 * exp(-20.0 * r);
+        gl_FragColor = vec4(tint, light * opacity);
+      }
+    `,
+  });
+  const dust = new THREE.Points(geometry, material);
+  dust.frustumCulled = false;
+  dust.renderOrder = -3;
+  return dust;
+}
+
 export function buildUniverseParticles(
   isSoftwareGl: boolean,
 ): UniverseParticlesHandle {
   const group = new THREE.Group();
   group.name = 'simah-universe-atmosphere-particles';
 
+  const dust = createHeroDust();
+  group.add(dust);
   const spriteTex = createSoftGlowTexture();
   const counts = isSoftwareGl
     ? UNIVERSE_PARTICLE_COUNTS.software
@@ -230,7 +273,12 @@ export function buildUniverseParticles(
 
   return {
     group,
-    update: (elapsed, delta, motionEnabled) => {
+    update: (elapsed, delta, motionEnabled, opening, pixelRatio) => {
+      dust.visible = opening > 0.01;
+      const {uniforms} = dust.material;
+      uniforms.time.value = elapsed;
+      uniforms.opacity.value = opening * 0.83;
+      uniforms.density.value = pixelRatio;
       if (!motionEnabled) return;
 
       primaryLayer.points.rotation.y += delta * 0.0014;
@@ -270,6 +318,8 @@ export function buildUniverseParticles(
         layer.geometry.dispose();
         layer.material.dispose();
       }
+      dust.material.dispose();
+      dust.geometry.dispose();
       spriteTex.dispose();
     },
   };

@@ -137,6 +137,58 @@ function createNeuralFilamentMaterial(
   });
 }
 
+// Rasterize the actual lettering once. The soft light follows the emblem
+// without a full-screen bloom pass or highlights from the other worlds.
+function makeEmblemHalo(emblem: THREE.Group) {
+  const mask = document.createElement('canvas');
+  mask.width = 384;
+  mask.height = 288;
+  const ctx = mask.getContext('2d')!;
+  ctx.translate(192, 144);
+  ctx.scale(88, -88);
+  ctx.fillStyle = 'white';
+  for (const mesh of emblem.children) {
+    if (!(mesh instanceof THREE.Mesh) || mesh.name.endsWith('-backing')) continue;
+    const geo = mesh.geometry;
+    const pos = geo.getAttribute('position');
+    ctx.beginPath();
+    for (const cap of geo.groups) {
+      if (cap.materialIndex !== 0) continue;
+      for (let n = cap.start; n < cap.start + cap.count; n += 3) {
+        const first = geo.index ? geo.index.getX(n) : n;
+        if (geo.attributes.normal.getZ(first) <= 0) continue;
+        for (let k = 0; k < 3; k++) {
+          const v = geo.index ? geo.index.getX(n + k) : n + k;
+          const x = pos.getX(v) + mesh.position.x;
+          const y = pos.getY(v) + mesh.position.y;
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+    }
+    ctx.fill();
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = mask.width;
+  canvas.height = mask.height;
+  const glow = canvas.getContext('2d')!;
+  glow.filter = 'blur(18px)';
+  glow.drawImage(mask, 0, 0);
+  glow.filter = 'blur(5px)';
+  glow.globalAlpha = 0.62;
+  glow.drawImage(mask, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({
+    map: texture, color: '#ffac3a', transparent: true, opacity: 0.86,
+    depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(canvas.width / 88, canvas.height / 88), material);
+  halo.position.z = -0.16;
+  halo.renderOrder = 1;
+  return halo;
+}
+
 export function buildSimahCore(
   materials: SimahMaterialLibrary,
 ): WorldSculptureHandle {
@@ -152,6 +204,34 @@ export function buildSimahCore(
   floatGroup.name = 'core-float-assembly';
   root.add(floatGroup);
 
+  // Local finishes keep the agency and other division marks in their own colors.
+  const strip = document.createElement('canvas');
+  strip.width = 64;
+  strip.height = 128;
+  const brush = strip.getContext('2d')!;
+  const gold = brush.createLinearGradient(0, 0, 14, 128);
+  gold.addColorStop(0, '#ffcb62');
+  gold.addColorStop(0.26, '#fff3bd');
+  gold.addColorStop(0.52, '#bc6313');
+  gold.addColorStop(0.76, '#ffca50');
+  gold.addColorStop(1, '#e58a18');
+  brush.fillStyle = gold;
+  brush.fillRect(0, 0, 64, 128);
+  const goldMap = new THREE.CanvasTexture(strip);
+  goldMap.colorSpace = THREE.SRGBColorSpace;
+  const face = materials.liquidGold.clone();
+  face.emissiveMap = goldMap;
+  face.color.set('#ffca58');
+  face.emissive.set('#ffdf9a');
+  face.emissiveIntensity = 1.05;
+  face.metalness = 0.72;
+  face.roughness = 0.28;
+  const bevel = materials.brushedChampagneGold.clone();
+  bevel.color.set('#ffce72');
+  bevel.emissive.set('#f49020');
+  bevel.emissiveIntensity = 0.34;
+  disposableMaterials.push(face, bevel);
+
   // 1. Sleek, refined, chamfered central SIMAH calligraphic badge inside the crystal orb
   const { group: emblemGroup } = buildSculptedLogoGroup({
     key: 'core',
@@ -166,13 +246,14 @@ export function buildSimahCore(
         bevelSegments: 5,
         curveSegments: 24,
         zOffset: 0.0,
-        frontMaterial: materials.royalPurpleLacquer,
-        sideMaterial: materials.liquidGold,
+        normalizeUv: true,
+        frontMaterial: face,
+        sideMaterial: bevel,
         backingPlate: {
           depth: 0.04,
           bevelSize: 0.015,
           zOffset: -0.055,
-          material: materials.obsidianAnodized,
+          material: bevel,
         },
       },
       secondary: {
@@ -182,8 +263,9 @@ export function buildSimahCore(
         bevelSegments: 5,
         curveSegments: 24,
         zOffset: 0.048,
-        frontMaterial: materials.liquidGold,
-        sideMaterial: materials.mirrorChrome,
+        normalizeUv: true,
+        frontMaterial: face,
+        sideMaterial: bevel,
       },
       accent: {
         depth: 0.09,
@@ -192,11 +274,15 @@ export function buildSimahCore(
         bevelSegments: 5,
         curveSegments: 24,
         zOffset: 0.038,
-        frontMaterial: materials.rosePinkAccent,
-        sideMaterial: materials.liquidGold,
+        normalizeUv: true,
+        frontMaterial: face,
+        sideMaterial: bevel,
       },
     },
   });
+  const halo = makeEmblemHalo(emblemGroup);
+  emblemGroup.add(halo);
+  disposableMaterials.push(halo.material);
   emblemGroup.name = 'core-emblem';
   emblemGroup.position.set(0, 0.06, 0);
   emblemGroup.renderOrder = 2;
@@ -395,6 +481,8 @@ export function buildSimahCore(
       updateNeuralStreams(elapsed, delta);
     },
     dispose: () => {
+      goldMap.dispose();
+      halo.material.map?.dispose();
       emblemGroup.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           obj.geometry.dispose();
