@@ -38,6 +38,7 @@ export const divisionPages = {
 
 export const pages = [
   homePage, ...Object.values(divisionPages),
+  {path: '/careers/', title: 'التوظيف | انضمّ إلى فريق سِمة', description: 'عرّفنا بخبرتك وشارك نماذج من أعمالك للتقدّم إلى فرص العمل في سِمة.'},
   {path: '/clients/', title: 'عملاء سِمة', description: 'تعرّف إلى العلامات والجهات التي عملنا معها في قطاعات مختلفة.'},
   {path: '/charter/', title: 'ميثاق سِمة للمعايير والقيم المهنية', description: 'اقرأ ميثاق سِمة للمعايير والقيم المهنية في العمل مع العملاء والشركاء.'},
   ...stories.map(story => ({...story, title: story.title + ' | وكالة سِمة'})),

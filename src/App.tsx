@@ -11,6 +11,7 @@ import { InspectionHud } from './components/InspectionHud';
 import { LetsCreateSection } from './components/LetsCreateSection';
 import { OurServicesSection } from './components/OurServicesSection';
 import { OurWorldsSection } from './components/OurWorldsSection';
+import { CareersView } from './components/CareersView';
 import { CharterView } from './components/CharterView';
 import { SelectedWorksSection } from './components/SelectedWorksSection';
 import { ServiceDetailView } from './components/ServiceDetailView';
@@ -91,14 +92,11 @@ function prefersReducedMotionNow(motionEnabled: boolean): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function isCharterLocation(pathname: string, hash: string): boolean {
-  const cleanPath = pathname.replace(/\/+$/, '');
-  return (
-    cleanPath === '/charter' ||
-    cleanPath === '/privacy-policy' ||
-    hash === '#charter' ||
-    hash === '#privacy-policy'
-  );
+function infoLocation(pathname: string, hash: string) {
+  const path = pathname.replace(/\/+$/, '');
+  if (path === '/careers') return 'careers';
+  if (path === '/charter' || path === '/privacy-policy' || hash === '#charter' || hash === '#privacy-policy') return 'charter';
+  return null;
 }
 
 export default function App() {
@@ -147,10 +145,9 @@ export default function App() {
   const [worksArchiveOpen, setWorksArchiveOpen] = useState(
     () => archiveLocation(),
   );
-  const [charterOpen, setCharterOpen] = useState(
+  const [infoPage, setInfoPage] = useState<'charter' | 'careers' | null>(
     () =>
-      typeof window !== 'undefined' &&
-      isCharterLocation(window.location.pathname, window.location.hash),
+      typeof window !== 'undefined' ? infoLocation(window.location.pathname, window.location.hash) : null,
   );
   const [clientsPageOpen, setClientsPageOpen] = useState(
     () =>
@@ -175,7 +172,7 @@ export default function App() {
   );
 
   const isOverlayOpen = Boolean(
-    worksArchiveOpen || charterOpen || clientsPageOpen || activeRouteService,
+    worksArchiveOpen || infoPage || clientsPageOpen || activeRouteService,
   );
 
   useLayoutEffect(() => {
@@ -185,7 +182,7 @@ export default function App() {
       returnFocus.current?.focus({ preventScroll: true });
       returnFocus.current = null;
     }
-  }, [isOverlayOpen, inspectMode, activeServiceRoute, worksArchiveOpen, archivePath, clientsPageOpen, charterOpen]);
+  }, [isOverlayOpen, inspectMode, activeServiceRoute, worksArchiveOpen, archivePath, clientsPageOpen, infoPage]);
 
   useEffect(() => {
     if (flatGallery) setInspectMode(false);
@@ -195,7 +192,7 @@ export default function App() {
   const page = worksArchiveOpen
     ? story ? pageFor(story.path) : divisionPages[archiveDivision]
     : activeRouteService ? pageFor(activeRouteService.routePath)
-    : charterOpen ? pageFor('/charter') : clientsPageOpen ? pageFor('/clients') : homePage;
+    : infoPage ? pageFor('/' + infoPage) : clientsPageOpen ? pageFor('/clients') : homePage;
 
   useEffect(() => {
     document.title = page.title;
@@ -243,7 +240,7 @@ export default function App() {
 
       const wasOnHome =
         !worksArchiveOpen &&
-        !charterOpen &&
+        !infoPage &&
         !clientsPageOpen &&
         !activeServiceRoute;
       if (wasOnHome) {
@@ -299,7 +296,7 @@ export default function App() {
     [
       motionEnabled,
       worksArchiveOpen,
-      charterOpen,
+      infoPage,
       clientsPageOpen,
       activeServiceRoute,
     ],
@@ -367,7 +364,7 @@ export default function App() {
       setActiveServiceRoute(null);
       setWorksArchiveOpen(false);
       setClientsPageOpen(false);
-      setCharterOpen(false);
+      setInfoPage(null);
       window.history.replaceState(null, '', '/#' + sectionId);
     }, sectionId);
   }, [navigateWithSweep]);
@@ -408,7 +405,7 @@ export default function App() {
     if (worksArchiveOpen) return;
     void navigateWithSweep(() => {
       setInspectMode(false);
-      setCharterOpen(false);
+      setInfoPage(null);
       setClientsPageOpen(false);
       setActiveServiceRoute(null);
       setWorksArchiveOpen(true);
@@ -439,33 +436,31 @@ export default function App() {
     }, 'lets-create');
   }, [navigateWithSweep]);
 
-  const handleOpenCharter = useCallback(() => {
-    if (charterOpen) return;
+  const handleOpenInfoPage = useCallback((name: 'charter' | 'careers') => {
+    if (infoPage) return;
     void navigateWithSweep(() => {
       setInspectMode(false);
       setWorksArchiveOpen(false);
       setClientsPageOpen(false);
       setActiveServiceRoute(null);
-      setCharterOpen(true);
-      if (window.location.pathname !== '/charter') {
-        window.history.pushState(null, '', '/charter');
-      }
+      setInfoPage(name);
+      window.history.pushState(null, '', '/' + name + '/');
     });
-  }, [navigateWithSweep, charterOpen]);
+  }, [navigateWithSweep, infoPage]);
 
-  const handleCloseCharter = useCallback(() => {
-    if (!charterOpen) return;
+  const handleCloseInfoPage = useCallback(() => {
+    if (!infoPage) return;
     void navigateWithSweep(() => {
-      setCharterOpen(false);
-      if (isCharterLocation(window.location.pathname, window.location.hash)) {
+      setInfoPage(null);
+      if (infoLocation(window.location.pathname, window.location.hash)) {
         window.history.replaceState(null, '', '/');
       }
     }, 'restore');
-  }, [navigateWithSweep, charterOpen]);
+  }, [navigateWithSweep, infoPage]);
 
-  const handleNavigateContactFromCharter = useCallback(() => {
+  const handleContactFromInfo = useCallback(() => {
     void navigateWithSweep(() => {
-      setCharterOpen(false);
+      setInfoPage(null);
       window.history.replaceState(null, '', '/#lets-create');
     }, 'lets-create');
   }, [navigateWithSweep]);
@@ -475,7 +470,7 @@ export default function App() {
     void navigateWithSweep(() => {
       setInspectMode(false);
       setWorksArchiveOpen(false);
-      setCharterOpen(false);
+      setInfoPage(null);
       setActiveServiceRoute(null);
       setClientsPageOpen(true);
       if (window.location.pathname !== '/clients') {
@@ -509,7 +504,7 @@ export default function App() {
       void navigateWithSweep(() => {
         setInspectMode(false);
         setWorksArchiveOpen(false);
-        setCharterOpen(false);
+        setInfoPage(null);
         setClientsPageOpen(false);
         setActiveServiceRoute(normalized);
         if (window.location.pathname !== normalized) {
@@ -545,7 +540,7 @@ export default function App() {
     const syncRouteFromLocation = () => {
       const nextArchive = archiveLocation();
       if (nextArchive) setArchivePath(pageFor(window.location.pathname).path);
-      const nextCharter = isCharterLocation(
+      const nextInfo = infoLocation(
         window.location.pathname,
         window.location.hash,
       );
@@ -558,13 +553,13 @@ export default function App() {
 
       const viewChanged =
         nextArchive !== worksArchiveOpen ||
-        nextCharter !== charterOpen ||
+        nextInfo !== infoPage ||
         nextClients !== clientsPageOpen ||
         nextService !== activeServiceRoute;
 
       const applyRouteState = () => {
         setWorksArchiveOpen(nextArchive);
-        setCharterOpen(nextCharter);
+        setInfoPage(nextInfo);
         setClientsPageOpen(nextClients);
         setActiveServiceRoute(nextService);
       };
@@ -575,7 +570,7 @@ export default function App() {
       }
 
       const returningHome =
-        !nextArchive && !nextCharter && !nextClients && !nextService;
+        !nextArchive && !nextInfo && !nextClients && !nextService;
       void navigateWithSweep(
         applyRouteState,
         returningHome ? 'restore' : undefined,
@@ -590,7 +585,7 @@ export default function App() {
     };
   }, [
     worksArchiveOpen,
-    charterOpen,
+    infoPage,
     clientsPageOpen,
     activeServiceRoute,
     navigateWithSweep,
@@ -605,7 +600,7 @@ export default function App() {
     if (
       !inspectMode &&
       !worksArchiveOpen &&
-      !charterOpen &&
+      !infoPage &&
       !clientsPageOpen &&
       !activeRouteService
     ) {
@@ -620,7 +615,7 @@ export default function App() {
   }, [
     inspectMode,
     worksArchiveOpen,
-    charterOpen,
+    infoPage,
     clientsPageOpen,
     activeRouteService,
   ]);
@@ -807,7 +802,7 @@ export default function App() {
             onClearService={() => setBriefServiceId(null)}
             onNavigateSection={handleNavigateSection}
             onNavigateDivision={id => id === 'agency' ? handleNavigateDivision(id) : handleOpenWorksArchive(id)}
-            onOpenCharter={handleOpenCharter}
+            onOpenInfoPage={handleOpenInfoPage}
             onOpenServiceRoute={handleOpenServiceRoute}
           />
         </main>
@@ -831,12 +826,18 @@ export default function App() {
         </div>
       )}
 
-      {charterOpen && (
+      {infoPage === 'careers' && (
+        <div data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
+          <CareersView onBack={handleCloseInfoPage} onContact={handleContactFromInfo} />
+        </div>
+      )}
+
+      {infoPage === 'charter' && (
         <div data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
           <CharterView
             locale={locale}
-            onBackToSite={handleCloseCharter}
-            onNavigateContact={handleNavigateContactFromCharter}
+            onBackToSite={handleCloseInfoPage}
+            onNavigateContact={handleContactFromInfo}
           />
         </div>
       )}
@@ -873,7 +874,7 @@ export default function App() {
       <SimahDiamondSweep ref={sweepRef} onSweepingChange={setIsSweeping} />
 
       <BottomProgressiveBlur
-        isHidden={activeSection === 'hero' || Boolean(activeModalWork) || isSweeping}
+        isHidden={activeSection === 'hero' || activeSection === 'lets-create' || Boolean(activeModalWork) || isSweeping}
       />
 
       <SimahCrystalCursor

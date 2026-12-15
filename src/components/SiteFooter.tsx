@@ -11,7 +11,7 @@ interface SiteFooterProps {
   locale: Locale;
   onNavigateSection: (sectionId: SectionId) => void;
   onNavigateDivision: (divisionId: DivisionId) => void;
-  onOpenCharter: () => void;
+  onOpenInfoPage: (page: 'charter' | 'careers') => void;
   onOpenServiceRoute: (routePath: string) => void;
 }
 
@@ -19,7 +19,7 @@ export function SiteFooter({
   locale,
   onNavigateSection,
   onNavigateDivision,
-  onOpenCharter,
+  onOpenInfoPage,
   onOpenServiceRoute,
 }: SiteFooterProps) {
   const isArabic = locale === 'ar';
@@ -29,18 +29,13 @@ export function SiteFooter({
     <footer
       data-reveal="meta"
       data-reveal-delay="0.1"
-      className="mt-24 border-t border-white/12 pt-16 pb-20 sm:mt-28 sm:pt-20 sm:pb-16"
+      className="simah-footer mt-16 border-t border-white/12 pt-12 pb-8 sm:mt-20"
     >
-      <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
+      <div className="footer-links grid gap-10 lg:grid-cols-12">
         {/* Column 1: Agency identity, description & 4 official social platforms */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           <div className="flex items-center gap-3">
-            <bdi
-              dir="ltr"
-              className="brand-wordmark text-base font-semibold tracking-[0.22em] text-[#f5f2f4] uppercase"
-            >
-              SIMAH AGENCY
-            </bdi>
+            <span className="ar-heading text-3xl text-[#f4dbab]">وكالة سِمة</span>
           </div>
 
           <p
@@ -78,9 +73,10 @@ export function SiteFooter({
                   <a
                     href={target.href}
                     onClick={(e) => {
+                      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
-                      if (target.type === 'charter') {
-                        onOpenCharter();
+                      if (target.type === 'careers') {
+                        onOpenInfoPage('careers');
                       } else {
                         onNavigateSection(target.sectionId);
                       }
@@ -89,7 +85,8 @@ export function SiteFooter({
                       isArabic ? 'ar-meta' : ''
                     }`}
                   >
-                    {item.label[locale]}
+                    <span className={target.type === 'careers' ? 'text-[#f1d398]' : undefined}>{item.label[locale]}</span>
+                    {target.type === 'careers' && <DirectionArrow className="ms-2 text-[#e9c78b]" size={15} aria-hidden="true"/>}
                   </a>
                 </li>
               );
@@ -178,16 +175,17 @@ export function SiteFooter({
       </div>
 
       {/* Bottom Copyright & Professional Charter Row */}
-      <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center">
+      <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center">
         <p className={isArabic ? 'ar-meta' : undefined}>
           {FOOTER_CONTENT.copyright[locale]}
         </p>
 
         <a
-          href="/charter"
+          href="/charter/"
           onClick={(e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            onOpenCharter();
+            onOpenInfoPage('charter');
           }}
           className={`transition-colors hover:text-[#f6cf78] ${
             isArabic ? 'ar-meta' : ''

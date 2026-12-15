@@ -616,11 +616,11 @@ export const LETS_CREATE_COPY = {
   kicker: { en: "Let's Create", ar: 'لنبدع معاً' },
   headline: {
     en: 'Initiate a Conversation with SIMAH Agency',
-    ar: 'خلّينا نكتشف سِمة مشروعك.',
+    ar: 'شو ببالك؟',
   },
   lead: {
     en: 'Share your project goals, preferred scope, or inquiry details. Our team will review your request and follow up directly via your provided contact details.',
-    ar: 'احكِ لنا عن مشروعك وما تطمح إلى تحقيقه، لنحدّد معك من أين نبدأ.',
+    ar: 'احكِ لنا عن فكرتك، أو تواصل مباشرةً مع الفريق المناسب.',
   },
   contactHeading: {
     en: 'Direct Contact — SIMAH Agency',
@@ -772,7 +772,7 @@ export function validateContactInquiry(
   if (input.brief.trim().length < 12) {
     errors.brief = {
       en: 'Please share at least a brief sentence (12+ characters) about your project.',
-      ar: 'يرجى كتابة نبذة مختصرة لا تقل عن 12 حرفاً حول مشروعك.',
+      ar: 'اكتب تفاصيل أكثر لنعرف كيف نساعدك، 12 حرفاً على الأقل.',
     };
   }
 
@@ -784,7 +784,7 @@ export function validateContactInquiry(
 
 export type FooterNavTarget =
   | { type: 'section'; sectionId: SectionId; href: string }
-  | { type: 'charter'; href: string };
+  | { type: 'careers'; href: '/careers/' };
 
 export interface FooterNavLink {
   id: string;
@@ -851,12 +851,9 @@ export const FOOTER_CONTENT = {
       },
     },
     {
-      id: 'charter',
-      label: {
-        en: 'SIMAH Professional Standards & Values',
-        ar: 'ميثاق سِمة للمعايير والقيم المهنية',
-      },
-      target: { type: 'charter', href: '/charter' },
+      id: 'careers',
+      label: { en: 'Careers', ar: 'التوظيف' },
+      target: { type: 'careers', href: '/careers/' },
     },
   ] satisfies readonly FooterNavLink[],
   divisionLinks: [

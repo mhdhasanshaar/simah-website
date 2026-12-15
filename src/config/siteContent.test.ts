@@ -1,3 +1,4 @@
+import { pageFor } from './pages';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -223,12 +224,9 @@ test('contact section & footer contain verified SIMAH direct channels, 4 officia
     'سِمة — وكالة تسويق استراتيجية وإبداعية في سوريا. نفهم أعمالك، ونطوّر حضور علامتك.',
   );
   assert.equal(FOOTER_CONTENT.navLinks.length, 6);
-  assert.equal(FOOTER_CONTENT.navLinks[5].id, 'charter');
-  assert.equal(
-    FOOTER_CONTENT.navLinks[5].label.ar,
-    'ميثاق سِمة للمعايير والقيم المهنية',
-  );
-  assert.equal(FOOTER_CONTENT.navLinks[5].target.href, '/charter');
+  assert.equal(FOOTER_CONTENT.navLinks[5].id, 'careers');
+  assert.equal(FOOTER_CONTENT.navLinks[5].target.href, '/careers/');
+  assert.ok(!SITE_NAV_ITEMS.some(item => item.label.ar === 'التوظيف'));
   assert.deepEqual(
     FOOTER_CONTENT.divisionLinks.map((d) => d.label.ar),
     ['وكالة سِمة', 'استوديو سِمة', 'مركز سِمة للتدريب', 'بودكاست سِمة'],
@@ -311,4 +309,14 @@ test('scroll camera choreography interpolates smoothly and mirrors X cleanly for
 
   const activeDivisionRig = evaluateScrollCameraRig(0.45, 'en', 'podcast');
   assert.equal(activeDivisionRig.focusWorld, 'podcast');
+});
+
+test('careers opens a standalone page exclusively through the footer', () => {
+  const links = FOOTER_CONTENT.navLinks.filter(link => link.id === 'careers');
+  assert.equal(links.length, 1);
+  const page = pageFor(links[0].target.href);
+  assert.equal(page.path, '/careers/');
+  assert.equal(pageFor('/careers').path, page.path);
+  assert.ok(page.title.includes('التوظيف'));
+  assert.ok(SITE_NAV_ITEMS.every(item => item.label.ar !== links[0].label.ar));
 });
