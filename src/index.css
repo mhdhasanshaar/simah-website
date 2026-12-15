@@ -1,0 +1,348 @@
+@import "tailwindcss";
+@import "./styles/typography.css";
+
+:root {
+  /* SIMAH Brand Identity Tokens */
+  --simah-purple: #972587;
+  --simah-gold: #d8a234;
+  --simah-light-gray: #dfdcdd;
+  --simah-dark-green: #223d20;
+  --simah-pink: #d794c1;
+  --simah-deep-plum: #3d1b43;
+
+  /* Spatial Obsidian Surface Tokens */
+  --surface-void: #060509;
+  --surface-panel: rgba(14, 10, 20, 0.92);
+  --surface-panel-elevated: rgba(22, 16, 30, 0.95);
+  --surface-border: rgba(223, 220, 221, 0.12);
+  --surface-border-active: rgba(216, 162, 52, 0.45);
+  --text-primary: #f5f2f4;
+  --text-secondary: rgba(223, 220, 221, 0.74);
+  --text-muted: rgba(223, 220, 221, 0.5);
+}
+
+/* Scale the shared rem grid on large screens. Height limits growth on ultrawide displays. */
+@media (min-width: 1440px) {
+  html {font-size:clamp(100%, min(12.5% + 0.96vw, 25% + 1.8svh), 250%);}
+}
+html {
+  scroll-behavior: smooth;
+  background-color: var(--surface-void);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--surface-void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:where([dir='rtl']) {
+  font-family: var(--font-ar-body);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp accessible focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--simah-gold);
+  outline-offset: 2px;
+}
+
+/* Floating sculptural testimonial cards */
+@keyframes testimonialFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -11px, 0);
+  }
+}
+
+@keyframes testimonialFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, -4px, 0);
+  }
+  50% {
+    transform: translate3d(0, 9px, 0);
+  }
+}
+
+@keyframes testimonialFloatC {
+  0%,
+  100% {
+    transform: translate3d(0, 3px, 0);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0);
+  }
+}
+
+.testimonial-levitate-0 {
+  animation: testimonialFloatA 7.4s ease-in-out infinite;
+}
+
+.testimonial-levitate-1 {
+  animation: testimonialFloatB 8.6s ease-in-out infinite;
+}
+
+.testimonial-levitate-2 {
+  animation: testimonialFloatC 7.9s ease-in-out infinite;
+}
+
+.testimonial-levitate-paused {
+  animation-play-state: paused;
+}
+
+.testimonial-prism-surface {
+  clip-path: polygon(
+    20px 0,
+    100% 0,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    0 100%,
+    0 20px
+  );
+  background: linear-gradient(
+    158deg,
+    rgba(24, 15, 34, 0.88) 0%,
+    rgba(10, 7, 16, 0.92) 48%,
+    rgba(14, 9, 20, 0.94) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(246, 207, 120, 0.24),
+    inset 0 -1px 0 0 rgba(151, 37, 135, 0.25);
+}
+
+.testimonial-video-chamfer {
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+
+/* Custom 3D Crystal Cursor native-cursor suppression on fine-pointer desktops */
+@media (hover: hover) and (pointer: fine) {
+  html.simah-custom-cursor-active,
+  html.simah-custom-cursor-active * {
+    cursor: none !important;
+  }
+}
+
+@keyframes simahOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.simah-cursor-orbit-spin {
+  animation: simahOrbitSpin 6.5s linear infinite;
+}
+
+/* Persistent bottom viewport obsidian fade (GPU-promoted, zero WebGL compositor flicker) */
+.simah-bottom-progressive-blur {
+  height: clamp(88px, 12.5vh, 124px);
+}
+
+.simah-blur-obsidian-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 5, 9, 0) 0%,
+    rgba(6, 5, 9, 0.14) 28%,
+    rgba(6, 5, 9, 0.38) 54%,
+    rgba(6, 5, 9, 0.72) 80%,
+    rgba(6, 5, 9, 0.94) 100%
+  );
+}
+
+/* Line-by-line upward fade motion without clipping masks */
+.simah-reveal-line {
+  will-change: transform, opacity;
+}
+
+/* Subtle destination highlight pulse for Charter cross-references & search jumps */
+@keyframes charterTargetPulse {
+  0% {
+    background-color: rgba(216, 162, 52, 0.16);
+    box-shadow: 0 0 0 1px rgba(216, 162, 52, 0.45);
+  }
+  55% {
+    background-color: rgba(151, 37, 135, 0.14);
+    box-shadow: 0 0 0 1px rgba(215, 148, 193, 0.32);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 1px transparent;
+  }
+}
+
+.charter-target-pulse {
+  animation: charterTargetPulse 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* SIMAH Clients Sculptural Chamfered Medallions & Orbital Motion */
+.client-prism-chamfer {
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+
+.client-prism-surface {
+  background: linear-gradient(
+    152deg,
+    rgba(28, 18, 42, 0.92) 0%,
+    rgba(13, 9, 21, 0.96) 55%,
+    rgba(19, 12, 29, 0.97) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(246, 207, 120, 0.2),
+    inset 0 -1px 0 0 rgba(151, 37, 135, 0.22);
+}
+
+.client-logo-idle-invert {
+  filter: grayscale(100%) invert(100%) brightness(1.06) contrast(1.08);
+  opacity: 0.88;
+}
+
+.client-logo-idle-luminous {
+  filter: grayscale(100%) invert(0%) brightness(1.26) contrast(1.08);
+  opacity: 0.86;
+}
+
+.client-logo-revealed {
+  filter: none;
+  opacity: 1;
+}
+
+@keyframes clientOrbitFloatA {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes clientOrbitFloatB {
+  0%,
+  100% {
+    transform: translate3d(0, -2px, 0);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0);
+  }
+}
+
+@keyframes clientOrbitFloatC {
+  0%,
+  100% {
+    transform: translate3d(0, 2px, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.client-orbit-float-0 {
+  animation: clientOrbitFloatA 7.4s ease-in-out infinite;
+}
+
+.client-orbit-float-1 {
+  animation: clientOrbitFloatB 8.6s ease-in-out infinite;
+}
+
+.client-orbit-float-2 {
+  animation: clientOrbitFloatC 8s ease-in-out infinite;
+}
+
+.client-orbit-float-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+
+/* Shared editorial palette and interaction feedback */
+:root {
+  --champagne: #f6d794;
+  --orchid: #d998cc;
+  --night: #08060d;
+  --hairline: rgb(246 215 148 / 20%);
+}
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 4px;
+}
+:where(button:enabled, a[href]) { cursor: pointer; }
+:lang(ar) :is(h1, h2, h3) { text-wrap: balance; }
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #f6cf78;
+  outline-offset: 4px;
+}
+section[tabindex="-1"]:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

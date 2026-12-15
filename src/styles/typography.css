@@ -1,0 +1,211 @@
+/* Local self-hosted OpenType declarations for Thmanyah Serif Display */
+@font-face {
+  font-family: 'Thmanyah Serif Display';
+  src: url('/FONTS/thmanyahserifdisplay-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Thmanyah Serif Display';
+  src: url('/FONTS/thmanyahserifdisplay-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Local self-hosted variable TrueType declaration for Setar VF (wght 100–900, opsz 8–32) */
+@font-face {
+  font-family: 'Setar VF';
+  src: url('/FONTS/SetarVFTrial-Regular.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-display-latin: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-ar-display: 'Thmanyah Serif Display', 'Setar VF', system-ui, sans-serif;
+  --font-ar-body: 'Setar VF', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: var(--font-display-latin);
+  --font-editorial: 'Cormorant Garamond', 'Thmanyah Serif Display', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', 'Setar VF', system-ui, -apple-system, sans-serif;
+  --font-arabic: var(--font-ar-body);
+}
+
+/* Never apply positive letter-spacing to connected Arabic scripts inside RTL containers */
+[dir='rtl']
+  :where(
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    span,
+    a,
+    button,
+    label,
+    dt,
+    dd,
+    li,
+    input,
+    textarea,
+    select,
+    option
+  ):not(.brand-wordmark):not(.latin-meta) {
+  letter-spacing: 0;
+}
+
+/* Preserve full Arabic joining, contextual shaping, and crisp weight matching without faux synthesis */
+[dir='rtl'] .font-display,
+[lang='ar'] .font-display {
+  font-family: var(--font-ar-display);
+  letter-spacing: 0;
+  word-spacing: 0.04em;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+[dir='rtl'] .font-editorial,
+[lang='ar'] .font-editorial {
+  font-family: var(--font-ar-display);
+  letter-spacing: 0;
+  word-spacing: 0.03em;
+  font-synthesis-weight: none;
+}
+
+.brand-wordmark {
+  font-family: var(--font-display-latin);
+}
+
+.latin-meta,
+[dir='rtl'] .font-display.latin-meta {
+  font-family: var(--font-display-latin);
+  unicode-bidi: isolate;
+}
+
+/* ---------------------------------------------------------------------------
+   SIMAH 6-Tier Arabic Editorial Hierarchy (Thmanyah Serif Display + Setar VF)
+   --------------------------------------------------------------------------- */
+
+/* Tier 1: Monumental Hero Display (Weight 700 Bold) */
+.ar-hero {
+  font-family: var(--font-ar-display);
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  word-spacing: 0.085em;
+  line-height: 1.18;
+  text-wrap: balance;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Tier 2: Major Section Display Headings (Weight 700 Bold) */
+.ar-heading {
+  font-family: var(--font-ar-display);
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  word-spacing: 0.09em;
+  line-height: 1.24;
+  text-wrap: balance;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Generic display role preserving component weight utilities */
+.ar-display {
+  font-family: var(--font-ar-display);
+  letter-spacing: 0 !important;
+  word-spacing: 0.075em;
+  line-height: 1.26;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Selective OpenType Swash + Stylistic Set 01 (for verified swash-capable words) */
+.ar-display-swash {
+  font-family: var(--font-ar-display);
+  letter-spacing: 0 !important;
+  word-spacing: 0.075em;
+  line-height: 1.32;
+  padding-inline: 0.03em;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1, 'swsh' 1, 'ss01' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+.ar-display-ss01 {
+  font-family: var(--font-ar-display);
+  letter-spacing: 0 !important;
+  word-spacing: 0.075em;
+  line-height: 1.28;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1, 'ss01' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Tier 3: Division, Card & Service Subheadings (Weight 500 Medium) */
+.ar-subheading {
+  font-family: var(--font-ar-display);
+  font-weight: 500;
+  letter-spacing: 0 !important;
+  word-spacing: 0.06em;
+  line-height: 1.5;
+  text-wrap: balance;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+  font-variant-ligatures: common-ligatures contextual;
+}
+
+/* Tier 4: Editorial Statements & Pull Quotes (Weight 500 Medium) */
+.ar-editorial {
+  font-family: var(--font-ar-display);
+  font-weight: 500;
+  letter-spacing: 0 !important;
+  word-spacing: 0.035em;
+  line-height: 1.72;
+  text-wrap: pretty;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+}
+
+/* Editorial statement with compact spacing */
+.ar-light-statement {
+  font-family: var(--font-ar-display);
+  font-weight: 500;
+  letter-spacing: 0 !important;
+  word-spacing: 0.03em;
+  line-height: 1.65;
+  text-wrap: pretty;
+  font-synthesis-weight: none;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+}
+
+/* Tier 5: Body Prose & Service Descriptions (Airy, editorial Arabic metrics — never justified) */
+.ar-body {
+  font-family: var(--font-ar-body);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  letter-spacing: 0 !important;
+  word-spacing: 0.08em;
+  line-height: 1.88;
+  text-align: start;
+  text-wrap: pretty;
+  font-feature-settings: 'kern' 1, 'liga' 1, 'clig' 1, 'rlig' 1;
+}
+
+/* Tier 6: Quiet UI Metadata & Navigation Labels */
+.ar-meta {
+  font-family: var(--font-ar-body);
+  font-optical-sizing: auto;
+  letter-spacing: 0 !important;
+  word-spacing: 0.04em;
+  line-height: 1.6;
+}

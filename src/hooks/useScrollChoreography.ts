@@ -1,0 +1,526 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useState } from 'react';
+import { SectionId } from '../config/siteContent';
+import { DivisionId, Locale } from '../config/universeData';
+
+gsap.registerPlugin(ScrollTrigger);
+
+interface UseScrollChoreographyOptions {
+  rootRef: React.RefObject<HTMLElement | null>;
+  locale: Locale;
+  inspectMode: boolean;
+  galleryRefreshKey?: string;
+  onChapterDivisionChange: (division: DivisionId | null) => void;
+}
+
+export function useScrollChoreography({
+  rootRef,
+  locale,
+  inspectMode,
+  galleryRefreshKey = 'all',
+  onChapterDivisionChange,
+}: UseScrollChoreographyOptions) {
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [galleryBlend, setGalleryBlend] = useState(0);
+  const [galleryProgress, setGalleryProgress] = useState(0);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const revealObservers: IntersectionObserver[] = [];
+    const revealCleanups: Array<() => void> = [];
+
+    const ctx = gsap.context(() => {
+      const heroEl = root.querySelector<HTMLElement>('[data-section="hero"]');
+      const servicesEl = root.querySelector<HTMLElement>(
+        '[data-section="our-services"]',
+      );
+      const worksEl = root.querySelector<HTMLElement>(
+        '[data-section="selected-works"]',
+      );
+      const contactEl = root.querySelector<HTMLElement>(
+        '[data-section="lets-create"]',
+      );
+
+      // 1. Main SIMAH Universe camera choreography: spans Hero through Our Services
+      // cleanly without being distorted by Selected Works runway length.
+      if (heroEl && servicesEl) {
+        ScrollTrigger.create({
+          trigger: heroEl,
+          endTrigger: servicesEl,
+          start: 'top top',
+          end: 'bottom 45%',
+          onUpdate: (self) => {
+            const next = Math.round(self.progress * 0.78 * 500) / 500;
+            setScrollProgress((prev) =>
+              Math.abs(prev - next) >= 0.002 ? next : prev,
+            );
+          },
+        });
+      }
+
+      // 2. Trailing universe return behind Typography Specimen & Let's Create
+      if (contactEl) {
+        ScrollTrigger.create({
+          trigger: contactEl,
+          start: 'top 90%',
+          end: 'bottom bottom',
+          onUpdate: (self) => {
+            const next =
+              Math.round((0.84 + self.progress * 0.16) * 500) / 500;
+            setScrollProgress((prev) =>
+              Math.abs(prev - next) >= 0.002 ? next : prev,
+            );
+          },
+        });
+      }
+
+      // 3. Dedicated Selected Works dimension portal blend + corridor scroll walk
+      if (worksEl) {
+        ScrollTrigger.create({
+          trigger: worksEl,
+          start: 'top 96%',
+          end: 'bottom 8%',
+          onUpdate: (self) => {
+            const totalHeight = Math.max(worksEl.offsetHeight, window.innerHeight);
+            const enterFrac = Math.min(0.16, (window.innerHeight * 0.52) / totalHeight);
+            const exitFrac = Math.min(0.16, (window.innerHeight * 0.52) / totalHeight);
+            const p = self.progress;
+
+            let blend = 1;
+            if (p < enterFrac) {
+              blend = Math.max(0, Math.min(1, p / (enterFrac || 1)));
+            } else if (p > 1 - exitFrac) {
+              blend = Math.max(0, Math.min(1, (1 - p) / (exitFrac || 1)));
+            }
+            const roundedBlend = Math.round(blend * 250) / 250;
+            setGalleryBlend((prev) =>
+              Math.abs(prev - roundedBlend) >= 0.004 ? roundedBlend : prev,
+            );
+
+            // Corridor walk advances cleanly inside the plateau where gallery is 100% active
+            const walkSpan = Math.max(0.25, 1 - enterFrac * 0.65 - exitFrac * 0.65);
+            const walkRaw = (p - enterFrac * 0.65) / walkSpan;
+            const walkClamped = Math.max(0, Math.min(1, walkRaw));
+            const roundedWalk = Math.round(walkClamped * 500) / 500;
+            setGalleryProgress((prev) =>
+              Math.abs(prev - roundedWalk) >= 0.002 ? roundedWalk : prev,
+            );
+          },
+          onLeave: () => setGalleryBlend(0),
+          onLeaveBack: () => {
+            setGalleryBlend(0);
+            setGalleryProgress(0);
+          },
+        });
+      }
+
+      // Active section tracker for top navigation underline
+      const sections = gsap.utils.toArray<HTMLElement>('[data-section]', root);
+      for (const sec of sections) {
+        const secId = sec.dataset.section as SectionId | undefined;
+        if (!secId) continue;
+        ScrollTrigger.create({
+          trigger: sec,
+          start: 'top 45%',
+          end: 'bottom 45%',
+          onEnter: () => {
+            setActiveSection(secId);
+            if (secId === 'our-worlds') {
+              onChapterDivisionChange('agency');
+            }
+          },
+          onEnterBack: () => setActiveSection(secId),
+          onRefresh: self => {
+            if (self.isActive) setActiveSection(secId);
+          },
+        });
+      }
+
+      // Division chapter trackers inside Our Worlds steering 3D camera smoothly
+      const chapters = gsap.utils.toArray<HTMLElement>(
+        '[data-world-chapter]',
+        root,
+      );
+      for (const ch of chapters) {
+        const divId = ch.dataset.worldChapter as DivisionId | undefined;
+        if (!divId) continue;
+        ScrollTrigger.create({
+          trigger: ch,
+          start: 'top 45%',
+          end: 'bottom 45%',
+          onEnter: () => onChapterDivisionChange(divId),
+          onEnterBack: () => onChapterDivisionChange(divId),
+        });
+      }
+
+      if (!prefersReducedMotion) {
+        const isRtl = locale === 'ar';
+
+        const scheduleReveal = (
+          targetsOrResolver:
+            | HTMLElement
+            | HTMLElement[]
+            | (() => HTMLElement[]),
+          triggerEl: HTMLElement,
+          fromVars: gsap.TweenVars,
+          toVars: gsap.TweenVars,
+          isMountOnly: boolean,
+        ) => {
+          const resolveTargets = () =>
+            typeof targetsOrResolver === 'function'
+              ? targetsOrResolver()
+              : targetsOrResolver;
+
+          let activeTween: gsap.core.Tween | null = null;
+
+          const play = () => {
+            const targets = resolveTargets();
+            if (Array.isArray(targets) && targets.length === 0) return;
+            activeTween?.kill();
+            gsap.killTweensOf(targets);
+            activeTween = gsap.fromTo(targets, fromVars, {
+              ...toVars,
+              overwrite: true,
+            });
+          };
+
+          revealCleanups.push(() => {
+            activeTween?.kill();
+            activeTween = null;
+          });
+
+          if (isMountOnly) {
+            play();
+            return;
+          }
+
+          const reset = () => {
+            const targets = resolveTargets();
+            if (Array.isArray(targets) && targets.length === 0) return;
+            activeTween?.kill();
+            activeTween = null;
+            gsap.killTweensOf(targets);
+            gsap.set(targets, fromVars);
+          };
+
+          gsap.set(resolveTargets(), fromVars);
+
+          let isVisible = false;
+          const observer = new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              if (!entry) return;
+              if (entry.isIntersecting) {
+                if (!isVisible) {
+                  isVisible = true;
+                  play();
+                }
+              } else {
+                isVisible = false;
+                reset();
+              }
+            },
+            {
+              rootMargin: '-1% 0px -4% 0px',
+              threshold: 0,
+            },
+          );
+
+          observer.observe(triggerEl);
+          revealObservers.push(observer);
+        };
+
+        // Kicker headers: gentle upward fade + subtle hairline draw
+        const kickers = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="kicker"]',
+          root,
+        );
+        for (const el of kickers) {
+          const isMount = el.dataset.revealTrigger === 'mount';
+          const delay = Number(el.dataset.revealDelay || 0);
+          const hairline = el.querySelector<HTMLElement>('[data-reveal-line]');
+
+          if (hairline) {
+            scheduleReveal(
+              hairline,
+              el,
+              {
+                scaleX: 0,
+                opacity: 0,
+                transformOrigin: isRtl ? 'right center' : 'left center',
+              },
+              {
+                scaleX: 1,
+                opacity: 1,
+                duration: 0.56,
+                delay,
+                ease: 'power2.out',
+              },
+              isMount,
+            );
+          }
+
+          scheduleReveal(
+            el,
+            el,
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.66,
+              delay,
+              ease: 'power3.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            isMount,
+          );
+        }
+
+        // Architectural backdrop panels (settle quickly so inner text progression shines)
+        const surfaces = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="surface"]',
+          root,
+        );
+        for (const el of surfaces) {
+          const delay = Number(el.dataset.revealDelay || 0);
+          scheduleReveal(
+            el,
+            el,
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.58,
+              delay,
+              ease: 'power2.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Cards & Division Chapters
+        const cards = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="card"]',
+          root,
+        );
+        for (const el of cards) {
+          const delay = Number(el.dataset.revealDelay || 0);
+          scheduleReveal(
+            el,
+            el,
+            { y: 36, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.82,
+              delay,
+              ease: 'power3.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Media / Images: gentle upward fade
+        const mediaEls = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="media"]',
+          root,
+        );
+        for (const el of mediaEls) {
+          const delay = Number(el.dataset.revealDelay || 0);
+          scheduleReveal(
+            el,
+            el,
+            { y: 30, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.82,
+              delay,
+              ease: 'power3.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Interactive Controls & CTA clusters
+        const controls = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="controls"]',
+          root,
+        );
+        for (const el of controls) {
+          const delay = Number(el.dataset.revealDelay || 0);
+          scheduleReveal(
+            el,
+            el,
+            { y: 26, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.68,
+              delay,
+              ease: 'power3.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Secondary metadata & quiet footers
+        const metas = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="meta"]',
+          root,
+        );
+        for (const el of metas) {
+          const delay = Number(el.dataset.revealDelay || 0);
+          scheduleReveal(
+            el,
+            el,
+            { y: 20, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.66,
+              delay,
+              ease: 'power2.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Subtle ambient decorative particles & glows
+        const ambients = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal="ambient"]',
+          root,
+        );
+        for (const el of ambients) {
+          scheduleReveal(
+            el,
+            el,
+            { opacity: 0 },
+            {
+              opacity: 1,
+              duration: 0.9,
+              ease: 'power1.out',
+              onComplete: () => {
+                el.dataset.revealed = '1';
+              },
+            },
+            el.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        // Staggered item groups (discipline grids, deliverable lists, card groups)
+        const groups = gsap.utils.toArray<HTMLElement>(
+          '[data-reveal-group]',
+          root,
+        );
+        for (const group of groups) {
+          const getItems = () =>
+            Array.from(
+              group.querySelectorAll<HTMLElement>('[data-reveal-item]'),
+            );
+          if (!getItems().length) continue;
+
+          const variant = group.dataset.revealGroup ?? 'list';
+          const stagger = variant === 'cards' ? 0.14 : 0.075;
+          const duration = variant === 'cards' ? 0.82 : 0.66;
+          const startY = variant === 'cards' ? 38 : 26;
+          const delay = Number(group.dataset.revealDelay || 0);
+
+          scheduleReveal(
+            getItems,
+            group,
+            { y: startY, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration,
+              stagger,
+              delay,
+              ease: 'power3.out',
+              onComplete: () => {
+                group.dataset.revealed = '1';
+              },
+            },
+            group.dataset.revealTrigger === 'mount',
+          );
+        }
+
+        const parallaxItems = gsap.utils.toArray<HTMLElement>(
+          '[data-parallax="soft"]',
+          root,
+        );
+        for (const item of parallaxItems) {
+          gsap.fromTo(
+            item,
+            { y: 24 },
+            {
+              y: -24,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: item,
+                start: 'top bottom',
+                end: 'bottom top',
+                scrub: 0.6,
+              },
+            },
+          );
+        }
+      }
+    }, root);
+
+    // The mobile service preview, FAQ and inquiry review can resize the page after load.
+    let height = root.offsetHeight;
+    let resizeTimer = 0;
+    const observer = new ResizeObserver(() => {
+      if (root.offsetHeight === height) return;
+      height = root.offsetHeight;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => ScrollTrigger.refresh(), 160);
+    });
+    observer.observe(root);
+
+    const refreshId = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 120);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(resizeTimer);
+      window.clearTimeout(refreshId);
+      for (const observer of revealObservers) {
+        observer.disconnect();
+      }
+      for (const cleanup of revealCleanups) {
+        cleanup();
+      }
+      ctx.revert();
+    };
+  }, [rootRef, locale, inspectMode, galleryRefreshKey, onChapterDivisionChange]);
+
+  return { scrollProgress, activeSection, galleryBlend, galleryProgress };
+}

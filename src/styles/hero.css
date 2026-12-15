@@ -1,0 +1,89 @@
+.simah-hero {
+  min-height: 100svh;
+  position: relative;
+  display: grid;
+  align-items: center;
+  padding: 6.25rem max(6vw, (100vw - 81.25rem)/2);
+  background: radial-gradient(ellipse at 29% 44%, transparent 16%, #0c081222 33%, #08060df5 70%),
+    radial-gradient(ellipse at 30% 50%, #962fa422, transparent 53%);
+}
+.hero-message { width: min(41vw, 36.25rem); pointer-events: auto; }
+.hero-eyebrow, .hero-foot button, .hero-actions button {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+}
+.hero-eyebrow {color: var(--champagne); font-size: 0.9375rem;}
+.hero-eyebrow::before {
+  content: ''; width: 7px; height: 7px; transform: rotate(45deg);
+  background: var(--champagne); box-shadow: 0 0 1rem #f4ba4e99;
+}
+.hero-message h1 {font-size:clamp(3rem,5.75vw,5.875rem); margin: .28em 0; line-height: 1.33;}
+.hero-message em {font-style: normal; color: var(--champagne);}
+.hero-intro {max-width: 46ch; color:#d5cdd9; font-size:clamp(1rem,1.3vw,1.25rem); line-height:1.95; text-wrap:pretty;}
+.hero-actions {display:flex;flex-wrap:wrap;gap:0.875rem;margin-top:2rem;}
+.hero-actions button {
+  justify-content:center; padding: 0 1.5625rem; min-height:3rem; border-radius:1.75rem;
+  border:1px solid #fff4; font-weight:550; transition:transform .28s, border-color .28s, box-shadow .28s;
+}
+.hero-actions button:first-child {background:#e8ce9c;color:#211b20;border-color:transparent;}
+.hero-actions button:last-child {border:none;color:#ded6db;padding-inline:0.75rem;}
+.hero-actions button:hover {transform:translateY(-2px);}
+.hero-actions button:first-child:hover {background:#f4dfb6;}
+.hero-actions button:last-child:hover {color:var(--champagne);}
+.hero-message .hero-eyebrow {color:#cdb898;}
+.hero-message .hero-eyebrow::before {display:none;}
+.hero-foot button[data-inspect] {width:2.75rem;justify-content:center;}
+.hero-foot [data-inspect] svg {color:#aaa0af;}
+.hero-foot [data-inspect]:hover svg {color:var(--champagne);}
+.hero-foot {position:absolute;inset:auto max(6vw, (100vw - 81.25rem)/2) 1.75rem;display:flex;justify-content:space-between;padding-top:0.625rem;}
+.hero-foot button {pointer-events:auto;color:#dfd3e2;font-size:0.875rem;min-height:2.75rem;}
+.hero-foot svg,.hero-foot button:hover {color:var(--champagne);}
+:lang(en) .hero-message {margin-left:auto;}
+:lang(en) .hero-message h1 {font-size:clamp(2.5rem,4.5vw,4.875rem);}
+@media (max-width: 959px), (max-aspect-ratio: 11/10) {
+  .simah-hero {align-items:end; padding: 46svh 5vw 105px; text-align:center;
+    background:linear-gradient(transparent 28%,#09060d44 41%,#09060dfc 62%),radial-gradient(ellipse at 50% 30%, #962fa41c,transparent 58%);}
+  .hero-message {width:100%;margin-inline:auto;}
+  .hero-message h1 {font-size:clamp(42px,11vw,70px);}
+  .hero-eyebrow {font-size:13px;}
+  .hero-intro {margin-inline:auto;font-size:clamp(15px,3vw,18px);line-height:1.8;text-wrap:balance;}
+  .hero-actions {justify-content:center; gap:9px; margin-top:21px;}
+  .hero-actions button {min-height:47px;font-size:14px;gap:7px;padding-inline:clamp(12px,4vw,25px);}
+  .hero-foot {bottom:19px;}
+  .hero-foot button {font-size:13px;gap:7px;}
+}
+@media (max-height:740px) and (max-width:600px) {
+  .simah-hero {padding-block:max(49svh, 215px) 82px;}
+  .hero-foot {bottom:9px;padding-top:4px;}
+}
+@media (min-width:560px) and (max-width:959px) and (min-aspect-ratio:13/10) {
+  .simah-hero {align-items:center;text-align:start;padding:62px 4vw 68px;background:linear-gradient(90deg,transparent 30%,#09060df5 60%);}
+  .hero-message {width:48vw;margin:0;}
+  .hero-message h1 {font-size:clamp(28px,5vw,44px);margin:.16em 0;}
+  .hero-intro {font-size:14px;line-height:1.55;margin:0;}
+  .hero-actions {justify-content:start;margin-top:12px;gap:6px;}
+  .hero-actions button {padding-inline:9px;font-size:12px;min-height:42px;}
+  .hero-foot {bottom:4px;padding-top:0;}
+  [data-static-scene="true"] #hero::before {left:4%;width:40%;height:65%;top:17%;background-size:80% auto,cover;}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .hero-message {animation:hero-arrive .75s ease-out both;}
+  @keyframes hero-arrive {from {transform:translateY(14px);opacity:.45;}}
+}
+
+[data-static-scene="true"] [data-inspect] {display:none;}
+[data-static-scene="true"] .simah-hero::before {
+  content: ''; position: absolute; left: 4%; top: 16%; width: 49%; height: 68%;
+  background: url('../assets/logos/simah-agency.svg') center / 64% auto no-repeat,
+    radial-gradient(ellipse, #81377d36, transparent 68%);
+  filter: drop-shadow(0 10px 24px #dca4d231);
+}
+@media (max-width: 959px), (max-aspect-ratio: 11/10) {
+  [data-static-scene="true"] .simah-hero::before {
+    left: 10%; width: 80%; height: 32svh; top: 12svh; background-size: auto 85%, cover;
+  }
+}
+
+@media (min-width:1440px) {
+  .hero-actions svg, .hero-foot svg {width:1.1rem;height:1.1rem;}
+  .hero-foot button[data-inspect] {width:2.75rem;}
+}

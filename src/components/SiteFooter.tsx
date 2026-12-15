@@ -1,0 +1,203 @@
+import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
+import {
+  AGENCY_CATALOG_SERVICES,
+  FOOTER_CONTENT,
+  SectionId,
+} from '../config/siteContent';
+import { DivisionId, Locale } from '../config/universeData';
+import { SocialMediaRow } from './SocialIcons';
+
+interface SiteFooterProps {
+  locale: Locale;
+  onNavigateSection: (sectionId: SectionId) => void;
+  onNavigateDivision: (divisionId: DivisionId) => void;
+  onOpenCharter: () => void;
+  onOpenServiceRoute: (routePath: string) => void;
+}
+
+export function SiteFooter({
+  locale,
+  onNavigateSection,
+  onNavigateDivision,
+  onOpenCharter,
+  onOpenServiceRoute,
+}: SiteFooterProps) {
+  const isArabic = locale === 'ar';
+  const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
+
+  return (
+    <footer
+      data-reveal="meta"
+      data-reveal-delay="0.1"
+      className="mt-24 border-t border-white/12 pt-16 pb-20 sm:mt-28 sm:pt-20 sm:pb-16"
+    >
+      <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Column 1: Agency identity, description & 4 official social platforms */}
+        <div className="flex flex-col gap-6 lg:col-span-4">
+          <div className="flex items-center gap-3">
+            <bdi
+              dir="ltr"
+              className="brand-wordmark text-base font-semibold tracking-[0.22em] text-[#f5f2f4] uppercase"
+            >
+              SIMAH AGENCY
+            </bdi>
+          </div>
+
+          <p
+            className={`text-[#cfc5d1] ${
+              isArabic
+                ? 'ar-body max-w-[36ch] text-[0.90625rem] leading-[1.85]'
+                : 'max-w-sm text-sm leading-relaxed'
+            }`}
+          >
+            {FOOTER_CONTENT.description[locale]}
+          </p>
+
+          <div className="pt-1">
+            <SocialMediaRow locale={locale} size="sm" />
+          </div>
+        </div>
+
+        {/* Column 2: Main Navigation */}
+        <nav
+          aria-label={FOOTER_CONTENT.headings.navigation[locale]}
+          className="lg:col-span-2"
+        >
+          <h3
+            className={`text-xs font-semibold text-[#d8a234] ${
+              isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
+            }`}
+          >
+            {FOOTER_CONTENT.headings.navigation[locale]}
+          </h3>
+          <ul className="mt-5 flex flex-col gap-3 text-sm">
+            {FOOTER_CONTENT.navLinks.map((item) => {
+              const { target } = item;
+              return (
+                <li key={item.id}>
+                  <a
+                    href={target.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (target.type === 'charter') {
+                        onOpenCharter();
+                      } else {
+                        onNavigateSection(target.sectionId);
+                      }
+                    }}
+                    className={`inline-flex items-center text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                      isArabic ? 'ar-meta' : ''
+                    }`}
+                  >
+                    {item.label[locale]}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Column 3: Seven Agency Service Pages */}
+        <nav
+          aria-label={FOOTER_CONTENT.headings.services[locale]}
+          className="lg:col-span-3"
+        >
+          <h3
+            className={`text-xs font-semibold text-[#d8a234] ${
+              isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
+            }`}
+          >
+            {FOOTER_CONTENT.headings.services[locale]}
+          </h3>
+          <ul className="mt-5 flex flex-col gap-3 text-sm">
+            {AGENCY_CATALOG_SERVICES.map((srv) => {
+              const href = srv.routePath ?? '#our-services';
+              return (
+                <li key={srv.id}>
+                  <a
+                    href={href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (srv.routePath) {
+                        onOpenServiceRoute(srv.routePath);
+                      } else {
+                        onNavigateSection('our-services');
+                      }
+                    }}
+                    className={`group inline-flex items-center gap-1.5 text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                      isArabic ? 'ar-meta' : ''
+                    }`}
+                  >
+                    <span>{srv.name[locale]}</span>
+                    <DirectionArrow
+                      className="h-3.5 w-3.5 shrink-0 opacity-45 transition-opacity group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Column 4: Our Divisions */}
+        <nav
+          aria-label={FOOTER_CONTENT.headings.divisions[locale]}
+          className="lg:col-span-3"
+        >
+          <h3
+            className={`text-xs font-semibold text-[#d8a234] ${
+              isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
+            }`}
+          >
+            {FOOTER_CONTENT.headings.divisions[locale]}
+          </h3>
+          <ul className="mt-5 flex flex-col gap-3 text-sm">
+            {FOOTER_CONTENT.divisionLinks.map((division) => (
+              <li key={division.id}>
+                <a
+                  href={division.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateDivision(division.id);
+                  }}
+                  className={`group inline-flex items-center gap-1.5 text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                    isArabic ? 'ar-meta' : ''
+                  }`}
+                >
+                  <span>{division.label[locale]}</span>
+                  <DirectionArrow
+                    className="h-3.5 w-3.5 shrink-0 opacity-45 transition-opacity group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      {/* Bottom Copyright & Professional Charter Row */}
+      <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center">
+        <p className={isArabic ? 'ar-meta' : undefined}>
+          {FOOTER_CONTENT.copyright[locale]}
+        </p>
+
+        <a
+          href="/charter"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenCharter();
+          }}
+          className={`transition-colors hover:text-[#f6cf78] ${
+            isArabic ? 'ar-meta' : ''
+          }`}
+        >
+          {isArabic
+            ? 'ميثاق سِمة للمعايير والقيم المهنية'
+            : 'SIMAH Professional Standards & Values'}
+        </a>
+      </div>
+    </footer>
+  );
+}

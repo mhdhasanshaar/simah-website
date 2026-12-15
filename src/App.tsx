@@ -1,0 +1,902 @@
+import { divisionPages, homePage, pageFor, stories } from './config/pages';
+import { Suspense, lazy, useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { BottomProgressiveBlur } from './components/BottomProgressiveBlur';
+import { ClientsPageView } from './components/ClientsPageView';
+import { ClientsSection } from './components/ClientsSection';
+import { ClientTestimonialsSection } from './components/ClientTestimonialsSection';
+import { FaqSection } from './components/FaqSection';
+import { HeroSection } from './components/HeroSection';
+import { InspectionHud } from './components/InspectionHud';
+import { LetsCreateSection } from './components/LetsCreateSection';
+import { OurServicesSection } from './components/OurServicesSection';
+import { OurWorldsSection } from './components/OurWorldsSection';
+import { CharterView } from './components/CharterView';
+import { SelectedWorksSection } from './components/SelectedWorksSection';
+import { ServiceDetailView } from './components/ServiceDetailView';
+import { SimahCrystalCursor } from './components/SimahCrystalCursor';
+import {
+  SimahDiamondSweep,
+  SimahDiamondSweepHandle,
+} from './components/SimahDiamondSweep';
+import { SimahInNumbersSection } from './components/SimahInNumbersSection';
+import { SiteHeader, InnerNavigation } from './components/SiteHeader';
+const UniverseViewport = lazy(() => import('./components/UniverseViewport').then(module => ({ default: module.UniverseViewport })));
+import { WhoWeAreSection } from './components/WhoWeAreSection';
+import { StudioSection, WorksArchiveView } from './components/WorksArchiveView';
+import { isClientsLocation } from './config/clientsData';
+import { evaluateScrollCameraRig } from './config/scrollChoreography';
+import {
+  AGENCY_FILMS,
+  SelectedWorkItem,
+} from './config/selectedWorksData';
+import {
+  SectionId,
+  getCatalogServiceByRoutePath,
+} from './config/siteContent';
+import {
+  DivisionId,
+  FocusTargetId,
+  LightingPresetId,
+  Locale,
+} from './config/universeData';
+import { useScrollChoreography } from './hooks/useScrollChoreography';
+import { HoveredWorkProjection } from './three/gallery/buildExhibitionGallery';
+
+const VALID_TARGETS: FocusTargetId[] = [
+  'universe',
+  'core',
+  'agency',
+  'studio',
+  'training',
+  'podcast',
+];
+
+const VALID_LIGHTING: LightingPresetId[] = ['obsidian', 'chromatic', 'gallery'];
+
+function archiveLocation() {
+  const page = pageFor(window.location.pathname);
+  return window.location.hash === '#works-archive' || page.path.startsWith('/works/') || Object.values(divisionPages).some(item=>item.path===page.path);
+}
+
+function readInitialTarget(): { target: FocusTargetId; startInInspect: boolean } {
+  const param = new URLSearchParams(window.location.search).get('target');
+  if (param && VALID_TARGETS.includes(param as FocusTargetId)) {
+    return {
+      target: param as FocusTargetId,
+      startInInspect: param !== 'universe',
+    };
+  }
+  return { target: 'universe', startInInspect: false };
+}
+
+function readInitialLighting(): LightingPresetId {
+  const param = new URLSearchParams(window.location.search).get('lighting');
+  if (param && VALID_LIGHTING.includes(param as LightingPresetId)) {
+    return param as LightingPresetId;
+  }
+  return 'obsidian';
+}
+
+function focusSection(target: HTMLElement | null, block: ScrollLogicalPosition, behavior: ScrollBehavior = 'auto') {
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({preventScroll: true});
+  target.scrollIntoView({behavior, block});
+}
+
+function prefersReducedMotionNow(motionEnabled: boolean): boolean {
+  if (!motionEnabled) return true;
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function isCharterLocation(pathname: string, hash: string): boolean {
+  const cleanPath = pathname.replace(/\/+$/, '');
+  return (
+    cleanPath === '/charter' ||
+    cleanPath === '/privacy-policy' ||
+    hash === '#charter' ||
+    hash === '#privacy-policy'
+  );
+}
+
+export default function App() {
+  const initialState = useMemo(() => readInitialTarget(), []);
+  const siteRootRef = useRef<HTMLDivElement | null>(null);
+  const sweepRef = useRef<SimahDiamondSweepHandle | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const savedHomeScrollYRef = useRef<number | null>(null);
+  const queuedNavigation = useRef<(() => void) | null>(null);
+  const isSweepingRef = useRef(false);
+
+  const [inspectMode, setInspectMode] = useState(initialState.startInInspect);
+  const [isSweeping, setIsSweeping] = useState(false);
+  const [activeTarget, setActiveTarget] = useState<FocusTargetId>(
+    initialState.target,
+  );
+  const [chapterDivision, setChapterDivision] = useState<DivisionId | null>(
+    null,
+  );
+  const [hoveredWorld, setHoveredWorld] = useState<Exclude<
+    FocusTargetId,
+    'universe'
+  > | null>(null);
+  const [hoveredServiceId, setHoveredServiceId] = useState<string | null>(null);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
+    null,
+  );
+  const [lightingPreset, setLightingPreset] =
+    useState<LightingPresetId>(readInitialLighting);
+  const [motionEnabled, setMotionEnabled] = useState(() => !prefersReducedMotionNow(true));
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setMotionEnabled(!media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const [hudCollapsed, setHudCollapsed] = useState(false);
+  const locale: Locale = 'ar';
+  const [resetCounter, setResetCounter] = useState(0);
+  const [briefDivision, setBriefDivision] = useState<string>('agency');
+  const [briefServiceId, setBriefServiceId] = useState<string | null>(null);
+  const [serviceDivision, setServiceDivision] = useState<DivisionId>('agency');
+  const [flatGallery, setFlatGallery] = useState(false);
+  const [referenceWork, setReferenceWork] = useState('');
+  const [archivePath, setArchivePath] = useState(() => pageFor(window.location.pathname).path);
+  const [worksArchiveOpen, setWorksArchiveOpen] = useState(
+    () => archiveLocation(),
+  );
+  const [charterOpen, setCharterOpen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      isCharterLocation(window.location.pathname, window.location.hash),
+  );
+  const [clientsPageOpen, setClientsPageOpen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      isClientsLocation(window.location.pathname, window.location.hash),
+  );
+  const [activeServiceRoute, setActiveServiceRoute] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return getCatalogServiceByRoutePath(window.location.pathname)?.routePath ?? null;
+  });
+  const [hoveredWorkProjection, setHoveredWorkProjection] =
+    useState<HoveredWorkProjection | null>(null);
+  const [activeModalWork, setActiveModalWork] =
+    useState<SelectedWorkItem | null>(null);
+
+  const activeRouteService = useMemo(
+    () =>
+      activeServiceRoute
+        ? getCatalogServiceByRoutePath(activeServiceRoute)
+        : null,
+    [activeServiceRoute],
+  );
+
+  const isOverlayOpen = Boolean(
+    worksArchiveOpen || charterOpen || clientsPageOpen || activeRouteService,
+  );
+
+  useLayoutEffect(() => {
+    if (isOverlayOpen || inspectMode) {
+      document.querySelector<HTMLElement>('[data-active-view] button')?.focus({ preventScroll: true });
+    } else {
+      returnFocus.current?.focus({ preventScroll: true });
+      returnFocus.current = null;
+    }
+  }, [isOverlayOpen, inspectMode, activeServiceRoute, worksArchiveOpen, archivePath, clientsPageOpen, charterOpen]);
+
+  useEffect(() => {
+    if (flatGallery) setInspectMode(false);
+  }, [flatGallery]);
+  const archiveDivision = (Object.keys(divisionPages) as DivisionId[]).find(id=>divisionPages[id].path===archivePath) ?? 'agency';
+  const story = worksArchiveOpen ? stories.find(item => item.path === archivePath) : undefined;
+  const page = worksArchiveOpen
+    ? story ? pageFor(story.path) : divisionPages[archiveDivision]
+    : activeRouteService ? pageFor(activeRouteService.routePath)
+    : charterOpen ? pageFor('/charter') : clientsPageOpen ? pageFor('/clients') : homePage;
+
+  useEffect(() => {
+    document.title = page.title;
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', page.title);
+    document.querySelectorAll('meta[property="og:description"], meta[name="description"]').forEach(meta => {
+      meta.setAttribute('content', page.description);
+    });
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]');
+    if (canonical) canonical.href = new URL(page.path, canonical.href).href;
+  }, [page]);
+
+  const visibleWorks = AGENCY_FILMS;
+
+  const { scrollProgress, activeSection, galleryBlend, galleryProgress } =
+    useScrollChoreography({
+      rootRef: siteRootRef,
+      locale,
+      inspectMode,
+      galleryRefreshKey: flatGallery ? 'flat' : '3d',
+      onChapterDivisionChange: setChapterDivision,
+    });
+
+  const scrollRig = useMemo(
+    () =>
+      evaluateScrollCameraRig(
+        scrollProgress,
+        locale,
+        activeSection === 'our-worlds' ? chapterDivision : null,
+      ),
+    [scrollProgress, locale, activeSection, chapterDivision],
+  );
+
+  const navigateWithSweep = useCallback(
+    async (
+      onSwapView: () => void,
+      scrollTarget?: 'top' | 'restore' | SectionId,
+    ) => {
+      if (isSweepingRef.current) {
+        queuedNavigation.current = () => {
+          flushSync(onSwapView);
+          applyScrollTarget();
+        };
+        return;
+      }
+
+      const wasOnHome =
+        !worksArchiveOpen &&
+        !charterOpen &&
+        !clientsPageOpen &&
+        !activeServiceRoute;
+      if (wasOnHome) {
+        returnFocus.current = document.activeElement as HTMLElement;
+        savedHomeScrollYRef.current = window.scrollY;
+      }
+
+      function applyScrollTarget() {
+        if (!scrollTarget) return;
+        document.body.style.overflowY = '';
+        if (scrollTarget === 'restore') {
+          if (savedHomeScrollYRef.current === null) {
+            const target = document.getElementById(window.location.hash.slice(1) || 'hero');
+            focusSection(target, 'start', 'instant');
+            return;
+          }
+          window.scrollTo({
+            top: savedHomeScrollYRef.current,
+            behavior: 'instant',
+          });
+        } else if (scrollTarget === 'top') {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        } else {
+          focusSection(document.getElementById(scrollTarget), 'start', 'instant');
+        }
+      };
+
+      const commitSwapBehindDiamond = () => {
+        flushSync(() => {
+          onSwapView();
+        });
+        applyScrollTarget();
+      };
+
+      const reducedMotion = prefersReducedMotionNow(motionEnabled);
+      if (reducedMotion || !sweepRef.current) {
+        commitSwapBehindDiamond();
+        return;
+      }
+
+      isSweepingRef.current = true;
+      try {
+        await sweepRef.current.playSweep(commitSwapBehindDiamond, {
+          reducedMotion: false,
+        });
+      } finally {
+        isSweepingRef.current = false;
+        const queued = queuedNavigation.current;
+        queuedNavigation.current = null;
+        queued?.();
+      }
+    },
+    [
+      motionEnabled,
+      worksArchiveOpen,
+      charterOpen,
+      clientsPageOpen,
+      activeServiceRoute,
+    ],
+  );
+
+  const handleEnterInspectMode = useCallback(
+    (target: FocusTargetId = 'universe', serviceId: string | null = null) => {
+      returnFocus.current = document.activeElement as HTMLElement;
+      setActiveTarget(target);
+      setSelectedServiceId(serviceId);
+      setHudCollapsed(false);
+      setInspectMode(true);
+    },
+    [],
+  );
+
+  const handleExitInspectMode = useCallback(() => {
+    setInspectMode(false);
+    setSelectedServiceId(null);
+  }, []);
+
+  const handleSelectTarget = useCallback((target: FocusTargetId) => {
+    setActiveTarget(target);
+    setSelectedServiceId(null);
+  }, []);
+
+  const handleResetView = useCallback(() => {
+    setActiveTarget('universe');
+    setSelectedServiceId(null);
+    setResetCounter((c) => c + 1);
+  }, []);
+
+  const handleSelectWorldFromCanvas = useCallback(
+    (worldId: Exclude<FocusTargetId, 'universe'>) => {
+      setActiveTarget(worldId);
+      setSelectedServiceId(null);
+      setInspectMode(true);
+    },
+    [],
+  );
+
+  const handleSelectServiceFromAnywhere = useCallback(
+    (serviceId: string, divisionId: DivisionId) => {
+      setActiveTarget(divisionId);
+      setSelectedServiceId(serviceId);
+      setHudCollapsed(false);
+      setInspectMode(true);
+    },
+    [],
+  );
+
+  const handleNavigateSection = useCallback((sectionId: SectionId) => {
+    setInspectMode(false);
+    window.requestAnimationFrame(() => {
+      const targetEl = document.getElementById(sectionId);
+      if (targetEl) {
+        window.history.replaceState(null, '', '#' + targetEl.id);
+        focusSection(targetEl, 'start');
+      }
+    });
+  }, []);
+
+  const navigateFromInnerHeader = useCallback((sectionId: SectionId) => {
+    void navigateWithSweep(() => {
+      setActiveServiceRoute(null);
+      setWorksArchiveOpen(false);
+      setClientsPageOpen(false);
+      setCharterOpen(false);
+      window.history.replaceState(null, '', '/#' + sectionId);
+    }, sectionId);
+  }, [navigateWithSweep]);
+
+  const handleNavigateDivision = useCallback((divisionId: DivisionId) => {
+    setInspectMode(false);
+    setChapterDivision(divisionId);
+    window.requestAnimationFrame(() => {
+      const targetEl =
+        document.getElementById(`world-${divisionId}`) ??
+        document.getElementById('our-worlds');
+      if (targetEl) {
+        window.history.replaceState(null, '', '#' + targetEl.id);
+        focusSection(targetEl, 'center');
+      }
+    });
+  }, []);
+
+  const handleStartBriefForDivision = useCallback(
+    (divisionId: DivisionId) => {
+      setReferenceWork(activeModalWork?.title[locale] ?? '');
+      setBriefDivision(divisionId);
+      setBriefServiceId(null);
+      handleNavigateSection('lets-create');
+    },
+    [handleNavigateSection, activeModalWork, locale],
+  );
+
+  const handleSelectWorkById = useCallback((workId: string) => {
+    const found = AGENCY_FILMS.find((w) => w.id === workId);
+    if (found) {
+      setActiveModalWork(found);
+    }
+  }, []);
+
+  const handleOpenWorksArchive = useCallback((division: DivisionId | 'all' = 'all') => {
+    const path = divisionPages[division === 'all' ? 'agency' : division].path;
+    if (worksArchiveOpen) return;
+    void navigateWithSweep(() => {
+      setInspectMode(false);
+      setCharterOpen(false);
+      setClientsPageOpen(false);
+      setActiveServiceRoute(null);
+      setWorksArchiveOpen(true);
+      setArchivePath(path);
+      window.history.pushState(null, '', path);
+    });
+  }, [navigateWithSweep, worksArchiveOpen]);
+
+  const handleCloseWorksArchive = useCallback(() => {
+    if (!worksArchiveOpen) return;
+    void navigateWithSweep(() => {
+      setWorksArchiveOpen(false);
+      if (archiveLocation()) {
+        window.history.replaceState(null, '', archiveDivision==='studio' ? '/#photography' : archiveDivision==='agency' ? '/#selected-works' : '/#our-worlds');
+      }
+    }, 'restore');
+  }, [navigateWithSweep, worksArchiveOpen, archiveDivision]);
+
+  const handleNavigateContactFromArchive = useCallback((title = '', division: DivisionId = 'agency') => {
+    setReferenceWork(title);
+    setBriefServiceId(null);
+    setBriefDivision(division);
+    void navigateWithSweep(() => {
+      setWorksArchiveOpen(false);
+      if (archiveLocation()) {
+        window.history.replaceState(null, '', '/#lets-create');
+      }
+    }, 'lets-create');
+  }, [navigateWithSweep]);
+
+  const handleOpenCharter = useCallback(() => {
+    if (charterOpen) return;
+    void navigateWithSweep(() => {
+      setInspectMode(false);
+      setWorksArchiveOpen(false);
+      setClientsPageOpen(false);
+      setActiveServiceRoute(null);
+      setCharterOpen(true);
+      if (window.location.pathname !== '/charter') {
+        window.history.pushState(null, '', '/charter');
+      }
+    });
+  }, [navigateWithSweep, charterOpen]);
+
+  const handleCloseCharter = useCallback(() => {
+    if (!charterOpen) return;
+    void navigateWithSweep(() => {
+      setCharterOpen(false);
+      if (isCharterLocation(window.location.pathname, window.location.hash)) {
+        window.history.replaceState(null, '', '/');
+      }
+    }, 'restore');
+  }, [navigateWithSweep, charterOpen]);
+
+  const handleNavigateContactFromCharter = useCallback(() => {
+    void navigateWithSweep(() => {
+      setCharterOpen(false);
+      window.history.replaceState(null, '', '/#lets-create');
+    }, 'lets-create');
+  }, [navigateWithSweep]);
+
+  const handleOpenClientsPage = useCallback(() => {
+    if (clientsPageOpen) return;
+    void navigateWithSweep(() => {
+      setInspectMode(false);
+      setWorksArchiveOpen(false);
+      setCharterOpen(false);
+      setActiveServiceRoute(null);
+      setClientsPageOpen(true);
+      if (window.location.pathname !== '/clients') {
+        window.history.pushState(null, '', '/clients');
+      }
+    }, 'top');
+  }, [navigateWithSweep, clientsPageOpen]);
+
+  const handleCloseClientsPage = useCallback(() => {
+    if (!clientsPageOpen) return;
+    void navigateWithSweep(() => {
+      setClientsPageOpen(false);
+      if (isClientsLocation(window.location.pathname, window.location.hash)) {
+        window.history.replaceState(null, '', '/');
+      }
+    }, 'restore');
+  }, [navigateWithSweep, clientsPageOpen]);
+
+  const handleNavigateContactFromClients = useCallback(() => {
+    void navigateWithSweep(() => {
+      setClientsPageOpen(false);
+      window.history.replaceState(null, '', '/#lets-create');
+    }, 'lets-create');
+  }, [navigateWithSweep]);
+
+  const handleOpenServiceRoute = useCallback(
+    (routePath: string) => {
+      const normalized =
+        getCatalogServiceByRoutePath(routePath)?.routePath ?? routePath;
+      if (activeServiceRoute === normalized) return;
+      void navigateWithSweep(() => {
+        setInspectMode(false);
+        setWorksArchiveOpen(false);
+        setCharterOpen(false);
+        setClientsPageOpen(false);
+        setActiveServiceRoute(normalized);
+        if (window.location.pathname !== normalized) {
+          window.history.pushState(null, '', normalized);
+        }
+      });
+    },
+    [activeServiceRoute, navigateWithSweep],
+  );
+
+  const handleCloseServiceRoute = useCallback(() => {
+    if (!activeServiceRoute) return;
+    void navigateWithSweep(() => {
+      setActiveServiceRoute(null);
+      window.history.replaceState(null, '', '/');
+    }, 'restore');
+  }, [activeServiceRoute, navigateWithSweep]);
+
+  const handleRequestServiceFromDetail = useCallback(
+    (serviceId: string, divisionId: DivisionId) => {
+      void navigateWithSweep(() => {
+        setActiveServiceRoute(null);
+        window.history.replaceState(null, '', '/#lets-create');
+        setReferenceWork('');
+        setBriefDivision(divisionId);
+        setBriefServiceId(serviceId);
+      }, 'lets-create');
+    },
+    [navigateWithSweep],
+  );
+
+  useEffect(() => {
+    const syncRouteFromLocation = () => {
+      const nextArchive = archiveLocation();
+      if (nextArchive) setArchivePath(pageFor(window.location.pathname).path);
+      const nextCharter = isCharterLocation(
+        window.location.pathname,
+        window.location.hash,
+      );
+      const nextClients = isClientsLocation(
+        window.location.pathname,
+        window.location.hash,
+      );
+      const nextService =
+        getCatalogServiceByRoutePath(window.location.pathname)?.routePath ?? null;
+
+      const viewChanged =
+        nextArchive !== worksArchiveOpen ||
+        nextCharter !== charterOpen ||
+        nextClients !== clientsPageOpen ||
+        nextService !== activeServiceRoute;
+
+      const applyRouteState = () => {
+        setWorksArchiveOpen(nextArchive);
+        setCharterOpen(nextCharter);
+        setClientsPageOpen(nextClients);
+        setActiveServiceRoute(nextService);
+      };
+
+      if (!viewChanged) {
+        applyRouteState();
+        return;
+      }
+
+      const returningHome =
+        !nextArchive && !nextCharter && !nextClients && !nextService;
+      void navigateWithSweep(
+        applyRouteState,
+        returningHome ? 'restore' : undefined,
+      );
+    };
+
+    window.addEventListener('hashchange', syncRouteFromLocation);
+    window.addEventListener('popstate', syncRouteFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncRouteFromLocation);
+      window.removeEventListener('popstate', syncRouteFromLocation);
+    };
+  }, [
+    worksArchiveOpen,
+    charterOpen,
+    clientsPageOpen,
+    activeServiceRoute,
+    navigateWithSweep,
+  ]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  }, [locale]);
+
+  useEffect(() => {
+    if (
+      !inspectMode &&
+      !worksArchiveOpen &&
+      !charterOpen &&
+      !clientsPageOpen &&
+      !activeRouteService
+    ) {
+      document.body.style.overflowY = '';
+      return;
+    }
+    const prev = document.body.style.overflowY;
+    document.body.style.overflowY = 'hidden';
+    return () => {
+      document.body.style.overflowY = prev;
+    };
+  }, [
+    inspectMode,
+    worksArchiveOpen,
+    charterOpen,
+    clientsPageOpen,
+    activeRouteService,
+  ]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (!inspectMode) return;
+
+      if (e.key === 'h' || e.key === 'H') {
+        setHudCollapsed((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        handleExitInspectMode();
+      } else if (e.key === '0') {
+        handleResetView();
+      } else if (e.key === '1') {
+        handleSelectTarget('core');
+      } else if (e.key === '2') {
+        handleSelectTarget('agency');
+      } else if (e.key === '3') {
+        handleSelectTarget('studio');
+      } else if (e.key === '4') {
+        handleSelectTarget('training');
+      } else if (e.key === '5') {
+        handleSelectTarget('podcast');
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    inspectMode,
+    handleExitInspectMode,
+    handleResetView,
+    handleSelectTarget,
+  ]);
+
+  return (
+    <div
+      ref={siteRootRef} data-static-scene={flatGallery}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      className="relative min-h-screen w-full bg-[#060509] text-[#f5f2f4]"
+    >
+      {/* Persistent 3D Universe & Creative Exhibition Stage */}
+      <Suspense fallback={null}>
+      <UniverseViewport
+        paused={isOverlayOpen || Boolean(activeModalWork)}
+        onUnavailable={setFlatGallery}
+        activeTarget={activeTarget}
+        selectedServiceId={selectedServiceId}
+        lightingPreset={lightingPreset}
+        motionEnabled={motionEnabled}
+        locale={locale}
+        resetCounter={resetCounter}
+        inspectMode={inspectMode}
+        scrollRig={scrollRig}
+        veilOpacity={scrollRig.veilOpacity}
+        galleryBlend={galleryBlend}
+        galleryProgress={galleryProgress}
+        galleryItems={visibleWorks}
+        hoveredWorkIdFromUi={null}
+        onSelectWorld={handleSelectWorldFromCanvas}
+        onHoverWorld={setHoveredWorld}
+        onSelectService={handleSelectServiceFromAnywhere}
+        onHoverService={setHoveredServiceId}
+        onSelectWork={handleSelectWorkById}
+        onHoverWorkProjection={setHoveredWorkProjection}
+      />
+      </Suspense>
+
+      {/* Full Interactive 3D Inspection HUD overlay when inspectMode is active */}
+      {inspectMode && (
+        <InspectionHud
+          activeTarget={activeTarget}
+          hoveredWorld={hoveredWorld}
+          hoveredServiceId={hoveredServiceId}
+          selectedServiceId={selectedServiceId}
+          lightingPreset={lightingPreset}
+          motionEnabled={motionEnabled}
+          hudCollapsed={hudCollapsed}
+          locale={locale}
+          onSelectTarget={handleSelectTarget}
+          onSelectService={setSelectedServiceId}
+          onSelectLighting={setLightingPreset}
+          onToggleMotion={() => setMotionEnabled((m) => !m)}
+          onToggleHud={() => setHudCollapsed((c) => !c)}
+          onResetView={handleResetView}
+          onExitInspectMode={handleExitInspectMode}
+        />
+      )}
+
+      {/* Connected Multi-Section Editorial Website Flow (pointer-events pass through open 3D zones) */}
+      <div
+        className={`pointer-events-none relative z-10 transition-opacity duration-300 ${
+          inspectMode ? 'opacity-0' : 'opacity-100'
+        }`}
+        inert={inspectMode || isOverlayOpen}
+      >
+        <SiteHeader
+          activeSection={activeSection}
+          onNavigateSection={handleNavigateSection}
+        />
+
+        <main className="pointer-events-none">
+          <HeroSection
+            locale={locale}
+            onExploreWorlds={handleNavigateSection}
+            onEnterInspectMode={(target) => handleEnterInspectMode(target ?? 'universe')}
+          />
+
+          <WhoWeAreSection
+            locale={locale}
+            onDiscoverBrand={() => handleNavigateSection('lets-create')}
+          />
+
+          <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} />
+
+          <OurWorldsSection
+            locale={locale}
+            activeDivision={chapterDivision}
+            onFocusDivision={setChapterDivision}
+            onServices={id => {
+              if (id === 'training' || id === 'podcast') return handleOpenWorksArchive(id);
+              setServiceDivision(id);
+              handleNavigateSection('our-services');
+            }}
+            onInspectWorld={(worldId) => handleEnterInspectMode(worldId)}
+          />
+
+          <OurServicesSection
+            division={serviceDivision} setDivision={setServiceDivision}
+            locale={locale}
+            onOpenServiceRoute={handleOpenServiceRoute}
+          />
+
+          <SelectedWorksSection
+            flatGallery={flatGallery}
+            locale={locale}
+            visibleWorks={visibleWorks}
+            galleryBlend={galleryBlend}
+            hoveredProjection={hoveredWorkProjection}
+            activeModalWork={activeModalWork}
+            onOpenWorksArchive={() => handleOpenWorksArchive()}
+            onOpenWorkModal={setActiveModalWork}
+            onCloseWorkModal={() => setActiveModalWork(null)}
+            onInspectWorld={(div) => handleEnterInspectMode(div)}
+            onStartBriefForDivision={handleStartBriefForDivision}
+          />
+
+          <StudioSection open={() => handleOpenWorksArchive("studio")} />
+
+          <ClientsSection
+            locale={locale}
+            onOpenClientsPage={handleOpenClientsPage}
+          />
+
+          <ClientTestimonialsSection
+            locale={locale}
+            onExploreRelatedWork={handleOpenWorksArchive}
+          />
+
+          <FaqSection
+            locale={locale}
+            onNavigateContact={() => handleNavigateSection('lets-create')}
+          />
+
+          <LetsCreateSection
+            referenceWork={referenceWork}
+            onClearReference={() => setReferenceWork('')}
+            locale={locale}
+            preselectedDivision={briefDivision}
+            onChangeDivision={setBriefDivision}
+            preselectedServiceId={briefServiceId}
+            onClearService={() => setBriefServiceId(null)}
+            onNavigateSection={handleNavigateSection}
+            onNavigateDivision={id => id === 'agency' ? handleNavigateDivision(id) : handleOpenWorksArchive(id)}
+            onOpenCharter={handleOpenCharter}
+            onOpenServiceRoute={handleOpenServiceRoute}
+          />
+        </main>
+      </div>
+
+      <InnerNavigation.Provider value={navigateFromInnerHeader}>
+      {worksArchiveOpen && (
+        <div key={archivePath} data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
+          <WorksArchiveView
+            key={archivePath}
+            story={story}
+            onStory={path => {
+              window.history.pushState(null, '', path);
+              setArchivePath(path);
+            }}
+            onService={handleOpenServiceRoute}
+            division={archiveDivision}
+            onBackToExhibition={handleCloseWorksArchive}
+            onNavigateContact={handleNavigateContactFromArchive}
+          />
+        </div>
+      )}
+
+      {charterOpen && (
+        <div data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
+          <CharterView
+            locale={locale}
+            onBackToSite={handleCloseCharter}
+            onNavigateContact={handleNavigateContactFromCharter}
+          />
+        </div>
+      )}
+
+      {clientsPageOpen && (
+        <div data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
+          <ClientsPageView
+            locale={locale}
+            onBackToHome={handleCloseClientsPage}
+            onNavigateContact={handleNavigateContactFromClients}
+            onExploreRelatedWork={handleOpenWorksArchive}
+          />
+        </div>
+      )}
+
+      {activeRouteService && (
+        <div
+          key={activeRouteService.id}
+          data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]"
+        >
+          <ServiceDetailView
+            service={activeRouteService}
+            locale={locale}
+            onBackToSite={handleCloseServiceRoute}
+            onSelectServiceRoute={handleOpenServiceRoute}
+            onRequestService={handleRequestServiceFromDetail}
+          />
+        </div>
+      )}
+
+      </InnerNavigation.Provider>
+
+      {/* SIMAH Diamond Sweep Page Transition */}
+      <SimahDiamondSweep ref={sweepRef} onSweepingChange={setIsSweeping} />
+
+      <BottomProgressiveBlur
+        isHidden={activeSection === 'hero' || Boolean(activeModalWork) || isSweeping}
+      />
+
+      <SimahCrystalCursor
+        isHoveringSculpture={
+          !isOverlayOpen &&
+          !isSweeping &&
+          !activeModalWork &&
+          (hoveredWorld !== null || hoveredServiceId !== null)
+        }
+        isHoveringProject={
+          !isOverlayOpen &&
+          !isSweeping &&
+          !activeModalWork &&
+          !inspectMode &&
+          galleryBlend >= 0.52 &&
+          hoveredWorkProjection !== null &&
+          hoveredWorkProjection.visible
+        }
+        isOrbitableSpace={
+          !isOverlayOpen && !isSweeping && !activeModalWork && inspectMode
+        }
+        motionEnabled={motionEnabled}
+      />
+    </div>
+  );
+}

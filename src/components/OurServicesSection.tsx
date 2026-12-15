@@ -1,0 +1,110 @@
+import { SectionLabel } from './SectionLabel';
+import { ArrowUpLeft, ChevronLeft } from 'lucide-react';
+import { useState, useLayoutEffect } from 'react';
+import { ServiceMark } from './ServiceMark';
+import { ServiceCoverCrest } from './ServiceCoverCrest';
+import { CatalogServiceItem, getServicesByDivision, SERVICES_SECTION_COPY } from '../config/siteContent';
+import { DivisionId, Locale, WORLD_SPECS } from '../config/universeData';
+import { serviceExamples } from '../config/serviceExamples';
+import '../styles/services.css';
+
+const divisions = WORLD_SPECS.filter(world => world.id === 'agency' || world.id === 'studio');
+interface Props {
+  locale: Locale;
+  onOpenServiceRoute: (routePath: string) => void;
+}
+
+const featuredVideos: Record<string, string> = {
+  monolith: 'cIDRSgS5Heo',
+  signal: 'EiY3SbUnVBk',
+  cinema: '2UxDMbz5wWY',
+};
+
+function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: CatalogServiceItem}) {
+  const examples = serviceExamples(service);
+  const featured = examples.find(item => item.video && item.video === featuredVideos[service.crestVariant]) ?? examples[0];
+  const behind = examples.filter(item => item !== featured).slice(0, 2);
+  return (
+    <div className="service-stage" style={{backgroundImage: 'radial-gradient(ellipse at 45% 28%, '+service.accentHex+'44, transparent 70%)'}}>
+      <div className="service-art">
+        <ServiceCoverCrest variant={service.crestVariant} accentHex={service.accentHex}/>
+        {featured && <div className="service-stack">
+          {behind.map(item => <img className="stack-back" key={item.image} src={item.image} alt="" loading="lazy"/>)}
+          <img className="stack-front" src={featured.image} alt={featured.title} loading="lazy"/>
+        </div>}
+      </div>
+      <div className="stage-copy">
+        <h3 className="ar-subheading">{service.name[locale]}</h3>
+        <p>{service.summary[locale]}</p>
+        <a href={service.routePath} onClick={event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onOpenServiceRoute(service.routePath);
+        }}>
+          {SERVICES_SECTION_COPY.viewServiceLabel[locale]} <ArrowUpLeft size={17}/>
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function OurServicesSection(props: Props & { division: DivisionId; setDivision: (id: DivisionId) => void }) {
+  const {locale} = props;
+  const {division, setDivision} = props;
+  const [selected, setSelected] = useState(0);
+  const services = getServicesByDivision(division);
+  useLayoutEffect(() => setSelected(0), [division]);
+  const active = services[selected] ?? services[0];
+  const ar = locale === 'ar';
+
+  return (
+    <section id="our-services" data-section="our-services" className="services-showroom">
+      <div className="mx-auto max-w-7xl">
+        <div className="showroom-intro">
+          <div>
+            <SectionLabel index={SERVICES_SECTION_COPY.index} label={SERVICES_SECTION_COPY.kicker[locale]} />
+            <h2 className="ar-heading">{SERVICES_SECTION_COPY.headline[locale]}</h2>
+          </div>
+          <div className="division-filter" role="group" aria-label={SERVICES_SECTION_COPY.divisionFilterAria[locale]}>
+            {divisions.map(world => (
+              <button key={world.id} aria-pressed={division === world.id}
+                onClick={() => {setSelected(0); setDivision(world.id as DivisionId);}}>
+                {world.name[locale]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="showroom-layout">
+          <div className="service-picker" role="group" aria-label={ar ? 'اختيار الخدمة' : 'Services'}>
+            {services.map((service, index) => (
+              <div key={service.id}>
+                <button aria-pressed={selected === index} onClick={event => {
+                  const button = event.currentTarget;
+                  setSelected(index);
+                  if (event.detail === 0 && matchMedia('(min-width: 900px)').matches) {
+                    requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('.desktop-stage a')?.focus());
+                  }
+                  if (matchMedia('(max-width: 899px)').matches) {
+                    requestAnimationFrame(() => button.scrollIntoView({block: 'start'}));
+                  }
+                }}
+                  onPointerEnter={event => {
+                    if (event.pointerType === 'mouse' && matchMedia('(min-width: 900px)').matches) setSelected(index);
+                  }}
+                  onFocus={event => {
+                    if (event.currentTarget.matches(':focus-visible')) setSelected(index);
+                  }}>
+                  <ServiceMark variant={service.crestVariant}/>
+                  <span>{service.name[locale]}</span>
+                  <ChevronLeft size={19}/>
+                </button>
+                {selected === index && <div className="mobile-stage"><Showcase {...props} service={active}/></div>}
+              </div>
+            ))}
+          </div>
+          <div className="desktop-stage"><Showcase key={active.id} {...props} service={active}/></div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,79 @@
+import { ALL_CATALOG_SERVICES } from './src/config/servicesCatalog.ts';
+import { pages, stories } from './src/config/pages.ts';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+import {defineConfig, loadEnv} from 'vite';
+
+function escapeHtml(text: string) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function writeArabicPages(siteUrl: string) {
+  const dist = path.resolve('dist');
+  const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const links = pages.map(page => '<li><a href="' + page.path + '">' + escapeHtml(page.title) + '</a></li>').join('');
+  const origin = siteUrl ? new URL(siteUrl).origin : '';
+  if (origin && !/^https?:\/\//.test(origin)) throw new Error('Invalid VITE_SITE_URL');
+  for (const page of pages) {
+    const dir = path.join(dist, page.path);
+    fs.mkdirSync(dir, {recursive: true});
+    const title = escapeHtml(page.title);
+    const description = escapeHtml(page.description);
+    const story = stories.find(item => item.path === page.path);
+    const canonical = origin ? '<link rel="canonical" href="' + origin + page.path + '">' : '';
+    const html = template
+      .replace(/<title>.*?<\/title>/, () => '<title>' + title + '</title>' + canonical)
+      .replace(/(<meta\s+property="og:title"\s+content=")[^"]*/g, (_, tag) => tag + title)
+      .replace(/(<meta\s+(?:name="description"|property="og:description")\s+content=")[^"]*/g, (_, tag) => tag + description)
+      .replace('<div id="root"></div>', () => '<div id="root"></div><noscript><main><h1>' + title +
+        '</h1><p>' + description + '</p>' + (story ? '<p>' + escapeHtml(story.body) + '</p>' : '') +
+        '<a href="mailto:info@simahagency.com">تواصل معنا</a><ul>' + links + '</ul></main></noscript>');
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+  }
+  // Keep old course and podcast bookmarks working on static hosts.
+  for (const {divisionId, routePath} of ALL_CATALOG_SERVICES) {
+    if (divisionId !== 'training' && divisionId !== 'podcast') continue;
+    const dir = path.join(dist, routePath);
+    fs.mkdirSync(dir, {recursive:true});
+    const target = '/' + divisionId + '/';
+    fs.writeFileSync(path.join(dir, 'index.html'),
+      '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="robots" content="noindex">' +
+      '<meta http-equiv="refresh" content="0;url=' + target + '"><a href="' + target + '">تابع إلى سِمة</a></html>');
+  }
+  if (origin) {
+    const urls = pages.map(page => '<url><loc>' + origin + page.path + '</loc></url>').join('\n');
+    fs.writeFileSync(path.join(dist, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>');
+    fs.writeFileSync(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n');
+  }
+}
+
+export default defineConfig(({mode}) => {
+  const { VITE_SITE_URL = '' } = loadEnv(mode, process.cwd(), 'VITE_SITE_URL');
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        name: 'arabic-page-metadata',
+        apply: 'build',
+        writeBundle() { writeArabicPages(VITE_SITE_URL); },
+      },
+    ],
+    resolve: {
+      alias: {
+        '@': path.resolve('.'),
+      },
+    },
+    server: {
+      // Allow proxied AI Studio preview hosts in Vite 8
+      allowedHosts: true as const,
+      // HMR is disabled in AI Studio via DISABLE_HMR env var.
+      // Do not modify—file watching is disabled to prevent flickering during agent edits.
+      hmr: process.env.DISABLE_HMR !== 'true',
+      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+    },
+  };
+});
