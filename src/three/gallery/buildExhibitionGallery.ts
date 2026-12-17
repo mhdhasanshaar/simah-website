@@ -31,6 +31,7 @@ export interface ExhibitionGalleryHandle {
     delta: number,
     motionEnabled: boolean,
     galleryBlend: number,
+    cardReveal: number,
     camera: THREE.PerspectiveCamera,
     isSoftwareGl: boolean,
   ) => HoveredWorkProjection | null;
@@ -970,6 +971,7 @@ export function buildExhibitionGallery(options: {
       delta,
       motionEnabled,
       galleryBlend,
+      cardReveal,
       camera,
     ) => {
       if (galleryBlend < 0.45 && hoveredWorkId !== null) {
@@ -1008,7 +1010,7 @@ export function buildExhibitionGallery(options: {
         // Gradual far-corridor depth emergence as incoming canvases glide forward
         const farFadeRaw = Math.max(0, Math.min(1, (27.0 - distAhead) / (27.0 - 19.2)));
         const farFade = farFadeRaw * farFadeRaw * (3 - 2 * farFadeRaw);
-        const targetFade = nearFade * farFade;
+        const targetFade = nearFade * farFade * cardReveal;
         n.fadeAlpha = targetFade;
         if (n.fadeAlpha <= 0.02) {
           n.root.visible = false;

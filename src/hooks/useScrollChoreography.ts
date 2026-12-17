@@ -93,29 +93,20 @@ export function useScrollChoreography({
       if (worksEl) {
         ScrollTrigger.create({
           trigger: worksEl,
-          start: 'top 96%',
+          start: 'top 72%',
           end: 'bottom 8%',
           onUpdate: (self) => {
-            const totalHeight = Math.max(worksEl.offsetHeight, window.innerHeight);
-            const enterFrac = Math.min(0.16, (window.innerHeight * 0.52) / totalHeight);
-            const exitFrac = Math.min(0.16, (window.innerHeight * 0.52) / totalHeight);
-            const p = self.progress;
+            // Reserve the first screen approach for the heading. The camera
+            // only starts walking once the sticky stage reaches the top.
+            const distance = self.end - self.start;
+            const enter = window.innerHeight * .72;
+            const exit = window.innerHeight * .52;
+            const travelled = self.progress * distance;
+            const blend = Math.min(1, travelled / enter, (distance - travelled) / exit);
+            setGalleryBlend(Math.round(blend * 500) / 500);
 
-            let blend = 1;
-            if (p < enterFrac) {
-              blend = Math.max(0, Math.min(1, p / (enterFrac || 1)));
-            } else if (p > 1 - exitFrac) {
-              blend = Math.max(0, Math.min(1, (1 - p) / (exitFrac || 1)));
-            }
-            const roundedBlend = Math.round(blend * 250) / 250;
-            setGalleryBlend((prev) =>
-              Math.abs(prev - roundedBlend) >= 0.004 ? roundedBlend : prev,
-            );
-
-            // Corridor walk advances cleanly inside the plateau where gallery is 100% active
-            const walkSpan = Math.max(0.25, 1 - enterFrac * 0.65 - exitFrac * 0.65);
-            const walkRaw = (p - enterFrac * 0.65) / walkSpan;
-            const walkClamped = Math.max(0, Math.min(1, walkRaw));
+            const walkSpan = Math.max(1, distance - enter - exit * .65);
+            const walkClamped = Math.max(0, Math.min(1, (travelled - enter) / walkSpan));
             const roundedWalk = Math.round(walkClamped * 500) / 500;
             setGalleryProgress((prev) =>
               Math.abs(prev - roundedWalk) >= 0.002 ? roundedWalk : prev,

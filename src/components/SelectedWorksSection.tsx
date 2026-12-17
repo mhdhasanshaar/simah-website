@@ -165,7 +165,7 @@ export function SelectedWorksSection({
       data-section="selected-works"
       data-gallery-active={galleryBlend >= 0.45 ? 'true' : 'false'}
       style={{ minHeight: flatGallery ? undefined : `${runwayHeightVh}vh` }}
-      className="pointer-events-none relative scroll-mt-16"
+      className={flatGallery ? 'pointer-events-none relative scroll-mt-16' : 'pointer-events-none relative'}
     >
       {/* Sticky full-viewport exhibition stage allowing pointer hover & clicks straight onto the 3D canvases */}
       <div className={flatGallery ? 'px-5 pt-20 pb-5' : 'sticky top-0 flex h-[100dvh] flex-col justify-between overflow-hidden px-5 pt-20 pb-5 sm:px-8 sm:pt-24 sm:pb-7'}>

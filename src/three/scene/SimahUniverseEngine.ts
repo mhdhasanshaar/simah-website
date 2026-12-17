@@ -704,6 +704,9 @@ export class SimahUniverseEngine {
 
     // When inside the Selected Works gallery dimension, pick visible exhibition canvases exclusively
     if (!this.inspectModeEnabled && this.galleryBlend >= 0.52) {
+      if (this.cardReveal < .8) {
+        return {serviceId:null, serviceDivisionId:null, worldId:null, workId:null};
+      }
       const workHits = this.raycaster.intersectObjects(
         this.galleryExhibition.hitProxies,
         false,
@@ -947,6 +950,11 @@ export class SimahUniverseEngine {
     this.scheduleNextTick();
   };
 
+  private get cardReveal(): number {
+    // Limit the damped transition when scrolling back above the section.
+    return THREE.MathUtils.smoothstep(Math.min(this.galleryBlend, this.targetGalleryBlend), .62, 1);
+  }
+
   private applyDimensionTransitionAtmosphere(blend: number): void {
     const cfg = LIGHTING_PRESETS[this.activeLightingId];
     const aspect = Math.max(
@@ -968,9 +976,10 @@ export class SimahUniverseEngine {
     const galleryVisible = blend > 0.34;
     this.galleryExhibition.group.visible = galleryVisible;
     if (galleryVisible) {
-      const enterT = Math.min(1, (blend - 0.34) / 0.66);
-      const easeEnter = 1 - Math.pow(1 - enterT, 3);
-      this.galleryExhibition.group.position.set(0, (1 - easeEnter) * -0.5, 0);
+      // Keep the first vertical artwork clear of the sticky heading on short screens.
+      const clearance = 1 - THREE.MathUtils.smoothstep(this.container.clientHeight, 540, 800);
+      const lift = this.motionEnabled ? (1 - this.cardReveal) * 3.8 : 0;
+      this.galleryExhibition.group.position.set(0, -clearance - lift, 0);
     }
 
     // 3. Transform background, fog, and lighting into cinematic gallery atmosphere
@@ -1263,6 +1272,7 @@ export class SimahUniverseEngine {
         delta,
         this.motionEnabled,
         this.galleryBlend,
+        this.cardReveal,
         this.camera,
         this.isSoftwareGl,
       );
