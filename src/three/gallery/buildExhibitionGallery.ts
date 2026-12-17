@@ -1,3 +1,4 @@
+import {siteUrl} from '../../sitePath';
 import * as THREE from 'three';
 import {
   ExhibitionCanvasLayout,
@@ -857,7 +858,7 @@ export function buildExhibitionGallery(options: {
     node.textureState = 'loading';
     const item = node.layout.item;
     const isCompactViewport = currentAspect < 0.85;
-    const imageUrl = isCompactViewport ? item.thumbSrc : item.gallerySrc;
+    const imageUrl = siteUrl(isCompactViewport ? item.thumbSrc : item.gallerySrc);
 
     textureLoader.load(
       imageUrl,

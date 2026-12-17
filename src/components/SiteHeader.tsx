@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { ArrowRight, ArrowUpLeft, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { SITE_NAV_ITEMS, type SectionId } from '../config/siteContent';
@@ -25,7 +26,7 @@ function HeaderLinks({mobile, selected, navigate}: {
     return (
       <nav aria-label={mobile ? 'قائمة الجوال' : 'التنقل الرئيسي'} className={mobile ? 'menu-links' : 'header-links'}>
         {(mobile ? links : SITE_NAV_ITEMS).map(({id, label}) => (
-          <a key={id} href={'/#' + id} onClick={event => navigate(event, id)}
+          <a key={id} href={siteUrl('/#' + id)} onClick={event => navigate(event, id)}
             aria-current={selected === id ? 'location' : undefined}>
             {label.ar}
             {mobile && <ArrowUpLeft size={19} aria-hidden="true" />}
@@ -85,7 +86,7 @@ function MobileMenu({selected, onNavigateSection, contactLabel = contact.label.a
             </button>
           </div>
           <HeaderLinks mobile selected={selected} navigate={navigate} />
-          <a className="menu-contact" href="/#lets-create" onClick={event => navigate(event, contact.id)}>
+          <a className="menu-contact" href={siteUrl('/#lets-create')} onClick={event => navigate(event, contact.id)}>
             {contactLabel}<ArrowUpLeft size={17} aria-hidden="true"/>
           </a>
         </div>

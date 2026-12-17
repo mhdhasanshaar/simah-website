@@ -1,6 +1,6 @@
 <!-- opening:start -->
 <style id="simah-opening-style">
-@font-face{font-family:"Thmanyah Serif Display";src:url(/FONTS/thmanyahserifdisplay-Medium.otf) format("opentype");font-weight:500;font-display:swap}
+@font-face{font-family:"Thmanyah Serif Display";src:url(%SITE_BASE%FONTS/thmanyahserifdisplay-Medium.otf) format("opentype");font-weight:500;font-display:swap}
 #simah-intro{--size:min(72vw,56vh);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;border:0;padding:0;margin:0;background:transparent;color:#ffe5ac;touch-action:none;font-family:"Thmanyah Serif Display",serif}
 #simah-intro::backdrop{background:transparent}
 #simah-intro .night{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#241025 0%,#100917 30%,#060509 68%)}
@@ -67,7 +67,7 @@
     intro.remove();
     document.getElementById('simah-opening-style')?.remove();
   };
-  if (location.pathname !== '/' || (location.hash && location.hash !== '#hero') ||
+  if (location.pathname !== '%SITE_BASE%' || (location.hash && location.hash !== '#hero') ||
       media.matches || !intro.showModal || !intro.animate ||
       performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return clear();
 

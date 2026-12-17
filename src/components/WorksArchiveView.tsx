@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import {StudioPhotos} from './StudioPhotos';
 import {ProjectStory} from './ProjectStory';
 import { SectionLabel } from './SectionLabel';
@@ -28,12 +29,12 @@ export function Accounts({division}: {division:DivisionId}) {
 }
 
 export function Cover({item}: {item:Work}) {
-  return <><img src={item.image} alt="" loading="lazy"/><span className="media-action">
+  return <><img src={siteUrl(item.image)} alt="" loading="lazy"/><span className="media-action">
     {item.video ? <Play size={19} fill="currentColor"/> : <ArrowUpLeft size={20}/>}</span></>;
 }
 
 export function DirectorLink() {
-  return <a href={directorPage.path} className="inline-flex min-h-12 items-center gap-3 rounded-full border border-[#d794c1]/40 bg-[#972587]/15 px-5 py-2 text-[#f9ddf1] hover:bg-[#972587]/30">
+  return <a href={siteUrl(directorPage.path)} className="inline-flex min-h-12 items-center gap-3 rounded-full border border-[#d794c1]/40 bg-[#972587]/15 px-5 py-2 text-[#f9ddf1] hover:bg-[#972587]/30">
     <img src={studioLogo} loading="lazy" alt="" width="34" height="35" className="brightness-200"/>
     جرّب كرسي المخرج <ArrowUpLeft size={17} aria-hidden="true"/>
   </a>;
@@ -46,7 +47,7 @@ export function StudioSection({open}:{open:()=>void}) {
         <div><SectionLabel index="06" label="استوديو سِمة" /><h2 className="ar-heading mt-3 text-5xl">معرض أعمالنا</h2></div>
         <div className="flex flex-wrap items-center gap-5">
 
-          <a href="/photography/" className="py-3 text-[#efd59b]" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();open();}}}>كل الصور والأفلام ←</a>
+          <a href={siteUrl('/photography/')} className="py-3 text-[#efd59b]" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();open();}}}>كل الصور والأفلام ←</a>
         </div>
       </div>
       <StudioPhotos preview/>
@@ -91,10 +92,10 @@ export function TrainingJournal() {
     <article>
       <div className="grid grid-cols-2 gap-3">
         <a className="flex-col gap-3" href="https://www.instagram.com/reel/DYC7iP3O4PU/" target="_blank" rel="noreferrer">
-          <img width="640" height="1136" src="/training/trip.jpg" alt="أحد مصوّري الرحلة"/>آراء المشاركين
+          <img width="640" height="1136" src={siteUrl('/training/trip.jpg')} alt="أحد مصوّري الرحلة"/>آراء المشاركين
         </a>
         <a className="flex-col gap-3" href="https://www.instagram.com/reel/DYfMPzks3KH/" target="_blank" rel="noreferrer">
-          <img width="640" height="1136" src="/training/lake.jpg" alt="تصوير البحيرة عند الغروب"/>بعدسة فريق سِمة
+          <img width="640" height="1136" src={siteUrl('/training/lake.jpg')} alt="تصوير البحيرة عند الغروب"/>بعدسة فريق سِمة
         </a>
       </div>
       <div>
@@ -105,10 +106,10 @@ export function TrainingJournal() {
     </article>
     <article>
       <div className="training-photos">
-        <img src={`/training/voice-${photo+1}.jpg`} width="472" height="590" alt={trainingSessions[photo]}/>
+        <img src={siteUrl(`/training/voice-${photo+1}.jpg`)} width="472" height="590" alt={trainingSessions[photo]}/>
         <div role="group" aria-label="صور الجلسة">
           {trainingSessions.map((alt,i)=><button type="button" key={alt} aria-label={alt} aria-pressed={i===photo}
-            onClick={()=>setPhoto(i)}><img alt="" src={`/training/voice-${i+1}.jpg`} width="68" height="85"/></button>)}
+            onClick={()=>setPhoto(i)}><img alt="" src={siteUrl(`/training/voice-${i+1}.jpg`)} width="68" height="85"/></button>)}
         </div>
       </div>
       <div>
@@ -120,7 +121,7 @@ export function TrainingJournal() {
       </div>
     </article>
     <article>
-      <div className="training-poster"><img src="/training/pluto.jpg" width="512" height="640" loading="lazy" alt="ملصق ورشة كواليس المحتوى مع هيثم مغربي"/></div>
+      <div className="training-poster"><img src={siteUrl('/training/pluto.jpg')} width="512" height="640" loading="lazy" alt="ملصق ورشة كواليس المحتوى مع هيثم مغربي"/></div>
       <div>
         <p>من أرشيف الورش · كانون الثاني 2026</p>
         <h2>كواليس المحتوى</h2>
@@ -131,7 +132,7 @@ export function TrainingJournal() {
       </div>
     </article>
     <article>
-      <div className="training-poster"><img src="/training/studiona.avif" width="720" height="720" loading="lazy" alt="غلاف دورة الهندسة الصوتية"/></div>
+      <div className="training-poster"><img src={siteUrl('/training/studiona.avif')} width="720" height="720" loading="lazy" alt="غلاف دورة الهندسة الصوتية"/></div>
       <div>
         <p>دمشق · بالتعاون مع استوديو استوديونا</p>
         <h2>الهندسة الصوتية مع الأستاذ عمرو عقاد</h2>
@@ -200,7 +201,7 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
               <article key={item.url}>{media(item)}
                 <p className="mt-4 text-sm text-[#c9ad85]">{item.kind}</p>
                 <h2 className="ar-subheading mt-2 text-xl">{item.title}</h2>
-                <a className="story-link" href={path} onClick={e=>{e.stopPropagation();if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openProject(path)}}}>تفاصيل المشروع</a>
+                <a className="story-link" href={siteUrl(path)} onClick={e=>{e.stopPropagation();if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openProject(path)}}}>تفاصيل المشروع</a>
                 <button className="min-h-11 text-sm text-[#cdc4cf] hover:text-[#f6cf78]" onClick={()=>contact(item.title)}>{studio?'احجز تصويراً مشابهاً':'اطلب مشروعاً مشابهاً'} ←</button>
               </article>)}
           </div>

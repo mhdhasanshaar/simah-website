@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { ArrowRight } from 'lucide-react';
 import { InnerHeader } from './SiteHeader';
 import gsap from 'gsap';
@@ -148,7 +149,7 @@ export function ServiceDetailView({
         className="relative isolate flex min-h-[58vh] items-end overflow-hidden border-b border-white/12 sm:min-h-[64vh]"
       >
         {example && (
-          <img src={example.image} alt="" data-service-cover-img
+          <img src={siteUrl(example.image)} alt="" data-service-cover-img
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-85" />
         )}
         {/* Atmospheric brand gradient scrim + legible dark floor */}
@@ -424,7 +425,7 @@ export function ServiceDetailView({
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {examples.map(item => <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-4 rounded-xl border border-white/15 p-3 hover:border-[#f6d794]">
-                <img loading="lazy" src={item.image} alt="" className="h-20 w-24 rounded-lg object-contain"/>
+                <img loading="lazy" src={siteUrl(item.image)} alt="" className="h-20 w-24 rounded-lg object-contain"/>
                 <span><small className="text-[#f6d794]">{item.video ? 'شاهد على يوتيوب' : 'استكشف على بيهانس'}</small><br/>{item.title}</span>
                 <CtaArrow className="ms-auto shrink-0" />
               </a>)}
@@ -512,7 +513,7 @@ export function ServiceDetailView({
               return (
                 <a
                   key={item.id}
-                  href={item.routePath}
+                  href={siteUrl(item.routePath)}
                   onClick={(e) => {
                     e.preventDefault();
                     if (!isCurrent) onSelectServiceRoute(item.routePath);

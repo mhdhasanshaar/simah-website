@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import {
   ChevronDown,
@@ -228,7 +229,7 @@ export function LetsCreateSection({
               <div className="inquiry-end">
                 <button className="inquiry-cta" type="submit">{labels.submit[locale]}<ArrowUpLeft size={18}/></button>
                 <p className="inquiry-note">اختر واتساب أو البريد بعد المراجعة.<br/>
-                  <a href="/charter/" onClick={event => {
+                  <a href={siteUrl('/charter/')} onClick={event => {
                     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
                     event.preventDefault(); onOpenInfoPage('charter');
                   }}>ميثاق سِمة للمعايير والقيم المهنية</a>

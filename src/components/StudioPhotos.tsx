@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import {useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight, X} from 'lucide-react';
 import '../styles/stills.css';
@@ -47,7 +48,7 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
       {list.slice(0,preview?6:undefined).map(([key,,description],i)=>
         <button key={key} className={[1,2,11,12].includes(key)?'portrait':''}
           onClick={()=>{setIndex(i);modal.current?.showModal()}}>
-          <img loading="lazy" src={'/stills/'+key+'-800.webp'} alt={description}/>
+          <img loading="lazy" src={siteUrl('/stills/'+key+'-800.webp')} alt={description}/>
         </button>)}
     </div>
     <dialog className="still-view" ref={modal} aria-label="عرض الصور"
@@ -63,7 +64,7 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
       }}
       onClick={e=>{if(e.target===e.currentTarget)modal.current?.close()}}>
       <button aria-label="إغلاق" onClick={()=>modal.current?.close()}><X/></button>
-      <img key={id} loading="lazy" src={'/stills/'+id+'-1920.webp'} alt={alt}/>
+      <img key={id} loading="lazy" src={siteUrl('/stills/'+id+'-1920.webp')} alt={alt}/>
       <div>
         <button aria-label="الصورة السابقة" onClick={()=>move(-1)}><ChevronRight/></button>
         <span dir="ltr" aria-live="polite">{index+1} / {list.length}</span>

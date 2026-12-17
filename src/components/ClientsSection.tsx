@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -167,7 +168,7 @@ export function ClientsSection({
           </div>
 
           <a
-            href="/clients"
+            href={siteUrl('/clients')}
             onClick={(e) => {
               e.preventDefault();
               onOpenClientsPage();

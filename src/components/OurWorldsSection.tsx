@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import {
   WORLD_NARRATIVES,
@@ -152,7 +153,7 @@ export function OurWorldsSection({
                       {narrative.editorialBody[locale]}
                     </RevealText>
 
-                    <a className="mt-3 inline-flex items-center min-h-11 text-[#f6cf78] hover:underline" href={'/'+divId+'/'} onClick={e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();onServices(divId)}}}>
+                    <a className="mt-3 inline-flex items-center min-h-11 text-[#f6cf78] hover:underline" href={siteUrl('/'+divId+'/')} onClick={e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();onServices(divId)}}}>
                       {divId === 'training' ? 'اكتشف برامج المركز' : divId === 'podcast' ? 'شاهد الحلقات' : divId === 'studio' ? 'اكتشف الاستوديو' : 'استكشف الوكالة'} ←
                     </a>
 

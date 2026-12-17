@@ -1,3 +1,4 @@
+import {sitePath, siteUrl} from './sitePath';
 import { directorPage, divisionPages, homePage, pageFor, stories } from './config/pages';
 import { Suspense, lazy, useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -59,7 +60,7 @@ const VALID_TARGETS: FocusTargetId[] = [
 const VALID_LIGHTING: LightingPresetId[] = ['obsidian', 'chromatic', 'gallery'];
 
 function archiveLocation() {
-  const page = pageFor(window.location.pathname);
+  const page = pageFor(sitePath());
   return window.location.hash === '#works-archive' || page.path.startsWith('/works/') || page.path === divisionPages.studio.path;
 }
 
@@ -105,7 +106,7 @@ function infoLocation(pathname: string, hash: string) {
 const Director = lazy(() => import('./director/Director'));
 
 export default function App() {
-  if (pageFor(location.pathname) === directorPage) {
+  if (pageFor(sitePath()) === directorPage) {
     return <Suspense fallback={<p role="status" className="p-8 text-center">جارٍ تجهيز الاستوديو…</p>}><Director /></Suspense>;
   }
   return <Site />;
@@ -113,7 +114,7 @@ export default function App() {
 
 function Site() {
   const [world,setWorld] = useState<DivisionId|null>(() => {
-    const path = pageFor(location.pathname).path;
+    const path = pageFor(sitePath()).path;
     if (history.state && 'parentWorld' in history.state) return history.state.parentWorld;
     return worldAt(path) ?? getCatalogServiceByRoutePath(path)?.divisionId ??
       stories.find(story => story.path === path)?.division ??
@@ -168,22 +169,22 @@ function Site() {
 
   const [flatGallery, setFlatGallery] = useState(false);
   const [referenceWork, setReferenceWork] = useState('');
-  const [archivePath, setArchivePath] = useState(() => pageFor(window.location.pathname).path);
+  const [archivePath, setArchivePath] = useState(() => pageFor(sitePath()).path);
   const [worksArchiveOpen, setWorksArchiveOpen] = useState(
     () => archiveLocation(),
   );
   const [infoPage, setInfoPage] = useState<'charter' | 'careers' | null>(
     () =>
-      typeof window !== 'undefined' ? infoLocation(window.location.pathname, window.location.hash) : null,
+      typeof window !== 'undefined' ? infoLocation(sitePath(), window.location.hash) : null,
   );
   const [clientsPageOpen, setClientsPageOpen] = useState(
     () =>
       typeof window !== 'undefined' &&
-      isClientsLocation(window.location.pathname, window.location.hash),
+      isClientsLocation(sitePath(), window.location.hash),
   );
   const [activeServiceRoute, setActiveServiceRoute] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    return getCatalogServiceByRoutePath(window.location.pathname)?.routePath ?? null;
+    return getCatalogServiceByRoutePath(sitePath())?.routePath ?? null;
   });
   const [hoveredWorkProjection, setHoveredWorkProjection] =
     useState<HoveredWorkProjection | null>(null);
@@ -362,8 +363,8 @@ function Site() {
     const hash = anchor==='hero' ? '' : '#'+anchor;
     if(path!==base || isOverlayOpen) {
       history.replaceState({...history.state,worldScroll:window.scrollY},'');
-      history.pushState({fromWorld:world},'',path+hash);
-    } else history.replaceState({...history.state,worldScroll:undefined},'',path+hash);
+      history.pushState({fromWorld:world},'',siteUrl(path+hash));
+    } else history.replaceState({...history.state,worldScroll:undefined},'',siteUrl(path+hash));
     setInspectMode(false);
     setWorksArchiveOpen(false);
     setActiveServiceRoute(null);
@@ -449,7 +450,7 @@ function Site() {
       setActiveServiceRoute(null);
       setWorksArchiveOpen(true);
       setArchivePath(path);
-      window.history.pushState({parentWorld:world}, '', path);
+      window.history.pushState({parentWorld:world}, '', siteUrl(path));
     });
   }, [base, navigateWithSweep, worksArchiveOpen]);
 
@@ -458,7 +459,7 @@ function Site() {
     void navigateWithSweep(() => {
       setWorksArchiveOpen(false);
       if (archiveLocation()) {
-        window.history.replaceState(null, '', base);
+        window.history.replaceState(null, '', siteUrl(base));
       }
     }, 'restore');
   }, [base, navigateWithSweep, worksArchiveOpen, archiveDivision]);
@@ -470,7 +471,7 @@ function Site() {
     void navigateWithSweep(() => {
       setWorksArchiveOpen(false);
       if (archiveLocation()) {
-        window.history.replaceState(null, '', base+'#lets-create');
+        window.history.replaceState(null, '', siteUrl(base+'#lets-create'));
       }
     }, 'lets-create');
   }, [base, navigateWithSweep]);
@@ -483,7 +484,7 @@ function Site() {
       setClientsPageOpen(false);
       setActiveServiceRoute(null);
       setInfoPage(name);
-      window.history.pushState({parentWorld:world}, '', '/' + name + '/');
+      window.history.pushState({parentWorld:world}, '', siteUrl('/' + name + '/'));
     });
   }, [base, navigateWithSweep, infoPage]);
 
@@ -491,8 +492,8 @@ function Site() {
     if (!infoPage) return;
     void navigateWithSweep(() => {
       setInfoPage(null);
-      if (infoLocation(window.location.pathname, window.location.hash)) {
-        window.history.replaceState(null, '', base);
+      if (infoLocation(sitePath(), window.location.hash)) {
+        window.history.replaceState(null, '', siteUrl(base));
       }
     }, 'restore');
   }, [base, navigateWithSweep, infoPage]);
@@ -500,7 +501,7 @@ function Site() {
   const handleContactFromInfo = useCallback(() => {
     void navigateWithSweep(() => {
       setInfoPage(null);
-      window.history.replaceState(null, '', base+'#lets-create');
+      window.history.replaceState(null, '', siteUrl(base+'#lets-create'));
     }, 'lets-create');
   }, [base, navigateWithSweep]);
 
@@ -512,8 +513,8 @@ function Site() {
       setInfoPage(null);
       setActiveServiceRoute(null);
       setClientsPageOpen(true);
-      if (window.location.pathname !== '/clients') {
-        window.history.pushState({parentWorld:world}, '', '/clients');
+      if (sitePath() !== '/clients') {
+        window.history.pushState({parentWorld:world}, '', siteUrl('/clients'));
       }
     }, 'top');
   }, [base, navigateWithSweep, clientsPageOpen]);
@@ -522,8 +523,8 @@ function Site() {
     if (!clientsPageOpen) return;
     void navigateWithSweep(() => {
       setClientsPageOpen(false);
-      if (isClientsLocation(window.location.pathname, window.location.hash)) {
-        window.history.replaceState(null, '', base);
+      if (isClientsLocation(sitePath(), window.location.hash)) {
+        window.history.replaceState(null, '', siteUrl(base));
       }
     }, 'restore');
   }, [base, navigateWithSweep, clientsPageOpen]);
@@ -531,7 +532,7 @@ function Site() {
   const handleNavigateContactFromClients = useCallback(() => {
     void navigateWithSweep(() => {
       setClientsPageOpen(false);
-      window.history.replaceState(null, '', base+'#lets-create');
+      window.history.replaceState(null, '', siteUrl(base+'#lets-create'));
     }, 'lets-create');
   }, [base, navigateWithSweep]);
 
@@ -546,8 +547,8 @@ function Site() {
         setInfoPage(null);
         setClientsPageOpen(false);
         setActiveServiceRoute(normalized);
-        if (window.location.pathname !== normalized) {
-          window.history.pushState({parentWorld:world}, '', normalized);
+        if (sitePath() !== normalized) {
+          window.history.pushState({parentWorld:world}, '', siteUrl(normalized));
         }
       });
     },
@@ -558,7 +559,7 @@ function Site() {
     if (!activeServiceRoute) return;
     void navigateWithSweep(() => {
       setActiveServiceRoute(null);
-      window.history.replaceState(null, '', base);
+      window.history.replaceState(null, '', siteUrl(base));
     }, 'restore');
   }, [activeServiceRoute, navigateWithSweep]);
 
@@ -566,7 +567,7 @@ function Site() {
     (serviceId: string, divisionId: DivisionId) => {
       void navigateWithSweep(() => {
         setActiveServiceRoute(null);
-        window.history.replaceState(null, '', base+'#lets-create');
+        window.history.replaceState(null, '', siteUrl(base+'#lets-create'));
         setReferenceWork('');
         setBriefDivision(divisionId);
         setBriefServiceId(serviceId);
@@ -577,8 +578,8 @@ function Site() {
 
   useEffect(() => {
     const syncRouteFromLocation = () => {
-      const nextWorld = worldAt(location.pathname);
-      if ((nextWorld || location.pathname==='/') && !isOverlayOpen && nextWorld!==world) {
+      const nextWorld = worldAt(sitePath());
+      if ((nextWorld || sitePath()==='/') && !isOverlayOpen && nextWorld!==world) {
         setWorld(nextWorld);
         setInspectMode(false);
         setChapterDivision(null);
@@ -588,17 +589,17 @@ function Site() {
         return;
       }
       const nextArchive = archiveLocation();
-      if (nextArchive) setArchivePath(pageFor(window.location.pathname).path);
+      if (nextArchive) setArchivePath(pageFor(sitePath()).path);
       const nextInfo = infoLocation(
-        window.location.pathname,
+        sitePath(),
         window.location.hash,
       );
       const nextClients = isClientsLocation(
-        window.location.pathname,
+        sitePath(),
         window.location.hash,
       );
       const nextService =
-        getCatalogServiceByRoutePath(window.location.pathname)?.routePath ?? null;
+        getCatalogServiceByRoutePath(sitePath())?.routePath ?? null;
 
       const viewChanged =
         nextArchive !== worksArchiveOpen ||
@@ -798,7 +799,7 @@ function Site() {
             onOpenWorksArchive={() => handleOpenWorksArchive()}
             onProject={path=>{
               setActiveModalWork(null);
-              history.pushState({fromGallery:true,parentWorld:world},'',path);
+              history.pushState({fromGallery:true,parentWorld:world},'',siteUrl(path));
               setArchivePath(path);
               setWorksArchiveOpen(true);
             }}
@@ -859,7 +860,7 @@ function Site() {
             key={archivePath}
             story={story}
             onStory={path => {
-              window.history.pushState({parentWorld:world,fromGallery:!story}, '', path);
+              window.history.pushState({parentWorld:world,fromGallery:!story}, '', siteUrl(path));
               setArchivePath(path);
             }}
             onService={handleOpenServiceRoute}

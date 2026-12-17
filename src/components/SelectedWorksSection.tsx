@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import {projectForVideo} from '../config/projects';
 import { SectionLabel } from './SectionLabel';
 import {
@@ -74,8 +75,8 @@ function PresentationMedia({
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#050408]">
         <video
           key={item.id}
-          src={item.videoSrc}
-          poster={item.fullSrc}
+          src={siteUrl(item.videoSrc)}
+          poster={siteUrl(item.fullSrc)}
           controls
           autoPlay
           loop
@@ -100,7 +101,7 @@ function PresentationMedia({
   return (
     <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#050408]">
       <img
-        src={item.fullSrc}
+        src={siteUrl(item.fullSrc)}
         alt={item.imageAlt[locale]}
         loading="eager"
         onError={() => setImgFailed(true)}
@@ -148,7 +149,7 @@ export function SelectedWorksSection({
   const details=(work:SelectedWorkItem)=>{
     const story=projectForVideo(work.youtubeId);
     if(!story)return null;
-    return <a className="story-link" href={story.path}
+    return <a className="story-link" href={siteUrl(story.path)}
       aria-label={'تفاصيل المشروع، '+story.title}
       onPointerDown={e=>e.stopPropagation()} onPointerUp={e=>e.stopPropagation()}
       onClick={e=>{e.stopPropagation();if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();onProject(story.path)}}}>
@@ -229,7 +230,7 @@ export function SelectedWorksSection({
         <div className="pointer-events-auto mx-auto grid max-w-7xl gap-6 px-5 pb-12 sm:grid-cols-2 lg:grid-cols-3">
           {visibleWorks.map(work => (
             <article key={work.id}><button onClick={() => onOpenWorkModal(work)} className="group text-start">
-              <img src={work.gallerySrc} loading="lazy" alt="" className="aspect-video w-full rounded-lg bg-black object-contain"/>
+              <img src={siteUrl(work.gallerySrc)} loading="lazy" alt="" className="aspect-video w-full rounded-lg bg-black object-contain"/>
               <span className="mt-3 block group-hover:text-[#f6cf78]">{work.title[locale]} ↖</span>
             </button>
             </article>
@@ -288,8 +289,8 @@ export function SelectedWorksSection({
               <div className="aspect-[16/9] w-[min(92vw,57.5rem)] overflow-hidden border border-white/14 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.88)]">
                 <video
                   key={`direct-${activeModalWork.id}`}
-                  src={activeModalWork.videoSrc}
-                  poster={activeModalWork.fullSrc}
+                  src={siteUrl(activeModalWork.videoSrc)}
+                  poster={siteUrl(activeModalWork.fullSrc)}
                   controls
                   autoPlay
                   playsInline

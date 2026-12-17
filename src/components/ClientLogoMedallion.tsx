@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { useState } from 'react';
 import { ClientBrandItem } from '../config/clientsData';
 import { Locale } from '../config/universeData';
@@ -148,7 +149,7 @@ export function ClientLogoMedallion({
               </span>
             ) : (
               <img
-                src={client.logoSrc}
+                src={siteUrl(client.logoSrc)}
                 alt={client.name[locale]}
                 width={client.width}
                 height={client.height}

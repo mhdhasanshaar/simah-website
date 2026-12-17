@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ChevronLeft } from 'lucide-react';
 import { useState, useLayoutEffect } from 'react';
@@ -28,14 +29,14 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
       <div className="service-art">
         <ServiceCoverCrest variant={service.crestVariant} accentHex={service.accentHex}/>
         {featured && <div className="service-stack">
-          {behind.map(item => <img className="stack-back" key={item.image} src={item.image} alt="" loading="lazy"/>)}
-          <img className="stack-front" src={featured.image} alt={featured.title} loading="lazy"/>
+          {behind.map(item => <img className="stack-back" key={item.image} src={siteUrl(item.image)} alt="" loading="lazy"/>)}
+          <img className="stack-front" src={siteUrl(featured.image)} alt={featured.title} loading="lazy"/>
         </div>}
       </div>
       <div className="stage-copy">
         <h3 className="ar-subheading">{service.name[locale]}</h3>
         <p>{service.summary[locale]}</p>
-        <a href={service.routePath} onClick={event => {
+        <a href={siteUrl(service.routePath)} onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           onOpenServiceRoute(service.routePath);

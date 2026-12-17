@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Armchair, ArrowLeft, Camera, Check, Download, Grid3X3, LampDesk, Layers, Lightbulb, Move, Orbit, Pipette, RotateCcw, Plus, UserRound, X } from 'lucide-react';
 import logo from '../assets/logos/simah-studio.svg?no-inline';
@@ -183,12 +184,12 @@ export default function Director() {
   }
   return <main className="dc" dir="rtl">
     <header>
-      <a href="/photography/"><img src={logo} alt="استوديو سِمة"/></a>
+      <a href={siteUrl('/photography/')}><img src={logo} alt="استوديو سِمة"/></a>
       <h1 className="ar-heading">كرسي المخرج</h1>
       <button className="dc-reset" title="إعادة الضبط" aria-label="إعادة الضبط" onClick={()=>{set(initial);choose(0);notify("");setWide(false);setGrid(false);setTab(0);}}>
         <RotateCcw size={17}/><span>إعادة الضبط</span>
       </button>
-      <a className="dc-back" href="/photography/">تصويرنا <ArrowLeft size={18}/></a>
+      <a className="dc-back" href={siteUrl('/photography/')}>تصويرنا <ArrowLeft size={18}/></a>
     </header>
     <div className="dc-workspace">
       <section className="dc-main" aria-label="معاينة المشهد">

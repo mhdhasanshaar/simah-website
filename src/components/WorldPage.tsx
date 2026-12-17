@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import {ArrowRight,ArrowDown,ArrowUpLeft,Orbit,Menu,X} from 'lucide-react';
 import {useState,useRef,useEffect, type MouseEvent} from 'react';
 import {worlds,worldIds} from '../config/pages';
@@ -40,15 +41,15 @@ export function WorldHeader({id,go}:{id:DivisionId;go:Go}){
  const links=[...menu[id],[contact[id],'lets-create']].map(([label,anchor])=>
    <a key={anchor} href={'#'+anchor} onClick={()=>setOpen(false)}>{label}</a>);
  return <header className="world-header" ref={head}>
-   <a href="/" title="سِمة" aria-label="العودة إلى سِمة" onClick={e=>worldLink(e,null,go)}><ArrowRight size={17}/></a>
+   <a href={siteUrl('/')} title="سِمة" aria-label="العودة إلى سِمة" onClick={e=>worldLink(e,null,go)}><ArrowRight size={17}/></a>
    <a className="world-name" href="#hero">{worlds[id].label}</a>
    <nav>{links}</nav>
    <button type="button" aria-expanded={open} aria-label="القائمة وعوالم سِمة" onClick={()=>setOpen(!open)}>
      {open?<X size={19}/>:<><Orbit className="world-wide" size={18}/><Menu className="world-small" size={20}/></>}
    </button>
    {open && <div className="world-menu"><div className="world-small">{links}</div>
-    <a href="/" onClick={e=>worldLink(e,null,go)}>سِمة الرئيسية</a>
-    {worldIds.filter(w=>w!==id).map(w=><a key={w} href={worlds[w].path} onClick={e=>worldLink(e,w,go)}>{worlds[w].label}<ArrowUpLeft size={15}/></a>)}
+    <a href={siteUrl('/')} onClick={e=>worldLink(e,null,go)}>سِمة الرئيسية</a>
+    {worldIds.filter(w=>w!==id).map(w=><a key={w} href={siteUrl(worlds[w].path)} onClick={e=>worldLink(e,w,go)}>{worlds[w].label}<ArrowUpLeft size={15}/></a>)}
    </div>}
  </header>
 }
@@ -63,7 +64,7 @@ export function WorldHero({id,go}:{id:World;go:Go}){
      <h1 className="ar-hero">{title}</h1>
      <p className="hero-intro">{!id?'نصنع للعلامات حضورها، ونروي القصص بالصورة والصوت، ونشارك خبرتنا مع جيل جديد من المبدعين.':id==='agency'?HERO_CONTENT.lead.ar:worlds[id].description}</p>
      {id?<div className="hero-actions">{actions[id].map(([label,anchor])=><a key={anchor} href={'#'+anchor}>{label}<ArrowUpLeft size={16}/></a>)}</div>:
-       <nav className="world-choices" aria-label="اختر عالمك">{worldIds.map(w=><a key={w} href={worlds[w].path} onClick={e=>worldLink(e,w,go)}>{short[w]}</a>)}</nav>}
+       <nav className="world-choices" aria-label="اختر عالمك">{worldIds.map(w=><a key={w} href={siteUrl(worlds[w].path)} onClick={e=>worldLink(e,w,go)}>{short[w]}</a>)}</nav>}
    </div>
    <div className="hero-foot"><a href={id?"#"+menu[id][0][1]:"#who-we-are"}><ArrowDown size={16}/>{id?menu[id][0][0]:'عن سِمة'}</a></div>
  </section>
@@ -89,7 +90,7 @@ export function DirectorSection(){
      <p>كيف تتغيّر اللقطة لو جاء الضوء من الجانب؟ خذ مكان المخرج في استوديو ثلاثي الأبعاد. حرّك الأضواء، وغيّر زاوية الكاميرا والخلفية، وشاهد النتيجة مباشرة.</p>
      <DirectorLink/>
    </div>
-   <img src="/director-chair.webp" width="1536" height="1024" loading="lazy" alt="كرسي مخرج بجانب كاميرا أمام مساحة تصوير يضيئها كشاف ذهبي"/>
+   <img src={siteUrl('/director-chair.webp')} width="1536" height="1024" loading="lazy" alt="كرسي مخرج بجانب كاميرا أمام مساحة تصوير يضيئها كشاف ذهبي"/>
  </section>
 }
 export function Method(){

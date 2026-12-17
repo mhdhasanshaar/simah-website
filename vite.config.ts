@@ -11,10 +11,10 @@ function escapeHtml(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-function writeArabicPages(siteUrl: string) {
+function writeArabicPages(siteUrl: string, base: string) {
   const dist = path.resolve('dist');
   const template = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-  const links = pages.map(page => '<li><a href="' + page.path + '">' + escapeHtml(page.title) + '</a></li>').join('');
+  const links = pages.map(page => '<li><a href="' + base + page.path.slice(1) + '">' + escapeHtml(page.title) + '</a></li>').join('');
   const origin = siteUrl ? new URL(siteUrl).origin : '';
   if (origin && !/^https?:\/\//.test(origin)) throw new Error('Invalid VITE_SITE_URL');
   for (const page of pages) {
@@ -23,7 +23,7 @@ function writeArabicPages(siteUrl: string) {
     const title = escapeHtml(page.title);
     const description = escapeHtml(page.description);
     const story = stories.find(item => item.path === page.path);
-    const canonical = origin ? '<link rel="canonical" href="' + origin + page.path + '">' : '';
+    const canonical = origin ? '<link rel="canonical" href="' + origin + base + page.path.slice(1) + '">' : '';
     const html = template
       .replace(/<!-- opening:start -->[^]*?<!-- opening:end -->/, match => page.path === '/' ? match : '')
       .replace(/<title>.*?<\/title>/, () => '<title>' + title + '</title>' + canonical)
@@ -39,31 +39,33 @@ function writeArabicPages(siteUrl: string) {
     if (divisionId !== 'training' && divisionId !== 'podcast') continue;
     const dir = path.join(dist, routePath);
     fs.mkdirSync(dir, {recursive:true});
-    const target = '/' + divisionId + '/';
+    const target = base + divisionId + '/';
     fs.writeFileSync(path.join(dir, 'index.html'),
       '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="robots" content="noindex">' +
       '<meta http-equiv="refresh" content="0;url=' + target + '"><a href="' + target + '">تابع إلى سِمة</a></html>');
   }
   if (origin) {
-    const urls = pages.map(page => '<url><loc>' + origin + page.path + '</loc></url>').join('\n');
+    const urls = pages.map(page => '<url><loc>' + origin + base + page.path.slice(1) + '</loc></url>').join('\n');
     fs.writeFileSync(path.join(dist, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>');
-    fs.writeFileSync(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n');
+    fs.writeFileSync(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + base + 'sitemap.xml\n');
   }
 }
 
 export default defineConfig(({mode}) => {
   const { VITE_SITE_URL = '' } = loadEnv(mode, process.cwd(), 'VITE_SITE_URL');
+  let base = '/';
   return {
     plugins: [
       react(),
       {
         name: 'simah-first-frame',
         // Ship the same silhouette as the WebGL core before React or Three loads.
-        transformIndexHtml(html) {
+        transformIndexHtml(html, context) {
           const svg = fs.readFileSync('src/assets/logos/simah-agency.svg', 'utf8');
           const mark = sanitizeAndClassifySvg('core', svg).elements
             .map(({rawElement}) => rawElement.replace(/fill="[^"]*"/, 'pathLength="1"')).join('');
-          const opening = fs.readFileSync('src/opening.html', 'utf8').replace('<!-- emblem -->', mark);
+          const opening = fs.readFileSync('src/opening.html', 'utf8')
+            .replaceAll('%SITE_BASE%', context.server?.config.base ?? base).replace('<!-- emblem -->', mark);
           return html.replace('<div id="root">', () => opening + '<div id="root">');
         },
       },
@@ -71,7 +73,8 @@ export default defineConfig(({mode}) => {
       {
         name: 'arabic-page-metadata',
         apply: 'build',
-        writeBundle() { writeArabicPages(VITE_SITE_URL); },
+        configResolved(config) { base = config.base; },
+        writeBundle() { writeArabicPages(VITE_SITE_URL, base); },
       },
     ],
     resolve: {

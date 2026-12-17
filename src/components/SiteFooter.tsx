@@ -1,3 +1,4 @@
+import {siteUrl} from '../sitePath';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import {
   AGENCY_CATALOG_SERVICES, STUDIO_CATALOG_SERVICES,
@@ -75,7 +76,7 @@ export function SiteFooter({
               return (
                 <li key={item.id}>
                   <a
-                    href={target.href.startsWith('#') && target.href !== '#lets-create' ? '/' + target.href : target.href}
+                    href={siteUrl(target.href.startsWith('#') && target.href !== '#lets-create' ? '/' + target.href : target.href)}
                     onClick={(e) => {
                       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
@@ -116,7 +117,7 @@ export function SiteFooter({
               return (
                 <li key={srv.id}>
                   <a
-                    href={href}
+                    href={siteUrl(href)}
                     onClick={(e) => {
                       e.preventDefault();
                       if (srv.routePath) {
@@ -157,7 +158,7 @@ export function SiteFooter({
             {FOOTER_CONTENT.divisionLinks.map((division) => (
               <li key={division.id}>
                 <a
-                  href={division.href}
+                  href={siteUrl(division.href)}
                   onClick={(e) => {
                     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();
@@ -186,7 +187,7 @@ export function SiteFooter({
         </p>
 
         <a
-          href="/charter/"
+          href={siteUrl('/charter/')}
           onClick={(e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
