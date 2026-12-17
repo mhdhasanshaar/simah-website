@@ -23,6 +23,7 @@ import { SiteFooter } from './SiteFooter';
 import { BrandGlyph } from './SocialIcons';
 
 interface LetsCreateSectionProps {
+  world: DivisionId | null;
   locale: Locale;
   referenceWork: string;
   onClearReference: () => void;
@@ -37,6 +38,7 @@ interface LetsCreateSectionProps {
 }
 
 export function LetsCreateSection({
+  world,
   locale,
   referenceWork,
   onClearReference,
@@ -119,13 +121,13 @@ export function LetsCreateSection({
     setErrors({});
     onClearService();
     onClearReference();
-    onChangeDivision("agency");
+    onChangeDivision(world ?? 'all');
     setFormState({
       name: '',
       phone: '',
       email: '',
       organization: '',
-      division: 'agency',
+      division: world ?? 'all',
       brief: '',
     });
   };
@@ -166,10 +168,10 @@ export function LetsCreateSection({
       <div className="inquiry-layout">
         <div className="inquiry-intro">
           <SectionLabel index={copy.index} label={copy.kicker[locale]}/>
-          <h2 className="ar-heading">{copy.headline[locale]}</h2>
-          <p>{copy.lead[locale]}</p>
+          <h2 className="ar-heading">{world ? {agency:'لنناقش مشروعك',studio:'احجز جلسة تصوير',training:'استفسر عن التدريب',podcast:'شاركنا اقتراحك'}[world] : 'تواصل مع سِمة'}</h2>
+          <p>{world ? {agency:'حدّثنا عن علامتك وما ترغب بتحقيقه.', studio:'أخبرنا بما تريد تصويره والموعد المناسب لك.',training:'اذكر البرنامج الذي يهمّك لنسهّل عليك الاستفسار عن التسجيل.',podcast:'اقترح ضيفاً أو موضوعاً تحبّ أن نناقشه في حلقة قادمة.'}[world] : 'اختر القسم الأقرب إلى فكرتك، واكتب لنا ما تحتاجه.'}</p>
           <address className="direct-list">
-            {offices.map(office => <div key={office.url} className="direct-line">
+            {offices.filter((_, i) => !world || i === (world === 'studio' ? 1 : 0)).map(office => <div key={office.url} className="direct-line">
               <a href={office.url} target="_blank" rel="noopener noreferrer">
                 <BrandGlyph id="whatsapp" className="size-6"/>
                 <span>{office.label}<bdi dir="ltr">{office.number}</bdi></span>
@@ -235,7 +237,7 @@ export function LetsCreateSection({
             </form>}
         </div>
       </div>
-      <SiteFooter {...{locale, onNavigateSection, onNavigateDivision, onOpenInfoPage, onOpenServiceRoute}}/>
+      <SiteFooter {...{world, locale, onNavigateSection, onNavigateDivision, onOpenInfoPage, onOpenServiceRoute}}/>
     </div>
   </section>;
 }

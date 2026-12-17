@@ -31,7 +31,7 @@ export function WhoWeAreSection({
             data-reveal="surface"
             className="border border-white/10 bg-[#09070e]/92 p-7 sm:p-10 lg:col-span-6"
           >
-            <SectionLabel index={WHO_WE_ARE_CONTENT.index} label={WHO_WE_ARE_CONTENT.kicker[locale]} />
+            <SectionLabel index={WHO_WE_ARE_CONTENT.index} label="عن الوكالة" />
 
             {isArabic ? (
               <div style={{containerType:'inline-size'}}>

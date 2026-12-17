@@ -1,4 +1,4 @@
-import { CameraPreset, DivisionId, Locale, Vec3Tuple } from './universeData';
+import type { CameraPreset, DivisionId, Locale, Vec3Tuple } from './universeData.ts';
 
 export type WorkAspectPreset = 'wide' | 'landscape' | 'editorial' | 'portrait';
 export type WorkMediaType = 'image' | 'video';

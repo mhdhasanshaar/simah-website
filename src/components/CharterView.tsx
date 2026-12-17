@@ -1,3 +1,4 @@
+import '../styles/charter.css';
 import { InnerHeader } from './SiteHeader';
 import {
   ArrowUpLeft,
@@ -32,6 +33,13 @@ import {
 import { SIMAH_AGENCY_CONTACT } from '../config/siteContent';
 import { Locale } from '../config/universeData';
 import charterMarkdownRaw from '../data/charterDocument.md?raw';
+
+const readingGuide = [
+  {section: 14, target: 'section-14-3', title: 'متى يبدأ التنفيذ؟', detail: 'بعد اعتماد العرض وسداد الدفعة الأولى واستلام المواد والصلاحيات اللازمة.'},
+  {section: 14, target: 'section-14-4', title: 'كم جولة مراجعة يشملها المشروع؟', detail: 'جولتان ضمن النطاق المتفق عليه، ما لم يُذكر خلاف ذلك. تصحيح أخطاء سِمة لا يُحتسب منهما.'},
+  {section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
+  {section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
+];
 
 interface CharterViewProps {
   locale: Locale;
@@ -183,13 +191,17 @@ export function CharterView({
   const ContactArrow = isArabicUi ? ArrowUpLeft : ArrowUpRight;
 
   const charterDoc = useMemo(
-    () => parseCharterMarkdown(charterMarkdownRaw),
+    () => {
+      const doc = parseCharterMarkdown(charterMarkdownRaw);
+      return {...doc, tocEntries: doc.tocEntries.filter(entry => !entry.isAppendixNote)};
+    },
     [],
   );
 
   const [openSections, setOpenSections] = useState<ReadonlySet<string>>(
     () => new Set(['section-1']),
   );
+  const [largeText, setLargeText] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [highlightedTargetId, setHighlightedTargetId] = useState<string | null>(
@@ -280,6 +292,8 @@ export function CharterView({
         window.requestAnimationFrame(() => {
           const targetEl = document.getElementById(targetId);
           if (!targetEl) return;
+        targetEl.tabIndex = -1;
+        targetEl.focus({ preventScroll: true });
           targetEl.scrollIntoView({ behavior, block });
           triggerDestinationHighlight(targetId);
         });
@@ -291,6 +305,7 @@ export function CharterView({
   const handleJumpToSectionOrTarget = useCallback(
     (sectionId: string | null, targetId: string) => {
       if (sectionId) {
+        setTocOpen(false);
         setOpenSections((prev) => {
           if (prev.has(sectionId)) return prev;
           const next = new Set(prev);
@@ -554,46 +569,50 @@ export function CharterView({
       <main
         dir="rtl"
         lang="ar"
-        className="relative z-10 mx-auto max-w-4xl px-4 pt-12 pb-28 sm:px-8 sm:pt-16 lg:px-10"
+        className="charter-page relative z-10 mx-auto"
       >
-        {/* Editorial Document Masthead */}
-        <div className="border-b border-white/12 pb-10 sm:pb-12">
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 rotate-45 rounded-[2.5px] bg-gradient-to-br from-[#f6cf78] via-[#d8a234] to-[#972587]"
-            />
-            <span className="ar-meta text-xs font-semibold text-[#f6cf78]">
-              {charterDoc.brandTitle}
-            </span>
-            <span className="text-white/25" aria-hidden="true">
-              ·
-            </span>
-            <span className="ar-meta text-xs font-medium text-[#d794c1]">
-              {charterDoc.motto}
-            </span>
+        <header className="charter-intro">
+          <p>{charterDoc.motto}</p>
+          <h1 className="ar-heading">{charterDoc.titleAr}</h1>
+          <p>{charterDoc.lead.replace(/،$/, '.')}</p>
+        </header>
+        <section className="charter-guide" aria-labelledby="guide-title">
+          <h2 id="guide-title" className="ar-heading">قبل أن نبدأ</h2>
+          <div>
+            {readingGuide.map(({section,target,title,detail}) => (
+              <button type="button" key={target} onClick={() => handleJumpToSectionOrTarget('section-'+section, target)}>
+                <strong>{title} <CornerDownLeft size={16} aria-hidden="true"/></strong>
+                <span>{detail}</span>
+              </button>
+            ))}
           </div>
+          <p>اختر سؤالاً لقراءة البند كاملاً. وعند التعارض، يُقدَّم النص الخاص في الاتفاق المكتوب بين الطرفين.</p>
+        </section>
 
-          <h1 className="ar-display-h1 mt-5 text-[2rem] font-bold leading-[1.22] text-[#f5f2f4] sm:text-[2.75rem] lg:text-[3.1rem]">
-            {charterDoc.titleAr}
-          </h1>
-
-          <p
-            dir="ltr"
-            className="mt-3 text-right font-mono text-[0.6875rem] font-medium tracking-[0.22em] text-[#d8a234]/85 uppercase sm:text-xs"
-          >
-            {charterDoc.titleEn}
-          </p>
-
-          <p className="ar-body mt-5 max-w-[66ch] text-[0.96875rem] leading-[1.9] text-[#cfc5d1] sm:text-[1.03125rem]">
-            {charterDoc.lead}
-          </p>
-        </div>
-
+        <div className="charter-layout">
+          <aside className="charter-index">
+            <button type="button" className="charter-index-toggle" onClick={()=>setTocOpen(!tocOpen)}
+              aria-expanded={tocOpen} aria-controls="charter-toc-panel">
+              <BookOpen size={18}/>{charterDoc.tocHeading} <ChevronDown size={17}/>
+            </button>
+            <nav id="charter-toc-panel" aria-label={charterDoc.tocHeading} data-open={tocOpen}>
+              <h2>{charterDoc.tocHeading}</h2>
+              <ol>{charterDoc.sections.map(section=>(
+                <li key={section.id}>
+                  <button type="button" aria-controls={section.id}
+                    data-match={matchedSectionIds.has(section.id)}
+                    onClick={()=>handleJumpToSectionOrTarget(section.id,section.id)}>
+                    <span>{String(section.number).padStart(2,'0')}</span>{section.title}
+                  </button>
+                </li>
+              ))}</ol>
+            </nav>
+          </aside>
+          <div className="charter-reader" data-large={largeText}>
         {/* Prominent Full-Document Arabic Search Bar */}
         <section
           aria-label="البحث في ميثاق سِمة"
-          className="mt-8 border border-white/12 bg-[#0d0915]/95 p-4 sm:p-5"
+          className="charter-search"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
@@ -612,7 +631,7 @@ export function CharterView({
                 inputMode="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث في الميثاق (مثال: الذكاء الاصطناعي، التصوير، التعديلات، 72 ساعة، السرية...)"
+                placeholder="ابحث عن بند مثل التعديلات أو إلغاء الحجز"
                 className="ar-body h-12 w-full border border-white/14 bg-[#07050c] pr-11 pl-4 text-[0.9375rem] text-[#f5f2f4] placeholder:text-[#8f8397] transition-colors focus:border-[#d8a234]/75 focus:outline-none"
               />
             </div>
@@ -722,134 +741,20 @@ export function CharterView({
               )}
             </div>
           ) : (
-            <p className="ar-meta mt-2.5 text-xs text-[#9c92a0]">
-              يدعم البحث الجزئي وتجاهل التشكيل (مثل كتابة «سمة» أو «سِمة»)
-              والأرقام العربية والإنجليزية في كافة الأقسام والجداول.
-            </p>
+            <p className="mt-2 text-sm text-[#bcb2c2]">يمكنك البحث دون تشكيل أو باستخدام الأرقام العربية والإنكليزية.</p>
           )}
         </section>
 
-        {/* Controls Bar: Collapsible TOC + Expand All / Collapse All */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-5">
-          <button
-            type="button"
-            onClick={() => setTocOpen((prev) => !prev)}
-            aria-expanded={tocOpen}
-            aria-controls="charter-toc-panel"
-            className="inline-flex h-10 items-center gap-2.5 border border-white/14 bg-[#100b19] px-4 text-xs font-semibold text-[#f5f2f4] transition-colors hover:border-[#d8a234]/55 hover:text-[#f6cf78] whitespace-nowrap shrink-0"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-[#d8a234]" aria-hidden="true" />
-            <span className="ar-meta">{charterDoc.tocHeading}</span>
-            <span className="font-mono text-[0.6875rem] text-[#9c92a0] tabular-nums">
-              ({charterDoc.tocEntries.length})
-            </span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 text-[#b7aab9] transition-transform duration-200 ${
-                tocOpen ? 'rotate-180' : ''
-              }`}
-              aria-hidden="true"
-            />
+        <div className="charter-tools">
+          <button type="button" onClick={()=>setLargeText(!largeText)} aria-pressed={largeText}>
+            {largeText ? 'حجم النص العادي' : 'تكبير النص'}
           </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExpandAll}
-              disabled={allExpanded}
-              className="inline-flex h-10 items-center gap-1.5 border border-white/12 bg-[#0d0915] px-3.5 text-xs font-medium text-[#dfd9e1] transition-colors hover:border-[#d8a234]/50 hover:text-[#f6cf78] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
-            >
-              <ChevronsUpDown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="ar-meta">توسيع الكل</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCollapseAll}
-              disabled={allCollapsed}
-              className="inline-flex h-10 items-center gap-1.5 border border-white/12 bg-[#0d0915] px-3.5 text-xs font-medium text-[#dfd9e1] transition-colors hover:border-[#d8a234]/50 hover:text-[#f6cf78] disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap shrink-0"
-            >
-              <ChevronsDownUp className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="ar-meta">طيّ الكل</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Collapsible Verbatim Table of Contents (All 18 Entries) */}
-        <div
-          id="charter-toc-panel"
-          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-            tocOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-          }`}
-        >
-          <div className="overflow-hidden">
-            <nav
-              aria-label={charterDoc.tocHeading}
-              className="mt-4 border border-white/12 bg-[#0b0812]/95 p-4 sm:p-6"
-            >
-              <h2 className="ar-meta mb-4 text-xs font-semibold text-[#f6cf78]">
-                {charterDoc.tocHeading}
-              </h2>
-              <ol className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-                {charterDoc.tocEntries.map((entry) => {
-                  const isHighlighted = highlightedTargetId === entry.id;
-                  if (entry.isAppendixNote || !entry.sectionId) {
-                    return (
-                      <li
-                        key={entry.id}
-                        id={entry.id}
-                        className={`scroll-mt-28 sm:col-span-2 mt-2 border-t border-white/10 pt-3 px-2 py-1.5 ${
-                          isHighlighted ? 'charter-target-pulse' : ''
-                        }`}
-                      >
-                        <span className="ar-meta flex items-center gap-2 text-xs text-[#a89cab]">
-                          <span
-                            aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1.5px] bg-[#972587]"
-                          />
-                          <span>
-                            <CharterInlineText
-                              text={entry.rawText}
-                              searchQuery={activeQuery}
-                              onJumpToReference={handleJumpToSectionOrTarget}
-                              enableCrossReferences={false}
-                            />
-                          </span>
-                        </span>
-                      </li>
-                    );
-                  }
-
-                  return (
-                    <li key={entry.id} id={entry.id} className="scroll-mt-28">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTocOpen(false);
-                          handleJumpToSectionOrTarget(
-                            entry.sectionId,
-                            entry.sectionId!,
-                          );
-                        }}
-                        className="group flex w-full items-start gap-2.5 py-1.5 text-right text-[0.84375rem] leading-[1.65] text-[#cfc5d1] transition-colors hover:text-[#f6cf78]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-[0.55rem] h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1.5px] bg-[#d8a234]/60 transition-colors group-hover:bg-[#f6cf78]"
-                        />
-                        <span className="ar-body">
-                          <CharterInlineText
-                            text={entry.rawText}
-                            searchQuery={activeQuery}
-                            onJumpToReference={handleJumpToSectionOrTarget}
-                            enableCrossReferences={false}
-                          />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-          </div>
+          <button type="button" onClick={handleExpandAll} disabled={allExpanded}>
+            <ChevronsUpDown size={16} aria-hidden="true"/>فتح الكل
+          </button>
+          <button type="button" onClick={handleCollapseAll} disabled={allCollapsed}>
+            <ChevronsDownUp size={16} aria-hidden="true"/>طيّ الكل
+          </button>
         </div>
 
         {/* All 17 Expandable / Collapsible Main Sections */}
@@ -936,18 +841,8 @@ export function CharterView({
                   </button>
                 </h2>
 
-                {/* Smooth Collapsible Panel */}
-                <div
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={buttonId}
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                    isOpen
-                      ? 'grid-rows-[1fr] opacity-100'
-                      : 'grid-rows-[0fr] opacity-0'
-                  }`}
-                >
-                  <div className="overflow-hidden">
+                <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!isOpen}>
+                  <div className="charter-copy">
                     <div className="border-t border-white/10 px-4 pt-5 pb-6 sm:px-7 sm:pt-6 sm:pb-8">
                       <div className="space-y-3">
                         {section.blocks.map((block) =>
@@ -962,6 +857,8 @@ export function CharterView({
           })}
         </div>
 
+          </div>
+        </div>
         {/* Institutional Closing Footer Strip */}
         <footer className="mt-14 border-t border-white/12 pt-8">
           <div className="flex flex-col items-start justify-between gap-6 border border-white/12 bg-[#0d0915]/90 p-6 sm:flex-row sm:items-center sm:p-7">

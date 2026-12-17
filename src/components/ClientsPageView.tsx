@@ -16,12 +16,7 @@ interface ClientsPageViewProps {
   onExploreRelatedWork: (divisionId: DivisionId) => void;
 }
 
-const GALLERY_STAGGER = [
-  'lg:translate-y-0',
-  'lg:translate-y-4',
-  'lg:-translate-y-2',
-  'lg:translate-y-3',
-] as const;
+
 
 export function ClientsPageView({
   locale,
@@ -59,7 +54,7 @@ export function ClientsPageView({
       <InnerHeader onBack={onBackToHome} onContact={onNavigateContact} />
 
       <main className="relative">
-        {/* Section 1: All 23 Client Logos Spatial Showcase */}
+        {/* Section 1: All Client Logos Spatial Showcase */}
         <section
           aria-labelledby="clients-page-heading"
           className="relative overflow-hidden pt-16 pb-24 sm:pt-24 sm:pb-32"
@@ -166,16 +161,16 @@ export function ClientsPageView({
               </div>
             </div>
 
-            {/* Full 23-Client Architectural Staggered Gallery */}
+            {/* Full Client Architectural Staggered Gallery */}
             <div
               data-testid="all-clients-gallery"
-              className="mt-14 grid grid-cols-2 gap-x-4 gap-y-8 pb-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-4 lg:gap-x-7 lg:gap-y-10"
+              className="mt-10 grid grid-cols-4 gap-x-2 gap-y-6 pb-6 sm:grid-cols-6 sm:gap-x-4 lg:grid-cols-8"
             >
               {allClients.map((client, idx) => (
                 <div
                   key={client.id}
                   data-clients-reveal="logo"
-                  className={GALLERY_STAGGER[idx % GALLERY_STAGGER.length]}
+                  className="min-w-0"
                 >
                   <ClientLogoMedallion
                     client={client}

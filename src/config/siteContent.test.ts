@@ -39,7 +39,7 @@ import { WORLD_SPECS } from './universeData';
 
 test('site content defines ordered navigation, works, services and unique client stories', () => {
   assert.deepEqual(SITE_NAV_ITEMS.map(item => item.id), [
-    'hero', 'who-we-are', 'our-worlds', 'our-services', 'selected-works', 'our-clients', 'lets-create',
+    'hero', 'who-we-are', 'our-worlds', 'our-clients', 'lets-create',
   ]);
   assert.equal(SELECTED_WORKS_ITEMS.length, 12);
   assert.equal(filterSelectedWorks('all').length, 12);
@@ -221,7 +221,7 @@ test('contact section & footer contain verified SIMAH direct channels, 4 officia
   );
   assert.equal(
     FOOTER_CONTENT.description.ar,
-    'سِمة — وكالة تسويق استراتيجية وإبداعية في سوريا. نفهم أعمالك، ونطوّر حضور علامتك.',
+    'تجمع سِمة بين التسويق والتصوير والتدريب والبودكاست في دمشق.',
   );
   assert.equal(FOOTER_CONTENT.navLinks.length, 6);
   assert.equal(FOOTER_CONTENT.navLinks[5].id, 'careers');

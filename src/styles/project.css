@@ -1,0 +1,43 @@
+.story-link,.story-bar button,.story-bar a{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;
+  font-size:.94rem;color:#f5d399;cursor:pointer
+}
+.story-link{padding:.45rem 1rem;border:1px solid #e8c98661;background:#151017;border-radius:2rem;margin:1rem 0 0 1rem;pointer-events:auto}
+.story-link:is(:hover,:focus-visible),.story-bar :is(button,a):hover{color:white;border-color:#f5d399}
+.project-story{max-width:70rem;margin:auto;overflow-wrap:anywhere}
+.portfolio-page main:has(.project-story){padding-top:1.75rem}
+.story-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;border-block-end:1px solid #f3dbb429;padding-block:.5rem}
+.story-bar:last-child{border-block:1px solid #f3dbb429;border-block-end:0}
+.story-lead,.story-note{display:grid;align-items:center;gap:clamp(1.5rem,5vw,5rem);margin-block:clamp(2rem,4vw,4rem)}
+.story-lead{grid-template-columns: minmax(0, .85fr) minmax(0,1.15fr)}
+.project-story ul{display:flex;flex-wrap:wrap;gap:1rem;color:#edce95}
+.project-story li+li{border-inline-start:1px solid #b69e7359;padding-inline-start:1rem}
+.project-story h1{font-size:clamp(2.2rem,4.2vw,4.25rem);line-height:1.38;margin-block:1rem}
+.project-story p{font-size:clamp(1.05rem,1.45vw,1.3rem);line-height:1.95;color:#ded4e2;max-width:38em}
+.story-cover .media-frame{aspect-ratio:auto;cursor:pointer;background:transparent}
+.story-cover .media-frame img{height:auto;object-fit:contain;transform:none;max-height:68svh}
+.story-note p{font-size:clamp(1.23rem,2vw,1.8rem);color:#f5deb6;max-width:32em;text-wrap:pretty}
+.story-note figure>div{overflow:hidden;aspect-ratio:2}
+.story-note img{width:100%;height:100%;object-fit:cover;transform:scale(1.55)}
+.story-note figcaption{color:#c1b6c4;font-size:.85rem;margin-top:.7rem}
+.spread .story-note{grid-template-columns:1fr 1.15fr}
+.story-pair{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.story-pair div:first-child img{transform-origin:right center}
+.story-pair div:nth-child(2) img{transform-origin:left center}
+.story-pair figcaption{grid-column:1/-1}
+.cinema .story-lead,.poster .story-lead{grid-template-columns:1fr;gap:1.8rem}
+.cinema header{display:grid;grid-template-columns:1.3fr 1fr;gap:0 6%;align-items:center}
+.cinema ul{grid-column:1/-1}
+.cinema .story-note,.poster .story-lead{text-align:center;justify-items:center}
+.poster ul{justify-content:center}
+.poster .story-cover{width:min(100%,44rem)}
+.portrait .story-lead{grid-template-columns:1.3fr 1fr}
+.portrait .story-cover{max-width:24rem;justify-self:center}
+.portrait .story-cover img{border-radius:1rem}
+@media(max-width:740px){
+ .project-story .story-lead,.project-story .story-note,.cinema header{grid-template-columns:1fr}
+ .story-bar button,.story-bar a{font-size:.875rem}
+ .story-cover .media-frame img{max-height:58svh}
+ .story-note figure>div{aspect-ratio:1.3}
+ .story-pair figure>div{aspect-ratio:1}
+}

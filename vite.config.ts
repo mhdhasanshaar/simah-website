@@ -1,3 +1,4 @@
+import { sanitizeAndClassifySvg } from './src/three/svg/svgSanitizer.ts';
 import { ALL_CATALOG_SERVICES } from './src/config/servicesCatalog.ts';
 import { pages, stories } from './src/config/pages.ts';
 import tailwindcss from '@tailwindcss/vite';
@@ -24,6 +25,7 @@ function writeArabicPages(siteUrl: string) {
     const story = stories.find(item => item.path === page.path);
     const canonical = origin ? '<link rel="canonical" href="' + origin + page.path + '">' : '';
     const html = template
+      .replace(/<!-- opening:start -->[^]*?<!-- opening:end -->/, match => page.path === '/' ? match : '')
       .replace(/<title>.*?<\/title>/, () => '<title>' + title + '</title>' + canonical)
       .replace(/(<meta\s+property="og:title"\s+content=")[^"]*/g, (_, tag) => tag + title)
       .replace(/(<meta\s+(?:name="description"|property="og:description")\s+content=")[^"]*/g, (_, tag) => tag + description)
@@ -54,6 +56,17 @@ export default defineConfig(({mode}) => {
   return {
     plugins: [
       react(),
+      {
+        name: 'simah-first-frame',
+        // Ship the same silhouette as the WebGL core before React or Three loads.
+        transformIndexHtml(html) {
+          const svg = fs.readFileSync('src/assets/logos/simah-agency.svg', 'utf8');
+          const mark = sanitizeAndClassifySvg('core', svg).elements
+            .map(({rawElement}) => rawElement.replace(/fill="[^"]*"/, 'pathLength="1"')).join('');
+          const opening = fs.readFileSync('src/opening.html', 'utf8').replace('<!-- emblem -->', mark);
+          return html.replace('<div id="root">', () => opening + '<div id="root">');
+        },
+      },
       tailwindcss(),
       {
         name: 'arabic-page-metadata',

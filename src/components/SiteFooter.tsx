@@ -1,6 +1,6 @@
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import {
-  AGENCY_CATALOG_SERVICES,
+  AGENCY_CATALOG_SERVICES, STUDIO_CATALOG_SERVICES,
   FOOTER_CONTENT,
   SectionId,
 } from '../config/siteContent';
@@ -8,6 +8,7 @@ import { DivisionId, Locale } from '../config/universeData';
 import { SocialMediaRow } from './SocialIcons';
 
 interface SiteFooterProps {
+  world: DivisionId | null;
   locale: Locale;
   onNavigateSection: (sectionId: SectionId) => void;
   onNavigateDivision: (divisionId: DivisionId) => void;
@@ -16,6 +17,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({
+  world,
   locale,
   onNavigateSection,
   onNavigateDivision,
@@ -23,6 +25,8 @@ export function SiteFooter({
   onOpenServiceRoute,
 }: SiteFooterProps) {
   const isArabic = locale === 'ar';
+  const catalog = world === 'agency' ? AGENCY_CATALOG_SERVICES : world === 'studio' ? STUDIO_CATALOG_SERVICES : null;
+  const catalogTitle = world === 'studio' ? 'خدمات الاستوديو' : FOOTER_CONTENT.headings.services[locale];
   const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
 
   return (
@@ -35,7 +39,7 @@ export function SiteFooter({
         {/* Column 1: Agency identity, description & 4 official social platforms */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           <div className="flex items-center gap-3">
-            <span className="ar-heading text-3xl text-[#f4dbab]">وكالة سِمة</span>
+            <span className="ar-heading text-3xl text-[#f4dbab]">سِمة</span>
           </div>
 
           <p
@@ -56,7 +60,7 @@ export function SiteFooter({
         {/* Column 2: Main Navigation */}
         <nav
           aria-label={FOOTER_CONTENT.headings.navigation[locale]}
-          className="lg:col-span-2"
+          className={catalog ? 'lg:col-span-2' : 'lg:col-span-5'}
         >
           <h3
             className={`text-xs font-semibold text-[#d8a234] ${
@@ -66,12 +70,12 @@ export function SiteFooter({
             {FOOTER_CONTENT.headings.navigation[locale]}
           </h3>
           <ul className="mt-5 flex flex-col gap-3 text-sm">
-            {FOOTER_CONTENT.navLinks.map((item) => {
+            {FOOTER_CONTENT.navLinks.filter(item => item.id !== 'works' || world === 'agency').map((item) => {
               const { target } = item;
               return (
                 <li key={item.id}>
                   <a
-                    href={target.href}
+                    href={target.href.startsWith('#') && target.href !== '#lets-create' ? '/' + target.href : target.href}
                     onClick={(e) => {
                       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
@@ -94,9 +98,9 @@ export function SiteFooter({
           </ul>
         </nav>
 
-        {/* Column 3: Seven Agency Service Pages */}
+        {catalog &&
         <nav
-          aria-label={FOOTER_CONTENT.headings.services[locale]}
+          aria-label={catalogTitle}
           className="lg:col-span-3"
         >
           <h3
@@ -104,10 +108,10 @@ export function SiteFooter({
               isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
             }`}
           >
-            {FOOTER_CONTENT.headings.services[locale]}
+            {catalogTitle}
           </h3>
           <ul className="mt-5 flex flex-col gap-3 text-sm">
-            {AGENCY_CATALOG_SERVICES.map((srv) => {
+            {catalog.map((srv) => {
               const href = srv.routePath ?? '#our-services';
               return (
                 <li key={srv.id}>
@@ -135,7 +139,7 @@ export function SiteFooter({
               );
             })}
           </ul>
-        </nav>
+        </nav>}
 
         {/* Column 4: Our Divisions */}
         <nav
@@ -155,6 +159,7 @@ export function SiteFooter({
                 <a
                   href={division.href}
                   onClick={(e) => {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                     e.preventDefault();
                     onNavigateDivision(division.id);
                   }}

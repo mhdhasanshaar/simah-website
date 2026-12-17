@@ -138,6 +138,8 @@ export function UniverseViewport({
       setSceneReady(true);
       setWebglError(null);
     } catch (err) {
+      const intro = document.querySelector<HTMLDialogElement>('#simah-intro[open]');
+      if (intro) intro.dataset.fallback = 'true';
       const msg =
         err instanceof Error
           ? err.message

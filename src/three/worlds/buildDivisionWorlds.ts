@@ -82,6 +82,35 @@ function createDivisionSculpture(options: {
   });
   sculpturePivot.add(logoGroup);
 
+  // The originals are shared across worlds. Keep illumination local to this logo.
+  const logoLight = { value: 0 };
+  const surfaces = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+  function localSurface(source: THREE.Material) {
+    if (!(source instanceof THREE.MeshStandardMaterial)) return source;
+    const existing = surfaces.get(source);
+    if (existing) return existing;
+    const copy = source.clone();
+    // Boost reflected light, especially on the bevels, before tone mapping.
+    copy.onBeforeCompile = shader => {
+      shader.uniforms.uLogoLight = logoLight;
+      shader.fragmentShader = 'uniform float uLogoLight;\n' + shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `float rim = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0);
+         outgoingLight *= 1.0 + uLogoLight * (0.52 + 1.25 * rim * rim);
+         #include <opaque_fragment>`
+      );
+    };
+    surfaces.set(source, copy);
+    disposableMaterials.push(copy);
+    return copy;
+  }
+  logoGroup.traverse(mesh => {
+    if (mesh instanceof THREE.Mesh) {
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(localSurface) : localSurface(mesh.material);
+    }
+  });
+  let lastLit = -Infinity;
+
   // Refined single-track orbiting service medallions around the division sculpture
   const serviceOrbits = buildServiceOrbitSystem(spec);
   root.add(serviceOrbits.group);
@@ -101,6 +130,11 @@ function createDivisionSculpture(options: {
     group: root,
     hitProxy,
     serviceHitProxies: serviceOrbits.hitProxies,
+    lightLogo: hovered => {
+      const now = performance.now();
+      if (hovered) lastLit = now;
+      logoLight.value = 1 - THREE.MathUtils.smoothstep(now - lastLit, 0, 250);
+    },
     setFocusState: (isFocused, isUniverse) => {
       serviceOrbits.setFocusState(isFocused, isUniverse);
     },
@@ -217,7 +251,7 @@ export function buildAllDivisionWorlds(
         bevelSegments: 2,
         curveSegments: 24,
         zOffset: -0.035,
-        frontMaterial: materials.smokedCrystalGlass,
+        frontMaterial: materials.satinChrome,
         sideMaterial: materials.mirrorChrome,
       },
       primary: {
@@ -227,8 +261,9 @@ export function buildAllDivisionWorlds(
         bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.008,
+        normalizeUv: true,
         frontMaterial: materials.studioTitaniumPlum,
-        sideMaterial: materials.rosePinkAccent,
+        sideMaterial: materials.velvetDeepPlum,
         backingPlate: {
           depth: 0.04,
           bevelSize: 0.014,
@@ -243,8 +278,9 @@ export function buildAllDivisionWorlds(
         bevelSegments: 2,
         curveSegments: 24,
         zOffset: 0.062,
-        frontMaterial: materials.brushedChampagneGold,
-        sideMaterial: materials.liquidGold,
+        normalizeUv: true,
+        frontMaterial: materials.studioTitaniumPlum,
+        sideMaterial: materials.velvetDeepPlum,
       },
       wordmark: {
         depth: 0.055,
@@ -254,7 +290,7 @@ export function buildAllDivisionWorlds(
         curveSegments: 24,
         zOffset: 0.028,
         frontMaterial: materials.mirrorChrome,
-        sideMaterial: materials.obsidianAnodized,
+        sideMaterial: materials.satinChrome,
       },
     },
   });

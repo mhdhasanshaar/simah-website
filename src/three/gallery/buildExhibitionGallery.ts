@@ -1010,7 +1010,6 @@ export function buildExhibitionGallery(options: {
         const farFade = farFadeRaw * farFadeRaw * (3 - 2 * farFadeRaw);
         const targetFade = nearFade * farFade;
         n.fadeAlpha = targetFade;
-
         if (n.fadeAlpha <= 0.02) {
           n.root.visible = false;
           if (hoveredWorkId === c.item.id) {

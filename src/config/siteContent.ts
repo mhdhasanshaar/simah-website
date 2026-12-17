@@ -8,6 +8,7 @@ export type SectionId =
   | 'our-services'
   | 'selected-works'
   | 'photography'
+  | 'director'
   | 'our-clients'
   | 'lets-create';
 
@@ -20,8 +21,6 @@ export const SITE_NAV_ITEMS: readonly NavItem[] = [
   { id: 'hero', label: { en: 'Home', ar: 'الرئيسية' } },
   { id: 'who-we-are', label: { en: 'About SIMAH', ar: 'عن سِمة' } },
   { id: 'our-worlds', label: { en: 'Worlds', ar: 'عوالمنا' } },
-  { id: 'our-services', label: { en: 'Services', ar: 'خدماتنا' } },
-  { id: 'selected-works', label: { en: 'Works', ar: 'أعمالنا' } },
   { id: 'our-clients', label: { en: 'Clients', ar: 'عملاؤنا' } },
   { id: 'lets-create', label: { en: 'Contact', ar: 'تواصل معنا' } },
 ];
@@ -801,7 +800,7 @@ export interface FooterDivisionLink {
 export const FOOTER_CONTENT = {
   description: {
     en: 'SIMAH — A strategic and creative marketing agency in Syria. We understand your business and develop your brand’s presence.',
-    ar: 'سِمة — وكالة تسويق استراتيجية وإبداعية في سوريا. نفهم أعمالك، ونطوّر حضور علامتك.',
+    ar: 'تجمع سِمة بين التسويق والتصوير والتدريب والبودكاست في دمشق.',
   },
   headings: {
     navigation: { en: 'Main Navigation', ar: 'التنقل الرئيسي' },
@@ -838,7 +837,7 @@ export const FOOTER_CONTENT = {
       target: {
         type: 'section',
         sectionId: 'selected-works',
-        href: '#selected-works',
+        href: '/agency/#selected-works',
       },
     },
     {
@@ -859,12 +858,12 @@ export const FOOTER_CONTENT = {
   divisionLinks: [
     {
       id: 'agency',
-      href: '#world-agency',
+      href: '/agency/',
       label: { en: 'SIMAH Agency', ar: 'وكالة سِمة' },
     },
     {
       id: 'studio',
-      href: '/photography/',
+      href: '/studio/',
       label: { en: 'SIMAH Studio', ar: 'استوديو سِمة' },
     },
     {

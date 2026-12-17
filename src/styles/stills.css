@@ -1,0 +1,33 @@
+.still-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:min(19.5vw,284px);
+  grid-auto-flow:dense;
+  gap:clamp(6px,1vw,16px);
+  margin-top:1.6rem;
+}
+.still-grid button {overflow:hidden;border-radius:12px;background:#1f1621}
+.still-grid .portrait {grid-row:span 2}
+.still-grid img {width:100%;height:100%;object-fit:cover}
+.stills button {cursor:pointer}
+.stills button:focus-visible {outline:2px solid #ffdd94;outline-offset:3px}
+body:has(.still-view[open]) {overflow:hidden}
+.still-view {margin:auto;background:transparent;color:white;max-width:100%;max-height:100%;width:100%;height:100dvh;pointer-events:auto}
+.still-view::backdrop {background:#08060bf7}
+.still-view[open] {display:grid;grid-template-rows:56px minmax(0,1fr) 68px;justify-items:center;align-items:center;padding:0 3vw}
+.still-view img {width:100%;height:100%;object-fit:contain;pointer-events:none}
+.still-view div {display:flex;align-items:center;gap:2rem;font-variant-numeric:tabular-nums}
+.still-view button {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff15}
+.still-view>button {justify-self:start}
+.still-view button:hover {color:#ffd590}
+@media (min-width:721px) {
+  .studio-preview .still-grid:has(.portrait) button:nth-child(6):last-child {grid-column:span 2}
+}
+@media (max-width:720px) {
+  .still-grid {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:32vw}
+  .still-grid:not(:has(.portrait)) button:last-child:nth-child(odd) {grid-column:span 2}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .still-grid img {transition:transform .65s ease}
+  .still-grid button:hover img {transform:scale(1.045)}
+}

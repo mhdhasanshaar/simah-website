@@ -126,6 +126,7 @@ function classifyElement(
     }
     if (tag === 'polygon') {
       const pts = extractAttr(rawElement, 'points').trim();
+      if (pts.startsWith('438.1,707')) return 'primary';
       if (pts.startsWith('362.7,414.3')) {
         return 'accent';
       }

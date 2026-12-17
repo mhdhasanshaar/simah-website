@@ -1,3 +1,4 @@
+import {worlds, worldAt, pageFor} from './pages';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
@@ -25,4 +26,15 @@ test('صفحات المركز والبودكاست مستقلة عن الخدم�
     if(!commercial) assert.equal(examples.length,0);
     for(const item of examples) assert.ok((service.divisionId==='agency'?agencyWorks:studioFilms).includes(item));
   }
+});
+
+test('مسارات العوالم مستقلة عن المعارض وتعمل مع الشرطة النهائية وبدونها',()=>{
+  assert.equal(new Set(pages.map(page=>page.path)).size,pages.length);
+  for(const [id,world] of Object.entries(worlds)){
+    assert.equal(world.path,'/'+id+'/');
+    assert.equal(worldAt(world.path),id);
+    assert.equal(worldAt(world.path.slice(0,-1)),id);
+    assert.equal(pageFor(world.path).title,world.title);
+  }
+  for(const path of ['/works/','/photography/','/photography/director/','/'])assert.equal(worldAt(path),null);
 });

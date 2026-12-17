@@ -43,7 +43,7 @@ describe('SIMAH SVG Sanitizer & Layer Classifier', () => {
       studio.elements.filter((e) => e.role === role).length;
 
     assert.ok(byRole('primary') > 0, 'Studio must have shutter body primary layer');
-    assert.ok(byRole('secondary') >= 4, 'Studio must have 4 diamond corner prism facets');
+    assert.ok(byRole('secondary') === 4, 'Studio must have 4 diamond corner prism facets');
     assert.ok(byRole('accent') >= 2, 'Studio must have clapper arm & diagonal slate beam');
     assert.ok(byRole('wordmark') >= 8, 'Studio must retain SIMAH STUDIO wordmark');
   });

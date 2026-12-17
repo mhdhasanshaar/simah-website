@@ -11,18 +11,19 @@ import {
   isClientsLocation,
 } from './clientsData';
 
-test('SIMAH_CLIENTS_CATALOG contains all 23 unique verified client logos', () => {
+test('SIMAH_CLIENTS_CATALOG contains all 97 unique verified client logos', () => {
   const all = getAllClients();
-  assert.equal(all.length, 23);
+  assert.equal(all.length, 97);
 
   const ids = new Set(all.map((c) => c.id));
   const srcs = new Set(all.map((c) => c.logoSrc));
-  assert.equal(ids.size, 23, 'All client IDs must be unique');
-  assert.equal(srcs.size, 23, 'All logo asset paths must be unique');
+  assert.equal(ids.size, all.length, 'All client IDs must be unique');
+  assert.equal(srcs.size, all.length, 'All logo asset paths must be unique');
 });
 
 test('Every client logo uses an optimized WebP on disk while original PNGs remain untouched', () => {
   let totalOptimizedBytes = 0;
+  let featuredBytes = 0;
   for (const client of SIMAH_CLIENTS_CATALOG) {
     assert.ok(
       client.logoSrc.startsWith('/assets/clients-optimized/') &&
@@ -36,6 +37,7 @@ test('Every client logo uses an optimized WebP on disk while original PNGs remai
     );
     const stat = fs.statSync(diskPath);
     totalOptimizedBytes += stat.size;
+    if (client.featured) featuredBytes += stat.size;
     assert.ok(
       stat.size < 35 * 1024,
       `Optimized logo should be under 35 KB (${client.id}: ${stat.size} bytes)`,
@@ -50,8 +52,11 @@ test('Every client logo uses an optimized WebP on disk while original PNGs remai
     );
   }
   assert.ok(
-    totalOptimizedBytes < 320 * 1024,
-    `Total optimized logos payload should stay well under 320 KB (got ${totalOptimizedBytes} bytes)`,
+    featuredBytes < 320 * 1024, 'Homepage logos must stay under 320 KB',
+  );
+  assert.ok(
+    totalOptimizedBytes < 1600 * 1024,
+    `Total optimized logos payload should stay under 1600 KB (got ${totalOptimizedBytes} bytes)`,
   );
 
   const originalPngs = fs

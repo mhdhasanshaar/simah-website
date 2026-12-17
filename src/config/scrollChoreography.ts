@@ -131,6 +131,7 @@ export const SCROLL_CAMERA_KEYFRAMES: readonly ScrollCameraKeyFrame[] = [
 ];
 
 export interface InterpolatedScrollRig extends CameraPreset {
+  world?: import('./universeData').DivisionId;
   heroBlend?: number;
   veilOpacity: number;
   focusWorld: Exclude<FocusTargetId, 'universe'> | null;

@@ -242,14 +242,14 @@ function createOpticalCrystalRimShader(options: {
   });
 }
 
-function createPurpleGradientTexture(maxAnisotropy: number): THREE.CanvasTexture {
+function createPurpleGradientTexture(maxAnisotropy: number, horizontal = false): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  const grad = ctx.createLinearGradient(0, size, size, 0);
+  const grad = ctx.createLinearGradient(0, horizontal ? 0 : size, size, 0);
   grad.addColorStop(0, '#3d1b43');
   grad.addColorStop(1, '#972587');
   ctx.fillStyle = grad;
@@ -403,17 +403,12 @@ export function createSimahMaterials(
     envMapIntensity: 1.35,
   });
 
+  const studioGradient = createPurpleGradientTexture(maxAnisotropy, true);
   const studioTitaniumPlum = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#7d2176'),
-    metalness: 0.54,
-    roughness: 0.32,
-    clearcoat: 0.66,
-    clearcoatRoughness: 0.11,
-    envMapIntensity: 1.28,
-    emissive: new THREE.Color('#20061e'),
-    emissiveIntensity: 0.08,
-    bumpMap: brushedMap,
-    bumpScale: 0.0025,
+    map: studioGradient, emissiveMap: studioGradient,
+    emissive: 0xffffff, emissiveIntensity: 0.56,
+    metalness: 0.28, roughness: 0.42,
+    clearcoat: 0.18, clearcoatRoughness: 0.32, envMapIntensity: 0.32,
   });
 
   const forestEmeraldLacquer = new THREE.MeshPhysicalMaterial({
@@ -600,6 +595,7 @@ export function createSimahMaterials(
       grainMap.dispose();
       floorAlphaMap.dispose();
       trainingGradientMap.dispose();
+      studioGradient.dispose();
       for (const m of allMaterials) {
         m.dispose();
       }

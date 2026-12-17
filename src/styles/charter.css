@@ -1,0 +1,77 @@
+.charter-page {
+  --ink: #e6dfe8;
+  --gold: #f0d195;
+  --rule: #e8d2ef24;
+  width: min(100% - 2.25rem, 75rem);
+  padding-block: clamp(2.4rem, 5vw, 5rem) 6rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.charter-page button:not(:disabled) {cursor:pointer}
+.charter-page button:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+.charter-intro p:first-child {color:var(--gold);font-size:1.04rem}
+.charter-intro h1 {font-size:clamp(2rem,4vw,3.8rem);line-height:1.4;margin-block:.6rem 1rem;color:#faf6f7;text-wrap:balance}
+.charter-intro p:last-child {font-size:clamp(1.05rem,1.5vw,1.25rem);max-width:42em;line-height:1.95}
+.charter-guide {margin-block:clamp(2.3rem,4vw,4rem)}
+.charter-guide h2 {font-size:clamp(1.65rem,2.4vw,2.1rem);margin-bottom:1rem}
+.charter-guide>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5%}
+.charter-guide button {text-align:start;border-top:1px solid var(--rule);padding-block:1.2rem;line-height:1.9;align-self:stretch;display:flex;flex-direction:column;gap:.45rem}
+.charter-guide strong {display:flex;align-items:center;gap:.6rem;font-size:1.15rem;color:var(--gold);font-weight:600}
+.charter-guide button:hover strong {color:#fff2d6}
+.charter-guide button svg {flex:none;opacity:.72}
+.charter-guide button span {font-size:1.04rem;max-width:32em}
+.charter-guide>p {font-size:.955rem;color:#bfb5c5;line-height:1.85;border-top:1px solid var(--rule);padding-top:1rem}
+.charter-layout {display:grid;grid-template-columns: minmax(16rem,26%) minmax(0,1fr);align-items:start;gap:4%}
+.charter-index {position:sticky;top:4.5rem;max-height:calc(100dvh - 6rem);overflow:auto;scrollbar-width:thin;scrollbar-color:#776779 transparent;padding-inline-end:1rem}
+.charter-index-toggle {display:none}
+.charter-index h2 {font-size:1.15rem;color:var(--gold);padding-block:.5rem 1rem}
+.charter-index li button {display:flex;width:100%;text-align:start;gap:.85rem;padding:.58rem .25rem;line-height:1.65;font-size:.98rem;color:#cfc6d4}
+.charter-index li button span {color:#c4a878;font-size:.85em;font-variant-numeric:tabular-nums;padding-top:.12em;white-space:nowrap;flex:0 0 1.4rem}
+.charter-index li button:is(:hover,[data-match=true],:focus-visible) {color:var(--gold)}
+.charter-reader {--copy:clamp(1.075rem,1.35vw,1.18rem);min-width:0}
+.charter-reader[data-large=true] {--copy:clamp(1.25rem,1.75vw,1.42rem)}
+.charter-tools {display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:1.2rem}
+.charter-tools button {display:flex;gap:.3rem;align-items:center;justify-content:center;min-height:44px;padding:.4rem .8rem;font-size:.95rem;color:var(--ink);border:1px solid var(--rule);border-radius:.5rem}
+.charter-tools button:first-child {margin-inline-end:auto}
+.charter-tools button:is(:hover,[aria-pressed=true]) {color:var(--gold);border-color:#d8b57685}
+.charter-tools button:disabled {opacity:.55}
+.charter-reader input {font-size:1rem;border-radius:.5rem;height:3.4rem}
+.charter-search li p.ar-body {font-size:.92em;line-height:1.9}
+.charter-search li button {font-size:var(--copy)}
+.charter-reader section[aria-labelledby] {border-radius:.6rem;scroll-margin-top:5rem}
+.charter-reader h2 button>div:first-child>span:first-child {display:none}
+.charter-reader h2 .ar-display-h2 {line-height:1.65;font-size:calc(var(--copy) * 1.15)}
+.charter-reader h2 [aria-expanded=true] .ar-display-h2 {color:var(--gold)}
+.charter-copy {font-size:var(--copy);line-height:2;overflow-wrap:anywhere}
+.charter-copy p.ar-body {font-size:inherit;line-height:inherit;color:#e8e3ea}
+.charter-copy p strong {color:var(--gold)}
+.charter-copy h3 {font-size:1.12em;line-height:1.75}
+.charter-copy [role=cell] .ar-body {font-size:.92em;line-height:1.95}
+.charter-copy [role=cell] {min-width:0}
+.charter-copy [role=row]:nth-child(even) {background:#f4d5ff06}
+.charter-copy [id]:focus,.charter-reader section:focus {outline:2px solid #eaca864d;outline-offset:2px}
+@media (max-width:1050px) {
+  .charter-page {max-width:49rem}
+  .charter-layout {display:block}
+  .charter-index {position:sticky;z-index:3;top:2.8rem;margin-bottom:1.5rem;background:#0d0a11;padding:0;border-bottom:1px solid var(--rule)}
+  .charter-index-toggle {display:flex;gap:.6rem;align-items:center;width:100%;min-height:50px;color:var(--gold);padding-inline:.75rem}
+  .charter-index-toggle svg:last-child {margin-inline-start:auto}
+  .charter-index nav[data-open=false],.charter-index h2 {display:none}
+  .charter-index nav {max-height:55dvh;overflow:auto;padding-inline:.6rem}
+  .charter-index li button {min-height:44px}
+  .charter-reader section[aria-labelledby] {scroll-margin-top:7.5rem}
+}
+@media (max-width:680px) {
+  .charter-guide>div {grid-template-columns:1fr}
+  .charter-guide button {padding-block:1rem}
+  .charter-page {width:calc(100% - 2rem)}
+  .charter-reader h2 button {padding:.95rem .8rem;gap:.4rem}
+  .charter-tools button {font-size:.89rem;padding:.35rem .55rem}
+  .charter-copy>div {padding:1rem .85rem}
+  .charter-copy .scroll-mt-28:not([role=row]) {padding-inline:0;gap:.65rem}
+  .charter-copy [role=row] {padding:.85rem}
+  .charter-reader input::placeholder {font-size:.86rem}
+}
+@media (prefers-reduced-motion: reduce) {
+  .charter-page .charter-target-pulse {animation:none;background:#d8b57612}
+}

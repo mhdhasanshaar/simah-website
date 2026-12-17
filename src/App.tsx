@@ -1,4 +1,4 @@
-import { divisionPages, homePage, pageFor, stories } from './config/pages';
+import { directorPage, divisionPages, homePage, pageFor, stories } from './config/pages';
 import { Suspense, lazy, useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BottomProgressiveBlur } from './components/BottomProgressiveBlur';
@@ -6,7 +6,10 @@ import { ClientsPageView } from './components/ClientsPageView';
 import { ClientsSection } from './components/ClientsSection';
 import { ClientTestimonialsSection } from './components/ClientTestimonialsSection';
 import { FaqSection } from './components/FaqSection';
-import { HeroSection } from './components/HeroSection';
+import './styles/hero.css';
+import { WorldHero, WorldHeader, WorldAbout, DirectorSection, Method } from './components/WorldPage';
+import { worlds, worldAt } from './config/pages';
+import { SectionOrder } from './components/SectionLabel';
 import { InspectionHud } from './components/InspectionHud';
 import { LetsCreateSection } from './components/LetsCreateSection';
 import { OurServicesSection } from './components/OurServicesSection';
@@ -57,7 +60,7 @@ const VALID_LIGHTING: LightingPresetId[] = ['obsidian', 'chromatic', 'gallery'];
 
 function archiveLocation() {
   const page = pageFor(window.location.pathname);
-  return window.location.hash === '#works-archive' || page.path.startsWith('/works/') || Object.values(divisionPages).some(item=>item.path===page.path);
+  return window.location.hash === '#works-archive' || page.path.startsWith('/works/') || page.path === divisionPages.studio.path;
 }
 
 function readInitialTarget(): { target: FocusTargetId; startInInspect: boolean } {
@@ -99,7 +102,31 @@ function infoLocation(pathname: string, hash: string) {
   return null;
 }
 
+const Director = lazy(() => import('./director/Director'));
+
 export default function App() {
+  if (pageFor(location.pathname) === directorPage) {
+    return <Suspense fallback={<p role="status" className="p-8 text-center">جارٍ تجهيز الاستوديو…</p>}><Director /></Suspense>;
+  }
+  return <Site />;
+}
+
+function Site() {
+  const [world,setWorld] = useState<DivisionId|null>(() => {
+    const path = pageFor(location.pathname).path;
+    if (history.state && 'parentWorld' in history.state) return history.state.parentWorld;
+    return worldAt(path) ?? getCatalogServiceByRoutePath(path)?.divisionId ??
+      stories.find(story => story.path === path)?.division ??
+      (path === divisionPages.studio.path ? 'studio' : path === divisionPages.agency.path ? 'agency' : null);
+  });
+  const base = world ? worlds[world].path : '/';
+  const [landing,setLanding] = useState(() => ({hash:location.hash,y:undefined as number|undefined}));
+  useLayoutEffect(()=>{
+    const section = document.getElementById(landing.hash.slice(1));
+    if(landing.y!==undefined) window.scrollTo({top:landing.y,behavior:'instant'});
+    else if(section) section.scrollIntoView({behavior:'instant'});
+    else if(!landing.hash) window.scrollTo({top:0,behavior:'instant'});
+  },[landing]);
   const initialState = useMemo(() => readInitialTarget(), []);
   const siteRootRef = useRef<HTMLDivElement | null>(null);
   const sweepRef = useRef<SimahDiamondSweepHandle | null>(null);
@@ -136,9 +163,9 @@ export default function App() {
   const [hudCollapsed, setHudCollapsed] = useState(false);
   const locale: Locale = 'ar';
   const [resetCounter, setResetCounter] = useState(0);
-  const [briefDivision, setBriefDivision] = useState<string>('agency');
+  const [briefDivision, setBriefDivision] = useState<string>(world ?? 'all');
   const [briefServiceId, setBriefServiceId] = useState<string | null>(null);
-  const [serviceDivision, setServiceDivision] = useState<DivisionId>('agency');
+
   const [flatGallery, setFlatGallery] = useState(false);
   const [referenceWork, setReferenceWork] = useState('');
   const [archivePath, setArchivePath] = useState(() => pageFor(window.location.pathname).path);
@@ -187,12 +214,12 @@ export default function App() {
   useEffect(() => {
     if (flatGallery) setInspectMode(false);
   }, [flatGallery]);
-  const archiveDivision = (Object.keys(divisionPages) as DivisionId[]).find(id=>divisionPages[id].path===archivePath) ?? 'agency';
   const story = worksArchiveOpen ? stories.find(item => item.path === archivePath) : undefined;
+  const archiveDivision = story?.division ?? (Object.keys(divisionPages) as DivisionId[]).find(id=>divisionPages[id].path===archivePath) ?? 'agency';
   const page = worksArchiveOpen
     ? story ? pageFor(story.path) : divisionPages[archiveDivision]
     : activeRouteService ? pageFor(activeRouteService.routePath)
-    : infoPage ? pageFor('/' + infoPage) : clientsPageOpen ? pageFor('/clients') : homePage;
+    : infoPage ? pageFor('/' + infoPage) : clientsPageOpen ? pageFor('/clients') : world ? worlds[world] : homePage;
 
   useEffect(() => {
     document.title = page.title;
@@ -211,18 +238,19 @@ export default function App() {
       rootRef: siteRootRef,
       locale,
       inspectMode,
-      galleryRefreshKey: flatGallery ? 'flat' : '3d',
+      galleryRefreshKey: base + (flatGallery ? 'flat' : '3d'),
       onChapterDivisionChange: setChapterDivision,
     });
 
   const scrollRig = useMemo(
     () =>
-      evaluateScrollCameraRig(
+      world ? {...evaluateScrollCameraRig(0, locale, null), world, focusWorld:world,
+        veilOpacity: Math.min(.82, scrollProgress * 3.8)} : evaluateScrollCameraRig(
         scrollProgress,
         locale,
         activeSection === 'our-worlds' ? chapterDivision : null,
       ),
-    [scrollProgress, locale, activeSection, chapterDivision],
+    [scrollProgress, locale, activeSection, chapterDivision, world],
   );
 
   const navigateWithSweep = useCallback(
@@ -329,26 +357,57 @@ export default function App() {
     setResetCounter((c) => c + 1);
   }, []);
 
+  const goWorld = useCallback((next:DivisionId|null, anchor='hero') => {
+    const path = next ? worlds[next].path : '/';
+    const hash = anchor==='hero' ? '' : '#'+anchor;
+    if(path!==base || isOverlayOpen) {
+      history.replaceState({...history.state,worldScroll:window.scrollY},'');
+      history.pushState({fromWorld:world},'',path+hash);
+    } else history.replaceState({...history.state,worldScroll:undefined},'',path+hash);
+    setInspectMode(false);
+    setWorksArchiveOpen(false);
+    setActiveServiceRoute(null);
+    setInfoPage(null);
+    setClientsPageOpen(false);
+    setBriefDivision(next??'all');
+    setBriefServiceId(null);
+    setReferenceWork('');
+    setChapterDivision(null);
+    setWorld(next);
+    setLanding({hash,y:undefined});
+  },[base,world,isOverlayOpen]);
+
   const handleSelectWorldFromCanvas = useCallback(
     (worldId: Exclude<FocusTargetId, 'universe'>) => {
+      if (worldId !== 'core') {
+        goWorld(worldId);
+        return;
+      }
       setActiveTarget(worldId);
       setSelectedServiceId(null);
       setInspectMode(true);
     },
-    [],
+    [goWorld],
   );
 
   const handleSelectServiceFromAnywhere = useCallback(
     (serviceId: string, divisionId: DivisionId) => {
+      if(!inspectMode) {
+        if(!world) goWorld(divisionId);
+        else document.getElementById(world==='agency'||world==='studio'?'our-services':'division-journal')?.scrollIntoView({behavior:'smooth'});
+        return;
+      }
       setActiveTarget(divisionId);
       setSelectedServiceId(serviceId);
       setHudCollapsed(false);
       setInspectMode(true);
     },
-    [],
+    [goWorld,world,inspectMode],
   );
 
   const handleNavigateSection = useCallback((sectionId: SectionId) => {
+    if(sectionId==='selected-works'||sectionId==='our-services') return goWorld('agency',sectionId);
+    if(world && ['hero','who-we-are','our-worlds'].includes(sectionId)) return goWorld(null,sectionId);
     setInspectMode(false);
     window.requestAnimationFrame(() => {
       const targetEl = document.getElementById(sectionId);
@@ -357,31 +416,11 @@ export default function App() {
         focusSection(targetEl, 'start');
       }
     });
-  }, []);
+  }, [world,goWorld]);
 
-  const navigateFromInnerHeader = useCallback((sectionId: SectionId) => {
-    void navigateWithSweep(() => {
-      setActiveServiceRoute(null);
-      setWorksArchiveOpen(false);
-      setClientsPageOpen(false);
-      setInfoPage(null);
-      window.history.replaceState(null, '', '/#' + sectionId);
-    }, sectionId);
-  }, [navigateWithSweep]);
-
-  const handleNavigateDivision = useCallback((divisionId: DivisionId) => {
-    setInspectMode(false);
-    setChapterDivision(divisionId);
-    window.requestAnimationFrame(() => {
-      const targetEl =
-        document.getElementById(`world-${divisionId}`) ??
-        document.getElementById('our-worlds');
-      if (targetEl) {
-        window.history.replaceState(null, '', '#' + targetEl.id);
-        focusSection(targetEl, 'center');
-      }
-    });
-  }, []);
+  const navigateFromInnerHeader = useCallback((sectionId:SectionId) => {
+    goWorld(sectionId==='lets-create'?world:null,sectionId);
+  },[goWorld,world]);
 
   const handleStartBriefForDivision = useCallback(
     (divisionId: DivisionId) => {
@@ -410,19 +449,19 @@ export default function App() {
       setActiveServiceRoute(null);
       setWorksArchiveOpen(true);
       setArchivePath(path);
-      window.history.pushState(null, '', path);
+      window.history.pushState({parentWorld:world}, '', path);
     });
-  }, [navigateWithSweep, worksArchiveOpen]);
+  }, [base, navigateWithSweep, worksArchiveOpen]);
 
   const handleCloseWorksArchive = useCallback(() => {
     if (!worksArchiveOpen) return;
     void navigateWithSweep(() => {
       setWorksArchiveOpen(false);
       if (archiveLocation()) {
-        window.history.replaceState(null, '', archiveDivision==='studio' ? '/#photography' : archiveDivision==='agency' ? '/#selected-works' : '/#our-worlds');
+        window.history.replaceState(null, '', base);
       }
     }, 'restore');
-  }, [navigateWithSweep, worksArchiveOpen, archiveDivision]);
+  }, [base, navigateWithSweep, worksArchiveOpen, archiveDivision]);
 
   const handleNavigateContactFromArchive = useCallback((title = '', division: DivisionId = 'agency') => {
     setReferenceWork(title);
@@ -431,10 +470,10 @@ export default function App() {
     void navigateWithSweep(() => {
       setWorksArchiveOpen(false);
       if (archiveLocation()) {
-        window.history.replaceState(null, '', '/#lets-create');
+        window.history.replaceState(null, '', base+'#lets-create');
       }
     }, 'lets-create');
-  }, [navigateWithSweep]);
+  }, [base, navigateWithSweep]);
 
   const handleOpenInfoPage = useCallback((name: 'charter' | 'careers') => {
     if (infoPage) return;
@@ -444,26 +483,26 @@ export default function App() {
       setClientsPageOpen(false);
       setActiveServiceRoute(null);
       setInfoPage(name);
-      window.history.pushState(null, '', '/' + name + '/');
+      window.history.pushState({parentWorld:world}, '', '/' + name + '/');
     });
-  }, [navigateWithSweep, infoPage]);
+  }, [base, navigateWithSweep, infoPage]);
 
   const handleCloseInfoPage = useCallback(() => {
     if (!infoPage) return;
     void navigateWithSweep(() => {
       setInfoPage(null);
       if (infoLocation(window.location.pathname, window.location.hash)) {
-        window.history.replaceState(null, '', '/');
+        window.history.replaceState(null, '', base);
       }
     }, 'restore');
-  }, [navigateWithSweep, infoPage]);
+  }, [base, navigateWithSweep, infoPage]);
 
   const handleContactFromInfo = useCallback(() => {
     void navigateWithSweep(() => {
       setInfoPage(null);
-      window.history.replaceState(null, '', '/#lets-create');
+      window.history.replaceState(null, '', base+'#lets-create');
     }, 'lets-create');
-  }, [navigateWithSweep]);
+  }, [base, navigateWithSweep]);
 
   const handleOpenClientsPage = useCallback(() => {
     if (clientsPageOpen) return;
@@ -474,27 +513,27 @@ export default function App() {
       setActiveServiceRoute(null);
       setClientsPageOpen(true);
       if (window.location.pathname !== '/clients') {
-        window.history.pushState(null, '', '/clients');
+        window.history.pushState({parentWorld:world}, '', '/clients');
       }
     }, 'top');
-  }, [navigateWithSweep, clientsPageOpen]);
+  }, [base, navigateWithSweep, clientsPageOpen]);
 
   const handleCloseClientsPage = useCallback(() => {
     if (!clientsPageOpen) return;
     void navigateWithSweep(() => {
       setClientsPageOpen(false);
       if (isClientsLocation(window.location.pathname, window.location.hash)) {
-        window.history.replaceState(null, '', '/');
+        window.history.replaceState(null, '', base);
       }
     }, 'restore');
-  }, [navigateWithSweep, clientsPageOpen]);
+  }, [base, navigateWithSweep, clientsPageOpen]);
 
   const handleNavigateContactFromClients = useCallback(() => {
     void navigateWithSweep(() => {
       setClientsPageOpen(false);
-      window.history.replaceState(null, '', '/#lets-create');
+      window.history.replaceState(null, '', base+'#lets-create');
     }, 'lets-create');
-  }, [navigateWithSweep]);
+  }, [base, navigateWithSweep]);
 
   const handleOpenServiceRoute = useCallback(
     (routePath: string) => {
@@ -508,18 +547,18 @@ export default function App() {
         setClientsPageOpen(false);
         setActiveServiceRoute(normalized);
         if (window.location.pathname !== normalized) {
-          window.history.pushState(null, '', normalized);
+          window.history.pushState({parentWorld:world}, '', normalized);
         }
       });
     },
-    [activeServiceRoute, navigateWithSweep],
+    [world,activeServiceRoute, navigateWithSweep],
   );
 
   const handleCloseServiceRoute = useCallback(() => {
     if (!activeServiceRoute) return;
     void navigateWithSweep(() => {
       setActiveServiceRoute(null);
-      window.history.replaceState(null, '', '/');
+      window.history.replaceState(null, '', base);
     }, 'restore');
   }, [activeServiceRoute, navigateWithSweep]);
 
@@ -527,17 +566,27 @@ export default function App() {
     (serviceId: string, divisionId: DivisionId) => {
       void navigateWithSweep(() => {
         setActiveServiceRoute(null);
-        window.history.replaceState(null, '', '/#lets-create');
+        window.history.replaceState(null, '', base+'#lets-create');
         setReferenceWork('');
         setBriefDivision(divisionId);
         setBriefServiceId(serviceId);
       }, 'lets-create');
     },
-    [navigateWithSweep],
+    [base, navigateWithSweep],
   );
 
   useEffect(() => {
     const syncRouteFromLocation = () => {
+      const nextWorld = worldAt(location.pathname);
+      if ((nextWorld || location.pathname==='/') && !isOverlayOpen && nextWorld!==world) {
+        setWorld(nextWorld);
+        setInspectMode(false);
+        setChapterDivision(null);
+        setBriefDivision(nextWorld??'all');
+        setBriefServiceId(null);setReferenceWork('');
+        setLanding({hash:location.hash,y:history.state?.worldScroll});
+        return;
+      }
       const nextArchive = archiveLocation();
       if (nextArchive) setArchivePath(pageFor(window.location.pathname).path);
       const nextInfo = infoLocation(
@@ -584,7 +633,7 @@ export default function App() {
       window.removeEventListener('popstate', syncRouteFromLocation);
     };
   }, [
-    worksArchiveOpen,
+    world,isOverlayOpen,worksArchiveOpen,
     infoPage,
     clientsPageOpen,
     activeServiceRoute,
@@ -665,7 +714,7 @@ export default function App() {
 
   return (
     <div
-      ref={siteRootRef} data-static-scene={flatGallery}
+      ref={siteRootRef} data-world={world??"home"} data-static-scene={flatGallery}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className="relative min-h-screen w-full bg-[#060509] text-[#f5f2f4]"
     >
@@ -722,60 +771,53 @@ export default function App() {
         className={`pointer-events-none relative z-10 transition-opacity duration-300 ${
           inspectMode ? 'opacity-0' : 'opacity-100'
         }`}
+        data-site-content=""
         inert={inspectMode || isOverlayOpen}
       >
-        <SiteHeader
-          activeSection={activeSection}
-          onNavigateSection={handleNavigateSection}
-        />
-
-        <main className="pointer-events-none">
-          <HeroSection
-            locale={locale}
-            onExploreWorlds={handleNavigateSection}
-            onEnterInspectMode={(target) => handleEnterInspectMode(target ?? 'universe')}
-          />
-
-          <WhoWeAreSection
-            locale={locale}
-            onDiscoverBrand={() => handleNavigateSection('lets-create')}
-          />
-
-          <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} />
-
-          <OurWorldsSection
-            locale={locale}
-            activeDivision={chapterDivision}
-            onFocusDivision={setChapterDivision}
-            onServices={id => {
-              if (id === 'training' || id === 'podcast') return handleOpenWorksArchive(id);
-              setServiceDivision(id);
-              handleNavigateSection('our-services');
-            }}
-            onInspectWorld={(worldId) => handleEnterInspectMode(worldId)}
-          />
-
-          <OurServicesSection
-            division={serviceDivision} setDivision={setServiceDivision}
-            locale={locale}
-            onOpenServiceRoute={handleOpenServiceRoute}
-          />
-
+        {world ? <WorldHeader key={world} id={world} go={goWorld}/> :
+          <SiteHeader activeSection={activeSection} onNavigateSection={handleNavigateSection} />}
+        <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
+        <main key={world??'home'} className="pointer-events-none">
+          <WorldHero id={world} go={goWorld}/>
+          {world==='agency' ? <WhoWeAreSection locale={locale} onDiscoverBrand={()=>handleNavigateSection('lets-create')}/> : world!=='studio' && <WorldAbout id={world}/>}
+          {!world && <>
+            <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} />
+            <OurWorldsSection locale={locale} activeDivision={chapterDivision}
+              onFocusDivision={setChapterDivision} onServices={goWorld}/>
+          </>}
+          {(world==='agency'||world==='studio') &&
+            <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>}
+          {world==='agency' && <>
+          <Method/>
           <SelectedWorksSection
             flatGallery={flatGallery}
             locale={locale}
             visibleWorks={visibleWorks}
             galleryBlend={galleryBlend}
-            hoveredProjection={hoveredWorkProjection}
             activeModalWork={activeModalWork}
             onOpenWorksArchive={() => handleOpenWorksArchive()}
+            onProject={path=>{
+              setActiveModalWork(null);
+              history.pushState({fromGallery:true,parentWorld:world},'',path);
+              setArchivePath(path);
+              setWorksArchiveOpen(true);
+            }}
             onOpenWorkModal={setActiveModalWork}
             onCloseWorkModal={() => setActiveModalWork(null)}
             onInspectWorld={(div) => handleEnterInspectMode(div)}
             onStartBriefForDivision={handleStartBriefForDivision}
           />
 
-          <StudioSection open={() => handleOpenWorksArchive("studio")} />
+          </>}
+          {world==='studio' && <StudioSection open={() => handleOpenWorksArchive("studio")} />}
+          {world==='studio' && <><WorldAbout id={world}/><DirectorSection/></>}
+          {(world==='training'||world==='podcast') &&
+            <section id="division-journal" className="world-journal pointer-events-auto">
+              <WorksArchiveView embedded division={world} onStory={handleOpenServiceRoute} onService={handleOpenServiceRoute}
+                onBackToExhibition={()=>goWorld(null)} onNavigateContact={handleNavigateContactFromArchive}/>
+            </section>}
+
+          {(!world||world==='agency') && <>
 
           <ClientsSection
             locale={locale}
@@ -787,12 +829,13 @@ export default function App() {
             onExploreRelatedWork={handleOpenWorksArchive}
           />
 
-          <FaqSection
+          </>}
+          <FaqSection world={world}
             locale={locale}
             onNavigateContact={() => handleNavigateSection('lets-create')}
           />
 
-          <LetsCreateSection
+          <LetsCreateSection world={world}
             referenceWork={referenceWork}
             onClearReference={() => setReferenceWork('')}
             locale={locale}
@@ -801,11 +844,12 @@ export default function App() {
             preselectedServiceId={briefServiceId}
             onClearService={() => setBriefServiceId(null)}
             onNavigateSection={handleNavigateSection}
-            onNavigateDivision={id => id === 'agency' ? handleNavigateDivision(id) : handleOpenWorksArchive(id)}
+            onNavigateDivision={goWorld}
             onOpenInfoPage={handleOpenInfoPage}
             onOpenServiceRoute={handleOpenServiceRoute}
           />
         </main>
+        </SectionOrder.Provider>
       </div>
 
       <InnerNavigation.Provider value={navigateFromInnerHeader}>
@@ -815,7 +859,7 @@ export default function App() {
             key={archivePath}
             story={story}
             onStory={path => {
-              window.history.pushState(null, '', path);
+              window.history.pushState({parentWorld:world,fromGallery:!story}, '', path);
               setArchivePath(path);
             }}
             onService={handleOpenServiceRoute}

@@ -14,22 +14,6 @@ interface ClientsSectionProps {
   onOpenClientsPage: () => void;
 }
 
-const UPPER_ORBIT_OFFSETS = [
-  'lg:translate-y-4',
-  'lg:-translate-y-3',
-  'lg:translate-y-2',
-  'lg:-translate-y-4',
-  'lg:translate-y-3',
-] as const;
-
-const LOWER_ORBIT_OFFSETS = [
-  'lg:-translate-y-2',
-  'lg:translate-y-4',
-  'lg:-translate-y-3',
-  'lg:translate-y-3',
-  'lg:-translate-y-1',
-] as const;
-
 export function ClientsSection({
   locale,
   onOpenClientsPage,
@@ -38,9 +22,10 @@ export function ClientsSection({
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
 
-  const featuredClients = useMemo(() => getFeaturedClients(), []);
-  const upperTier = featuredClients.slice(0, 5);
-  const lowerTier = featuredClients.slice(5, 10);
+  const featuredClients = useMemo(() => [
+    ...getFeaturedClients(),
+    ...SIMAH_CLIENTS_CATALOG.filter(client => !client.featured),
+  ].slice(0, 20), []);
 
   const handleToggleClient = (clientId: string) => {
     setActiveClientId((prev) => (prev === clientId ? null : clientId));
@@ -151,45 +136,19 @@ export function ClientsSection({
           </div>
         </div>
 
-        {/* Spatial Two-Tier Orbital Constellation Showcase */}
-        <div className="mt-14 space-y-7 sm:mt-16 lg:space-y-10">
-          {/* Upper Orbital Tier (5 curated brands) */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 lg:gap-6 lg:pe-8">
-            {upperTier.map((client, idx) => (
-              <div
-                key={client.id}
-                className={UPPER_ORBIT_OFFSETS[idx % UPPER_ORBIT_OFFSETS.length]}
-              >
+        <div className="mt-10 grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-10 lg:gap-x-3">
+          {featuredClients.map(client => (
+            <div key={client.id} className="min-w-0">
                 <ClientLogoMedallion
                   client={client}
                   locale={locale}
                   isActive={activeClientId === client.id}
                   onToggleActive={handleToggleClient}
-                  floatVariant={(idx % 3) as 0 | 1 | 2}
+                  floatVariant={null}
                   size="featured"
                 />
-              </div>
-            ))}
-          </div>
-
-          {/* Lower Offset Orbital Tier (5 curated brands, shifted horizontally on desktop for non-grid spatial flow) */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 lg:gap-6 lg:ps-8">
-            {lowerTier.map((client, idx) => (
-              <div
-                key={client.id}
-                className={LOWER_ORBIT_OFFSETS[idx % LOWER_ORBIT_OFFSETS.length]}
-              >
-                <ClientLogoMedallion
-                  client={client}
-                  locale={locale}
-                  isActive={activeClientId === client.id}
-                  onToggleActive={handleToggleClient}
-                  floatVariant={((idx + 1) % 3) as 0 | 1 | 2}
-                  size="featured"
-                />
-              </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
 
         {/* Quiet Editorial Footnote & Secondary Discovery Anchor */}

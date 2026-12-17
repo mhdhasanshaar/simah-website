@@ -1,27 +1,11 @@
 import { ALL_CATALOG_SERVICES } from './servicesCatalog.ts';
 
-export const stories = [
-  {
-    path: '/works/fasty/', client: 'فاستي',
-    title: 'فاستي — من المتجر إلى الشاشة',
-    description: 'كيف ننقل اهتمام فريق فاستي بزبائنه من المتجر إلى فيسبوك وإنستغرام؟',
-    body: 'ركّزنا على توفّر المقاسات في رسالة واحدة «بفاستي، مقاسك موجود… وأناقتك ما عليها تنازل». بنينا عليها محتوى منتظماً لفيسبوك وإنستغرام، بلغة قريبة من زبائن المتجر.',
-    scope: 'صياغة الرسالة وإدارة محتوى المنصات',
-    service: '/services/social-media-management/',
-  },
-  {
-    path: '/works/al-sabah/', client: 'الصباح',
-    title: 'الصباح — من دراسة السوق إلى الترويج الميداني',
-    description: 'كيف يتعرّف جمهور الحلويات إلى علامة الصباح في المتجر وعلى الشاشة؟',
-    body: 'بدأنا بدراسة السوق وجمهور الحلويات. ربطنا ما تعلّمناه بالترويج الميداني، ثم عملنا على محتوى المنصات والإنتاج البصري حتى يتعرّف الناس إلى العلامة في المتجر وعلى الشاشة.',
-    scope: 'دراسة السوق والترويج والإنتاج البصري',
-    service: '/services/brand-activation/',
-  },
-];
+import {stories} from './projects.ts';
+export {stories};
 
 export const homePage = {
-  path: '/', title: 'سِمة — وكالة تسويق استراتيجية وإبداعية في سوريا',
-  description: 'سِمة وكالة تسويق استراتيجية وإبداعية في سوريا تجمع بين دراسة الأسواق، وبناء العلامات التجارية، والتسويق الرقمي، والإنتاج الإبداعي.',
+  path: '/', title: 'سِمة | أربعة عوالم متخصّصة في مدار واحد',
+  description: 'اكتشف عوالم سِمة في سوريا. وكالة للتسويق، واستوديو للتصوير، ومركز للتدريب، وبودكاست للحوارات السورية.',
 };
 
 export const archivePage = {
@@ -32,16 +16,33 @@ export const archivePage = {
 export const divisionPages = {
   agency: archivePage,
   studio: {path:'/photography/',label:'استوديو سِمة', heading:'تصويرنا', title:'تصويرنا | استوديو سِمة',description:'من اللقاءات داخل الاستوديو إلى التصوير في الميدان، شاهد أفلامنا وتغطياتنا وتجارب البث المباشر.'},
-  training: {path:'/training/',label:'مركز سِمة للتدريب',heading:'من قاعة التدريب',title:'برامج وإنجازات مركز سِمة للتدريب',description:'مساحة يتعلّم فيها الشباب كيف يحوّلون أفكارهم إلى صورة وصوت. هنا محطات من برامج المركز ومواد للتعلّم.'},
+  training: {path:'/training/',label:'مركز سِمة للتدريب · دمشق',heading:'من قاعة التدريب',title:'ورش وبرامج مركز سِمة للتدريب في دمشق',description:'كيف يتغيّر معنى الجملة حين تتبدّل نبرة الصوت؟ وكيف تحكي لقطة واحدة قصّة؟ في سِمة، يجرّب المتدرّبون الإجابة بأصواتهم وعدساتهم ورسومهم.'},
   podcast: {path:'/podcast/',label:'بودكاست سِمة',heading:'حوارات من سِمة',title:'حلقات بودكاست سِمة',description:'حوارات سورية نقترب فيها من أسئلة المجتمع والاقتصاد والصحة النفسية عبر تجارب الضيوف ومعارفهم.'},
 };
 
+export const worlds = {
+  agency: {path:'/agency/', label:'وكالة سِمة',title:'وكالة سِمة | التسويق وبناء العلامات التجارية في سوريا',description:'ندرس السوق، ونبني هويّة علامتك ونخطّط حملاتها ونتابع نتائجها.'},
+  studio: {path:'/studio/',label:'استوديو سِمة',title:'استوديو سِمة | التصوير والإنتاج في دمشق',description:'من اختيار الديكور وتوزيع الإضاءة إلى تصوير المنتجات واللقاءات وتغطية الفعاليات.'},
+  training: {...divisionPages.training, label:'مركز سِمة للتدريب'},
+  podcast: divisionPages.podcast,
+};
+export const worldIds = Object.keys(worlds) as (keyof typeof worlds)[];
+export function worldAt(path: string) {
+  return worldIds.find(id => worlds[id].path === path.replace(/\/+$/, '') + '/') ?? null;
+}
+
+export const directorPage = {
+  path:'/photography/director/', title:'كرسي المخرج | استوديو سِمة',
+  description:'جرّب التصوير في استوديو سِمة الثلاثي الأبعاد. وزّع الإضاءة، واختر الخلفية وزاوية الكاميرا، ثم التقط صورتك.',
+};
+
 export const pages = [
-  homePage, ...Object.values(divisionPages),
+  homePage, worlds.agency, worlds.studio, ...Object.values(divisionPages),
+  directorPage,
   {path: '/careers/', title: 'التوظيف | انضمّ إلى فريق سِمة', description: 'عرّفنا بخبرتك وشارك نماذج من أعمالك للتقدّم إلى فرص العمل في سِمة.'},
   {path: '/clients/', title: 'عملاء سِمة', description: 'تعرّف إلى العلامات والجهات التي عملنا معها في قطاعات مختلفة.'},
   {path: '/charter/', title: 'ميثاق سِمة للمعايير والقيم المهنية', description: 'اقرأ ميثاق سِمة للمعايير والقيم المهنية في العمل مع العملاء والشركاء.'},
-  ...stories.map(story => ({...story, title: story.title + ' | وكالة سِمة'})),
+  ...stories.map(story => ({...story, title: story.title + ' | سِمة'})),
   ...ALL_CATALOG_SERVICES.filter(s=>s.divisionId==="agency" || s.divisionId==="studio").map(service => ({
     path: service.routePath, title: service.name.ar + ' | سِمة', description: service.summary.ar,
   })),

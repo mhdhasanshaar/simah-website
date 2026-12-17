@@ -37,8 +37,8 @@ export function ClientLogoMedallion({
 
   const stageHeightClass =
     size === 'featured'
-      ? 'h-[7.875rem] sm:h-[8.625rem]'
-      : 'h-[8.25rem] sm:h-[9.125rem]';
+      ? 'aspect-[5/4] sm:aspect-[3/2]'
+      : 'aspect-[5/4] sm:aspect-[7/5]';
 
   const logoBoxClass =
     client.shape === 'tall'
@@ -79,7 +79,7 @@ export function ClientLogoMedallion({
           {/* Top rotated SIMAH diamond accent pin */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute -top-1.5 left-1/2 z-20 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border transition-all duration-300 ${
+            className={`pointer-events-none absolute -top-1 left-1/2 z-20 h-2 w-2 -translate-x-1/2 rotate-45 border transition-all duration-300 ${
               isRevealed
                 ? 'scale-110 border-[#f6cf78] bg-[#d8a234] shadow-[0_0_12px_rgba(216,162,52,0.75)]'
                 : 'border-[#d8a234]/40 bg-[#140e1f] group-focus-visible:border-[#d8a234]'
@@ -116,7 +116,7 @@ export function ClientLogoMedallion({
           {indexNumber && (
             <span
               aria-hidden="true"
-              className={`latin-meta pointer-events-none absolute top-2.5 start-3.5 z-20 font-display text-[0.625rem] tracking-[0.16em] tabular-nums transition-colors duration-300 ${
+              className={`latin-meta pointer-events-none absolute top-0.5 start-1 hidden sm:block z-20 font-display text-[0.625rem] tracking-[0.16em] tabular-nums transition-colors duration-300 ${
                 isRevealed
                   ? isPearlReveal
                     ? 'text-[#3d1b43]/55'
@@ -130,7 +130,7 @@ export function ClientLogoMedallion({
 
           {/* Logo Container preserving natural aspect ratio without clipping or stretching */}
           <div
-            className={`relative z-10 flex items-center justify-center p-2 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${logoBoxClass} ${
+            className={`relative z-10 flex items-center justify-center p-0.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${logoBoxClass} ${
               isRevealed ? 'scale-[1.03]' : 'scale-100'
             }`}
           >
@@ -171,7 +171,7 @@ export function ClientLogoMedallion({
 
         {/* Quiet unboxed brand title caption below prism */}
         <span
-          className={`mt-2.5 block max-w-full truncate px-1 text-xs transition-colors duration-300 ${
+          className={`mt-2 block max-w-full text-balance text-[11px] leading-[1.55] [overflow-wrap:anywhere] sm:text-xs transition-colors duration-300 ${
             isArabic ? 'ar-meta' : 'tracking-[0.02em]'
           } ${isRevealed ? 'text-[#f6cf78]' : 'text-[#b5abb7]'}`}
         >

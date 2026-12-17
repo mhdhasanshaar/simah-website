@@ -4,7 +4,8 @@
   display: grid;
   align-items: center;
   padding: 6.25rem max(6vw, (100vw - 81.25rem)/2);
-  background: radial-gradient(ellipse at 29% 44%, transparent 16%, #0c081222 33%, #08060df5 70%),
+  background:var(--hero-paint);
+  --hero-paint: radial-gradient(ellipse at 29% 44%, transparent 16%, #0c081222 33%, #08060df5 70%),
     radial-gradient(ellipse at 30% 50%, #962fa422, transparent 53%);
 }
 .hero-message { width: min(41vw, 36.25rem); pointer-events: auto; }
@@ -41,7 +42,7 @@
 :lang(en) .hero-message h1 {font-size:clamp(2.5rem,4.5vw,4.875rem);}
 @media (max-width: 959px), (max-aspect-ratio: 11/10) {
   .simah-hero {align-items:end; padding: 46svh 5vw 105px; text-align:center;
-    background:linear-gradient(transparent 28%,#09060d44 41%,#09060dfc 62%),radial-gradient(ellipse at 50% 30%, #962fa41c,transparent 58%);}
+    --hero-paint:linear-gradient(transparent 28%,#09060d44 41%,#09060dfc 62%),radial-gradient(ellipse at 50% 30%, #962fa41c,transparent 58%);}
   .hero-message {width:100%;margin-inline:auto;}
   .hero-message h1 {font-size:clamp(42px,11vw,70px);}
   .hero-eyebrow {font-size:13px;}
@@ -56,7 +57,7 @@
   .hero-foot {bottom:9px;padding-top:4px;}
 }
 @media (min-width:560px) and (max-width:959px) and (min-aspect-ratio:13/10) {
-  .simah-hero {align-items:center;text-align:start;padding:62px 4vw 68px;background:linear-gradient(90deg,transparent 30%,#09060df5 60%);}
+  .simah-hero {align-items:center;text-align:start;padding:62px 4vw 68px;--hero-paint:linear-gradient(90deg,transparent 30%,#09060df5 60%);}
   .hero-message {width:48vw;margin:0;}
   .hero-message h1 {font-size:clamp(28px,5vw,44px);margin:.16em 0;}
   .hero-intro {font-size:14px;line-height:1.55;margin:0;}
@@ -86,4 +87,34 @@
 @media (min-width:1440px) {
   .hero-actions svg, .hero-foot svg {width:1.1rem;height:1.1rem;}
   .hero-foot button[data-inspect] {width:2.75rem;}
+}
+
+/* Crossfade only the backgrounds. Keep links and the live scene interactive. */
+.division-hero {background:none}
+.division-hero :is(.hero-message,.hero-foot) {z-index:1}
+.division-hero::after,
+.division-hero + :is(.world-about,.services-showroom)::before {
+  --fade-height:clamp(120px,22svh,240px);
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:0;
+}
+.division-hero::after {
+  background:var(--hero-paint);
+  mask-image:linear-gradient(black calc(100% - var(--fade-height)),transparent);
+}
+.division-hero + .world-about {position:relative;isolation:isolate;background:none}
+.division-hero + .world-about::before {
+  z-index:-1;
+  top:calc(-1 * var(--fade-height));
+  background:var(--about-bg);
+  mask-image:linear-gradient(transparent,black var(--fade-height));
+}
+.division-hero + .services-showroom::before {
+  top:auto;
+  bottom:100%;
+  height:var(--fade-height);
+  background:inherit;
+  mask-image:linear-gradient(transparent,black);
 }

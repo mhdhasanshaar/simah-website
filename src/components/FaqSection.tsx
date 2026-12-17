@@ -6,14 +6,38 @@ import { Locale } from '../config/universeData';
 import { RevealText } from './RevealText';
 
 interface FaqSectionProps {
+  world?: 'agency'|'studio'|'training'|'podcast'|null;
   locale: Locale;
   onNavigateContact: () => void;
 }
 
-export function FaqSection({ locale, onNavigateContact }: FaqSectionProps) {
+const questions={
+ home:[
+ ['أيّ عالم يناسب فكرتي؟','للهوية والحملات اختر الوكالة، وللتصوير والحجز اختر الاستوديو. للتعلّم توجّه إلى مركز التدريب، وللمشاهدة والاقتراحات افتح البودكاست.'],
+ ['هل يمكنني الجمع بين أكثر من قسم؟','نعم. اختر «مجموعة خدمات متكاملة» في نموذج التواصل واذكر ما تحتاجه في رسالة واحدة.'],
+ ['كيف أشاهد أعمال سِمة؟','ستجد معرض العلامات والحملات في صفحة الوكالة، وأفلام الاستوديو وتغطياته في «تصويرنا».']
+ ],
+ studio:[
+ ['كيف أحجز موعد تصوير؟','اذكر نوع التصوير والتاريخ المفضّل وعدد المشاركين، وتواصل مع فريق الاستوديو لتأكيد الموعد.'],
+ ['هل يمكن تجربة توزيع الإضاءة قبل الحجز؟','افتح كرسي المخرج لتجربة زوايا الكاميرا والخلفيات والإضاءة في مشهد تفاعلي.'],
+ ['هل تصوّرون خارج الاستوديو؟','نعم، نغطّي الفعاليات وننفّذ التصوير الميداني. أرسل الموقع والموعد وتفاصيل الفعالية.']
+ ],
+ training:[
+ ['كيف أعرف موعد الدورة المقبلة؟','تابع إعلانات المركز أو اكتب اسم الدورة التي تهمّك في نموذج التواصل لنسجّل اهتمامك.'],
+ ['هل كل الدورات المعروضة مفتوحة للتسجيل؟','الصور والرحلات توثّق أنشطة سابقة. تواصل مع المركز لمعرفة البرامج المتاحة حالياً.']
+ ],
+ podcast:[
+ ['أين أشاهد الحلقات؟','اختر صورة الحلقة لتشغيلها، أو افتح رابط يوتيوب الموجود بجانبها.'],
+ ['كيف أقترح ضيفاً؟','أرسل اسم الضيف والموضوع الذي تودّ سماعه والسؤال الذي ترغب في طرحه.']
+ ]
+};
+export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps) {
+  const items=world==='agency'?FAQ_SECTION_CONTENT.items:questions[world??'home'].map(([q,a],i)=>({
+    id:'faq-'+i,index:String(i+1).padStart(2,'0'),question:{ar:q,en:q},answer:{ar:a,en:a}
+  }));
   const isArabic = locale === 'ar';
   const [openId, setOpenId] = useState<string | null>(
-    FAQ_SECTION_CONTENT.items[0]?.id ?? null,
+    items[0]?.id ?? null,
   );
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
@@ -26,7 +50,7 @@ export function FaqSection({ locale, onNavigateContact }: FaqSectionProps) {
     index: number,
     e: KeyboardEvent<HTMLButtonElement>,
   ) => {
-    const count = FAQ_SECTION_CONTENT.items.length;
+    const count = items.length;
     let nextIndex: number | null = null;
 
     if (e.key === 'ArrowDown') {
@@ -94,7 +118,7 @@ export function FaqSection({ locale, onNavigateContact }: FaqSectionProps) {
           {/* Interactive Single-Open Accessible Accordion + Closing Prompt */}
           <div className="lg:col-span-8">
             <div className="space-y-3">
-              {FAQ_SECTION_CONTENT.items.map((item, idx) => {
+              {items.map((item, idx) => {
                 const isOpen = openId === item.id;
                 const buttonId = `${item.id}-trigger`;
                 const panelId = `${item.id}-panel`;

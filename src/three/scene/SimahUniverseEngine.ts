@@ -128,6 +128,8 @@ export class SimahUniverseEngine {
   private hoveredWorldId: Exclude<FocusTargetId, 'universe'> | null = null;
   private hoveredServiceId: string | null = null;
   private selectedServiceId: string | null = null;
+  private orbitOffset = {yaw:0, pitch:0};
+  private mouseOrbit: {id:number; yaw:number; pitch:number; moved:boolean} | null = null;
   private pointerDownPos = { x: 0, y: 0 };
 
   private motionEnabled = true;
@@ -144,6 +146,10 @@ export class SimahUniverseEngine {
   private elapsedSeconds = 0;
 
   private openingBlend = 0;
+  private readonly hoverProgress: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
+  private readonly worldWeight: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
+  private introFrame: {width: number; height: number; x: number; y: number; span: number} | null = null;
+  private intro = document.querySelector<HTMLDialogElement>('#simah-intro[open]');
   private focusTarget: FocusTargetId = 'universe';
   private portraitOverview = 0;
 
@@ -318,6 +324,7 @@ export class SimahUniverseEngine {
     dom.addEventListener('pointerleave', this.handlePointerLeave);
     dom.addEventListener('pointerdown', this.handlePointerDown);
     dom.addEventListener('pointerup', this.handlePointerUp);
+    dom.addEventListener('lostpointercapture', this.cancelMouseOrbit);
     dom.addEventListener('webglcontextlost', this.handleContextLost, false);
     dom.addEventListener(
       'webglcontextrestored',
@@ -499,6 +506,9 @@ export class SimahUniverseEngine {
   }
 
   public setScrollRig(rig: InterpolatedScrollRig, instant = false): void {
+    if (rig.world !== this.latestScrollRig?.world || rig.focusWorld !== this.latestScrollRig?.focusWorld) {
+      this.orbitOffset = {yaw:0, pitch:0};
+    }
     this.latestScrollRig = rig;
     if (this.inspectModeEnabled) return;
 
@@ -582,6 +592,14 @@ export class SimahUniverseEngine {
       THREE.MathUtils.lerp(rig.target.y, galleryRig.target.y, smoothMix),
       THREE.MathUtils.lerp(rig.target.z, galleryRig.target.z, smoothMix),
     );
+    // Orbit around the current scroll target without taking over wheel or touch input.
+    const {yaw, pitch} = this.orbitOffset;
+    if (yaw || pitch) {
+      const orbit = new THREE.Spherical().setFromVector3(this.desiredCamPos.sub(this.desiredTarget));
+      orbit.theta += yaw;
+      orbit.phi = THREE.MathUtils.clamp(orbit.phi + pitch, .18, Math.PI - .18);
+      this.desiredCamPos.setFromSpherical(orbit).add(this.desiredTarget);
+    }
   }
 
   public setInteractiveInspectMode(enabled: boolean): void {
@@ -656,11 +674,16 @@ export class SimahUniverseEngine {
   };
 
   private handlePointerDown = (e: PointerEvent): void => {
+    if (!e.isPrimary || e.button !== 0) return;
+    if (!this.inspectModeEnabled && e.pointerType === 'mouse') {
+      this.mouseOrbit = {id:e.pointerId, ...this.orbitOffset, moved:false};
+      this.renderer.domElement.setPointerCapture(e.pointerId);
+    }
     this.pointerDownPos.x = e.clientX;
     this.pointerDownPos.y = e.clientY;
   };
 
-  private raycastAtClientPos(clientX: number, clientY: number): {
+  private raycastAtClientPos(clientX: number, clientY: number, precise = false): {
     serviceId: string | null;
     serviceDivisionId: DivisionId | null;
     worldId: Exclude<FocusTargetId, 'universe'> | null;
@@ -705,9 +728,21 @@ export class SimahUniverseEngine {
       };
     }
 
-    // Prioritize crisp service medallion hits first so orbiting services are effortless to pick
+    // A service's generous touch area must not steal taps on a visible logo.
+    const worldHits = this.raycaster.intersectObjects(
+      this.worldHitProxies.filter(mesh => mesh.parent?.visible), false,
+    );
+    if (precise) for (const {object} of worldHits) {
+      const id = object.userData.worldId;
+      if (!id || id === 'core') continue;
+      const logo = object.parent?.getObjectByName('sculpture-' + id);
+      if (logo && this.raycaster.intersectObject(logo, true).length) {
+        return {worldId: id, serviceId: null, serviceDivisionId: null, workId: null};
+      }
+    }
+
     const serviceHits = this.raycaster.intersectObjects(
-      this.serviceHitProxies,
+      this.serviceHitProxies.filter(mesh=>!this.latestScrollRig?.world || this.inspectModeEnabled || mesh.userData.divisionId===this.latestScrollRig.world),
       false,
     );
     if (serviceHits.length > 0) {
@@ -725,10 +760,7 @@ export class SimahUniverseEngine {
       }
     }
 
-    const worldHits = this.raycaster.intersectObjects(
-      this.worldHitProxies,
-      false,
-    );
+
     if (worldHits.length > 0) {
       const worldId = worldHits[0].object.userData.worldId as
         | Exclude<FocusTargetId, 'universe'>
@@ -749,12 +781,34 @@ export class SimahUniverseEngine {
     };
   }
 
+  private cancelMouseOrbit = (e: PointerEvent): void => {
+    if (this.mouseOrbit?.id !== e.pointerId) return;
+    this.mouseOrbit = null;
+    this.renderer.domElement.style.cursor = 'grab';
+  };
+
   private handlePointerMove = (e: PointerEvent): void => {
+    const drag = this.mouseOrbit;
+    if (drag && drag.id === e.pointerId && !this.inspectModeEnabled) {
+      const dx = e.clientX - this.pointerDownPos.x;
+      const dy = e.clientY - this.pointerDownPos.y;
+      if (!drag.moved && Math.hypot(dx,dy) <= 6) return;
+      if (!drag.moved) this.handlePointerLeave();
+      drag.moved = true;
+      this.renderer.domElement.style.cursor = 'grabbing';
+      const speed = Math.PI / Math.max(480, this.container.clientHeight);
+      this.orbitOffset.yaw = THREE.MathUtils.clamp(drag.yaw - dx * speed, -1.45, 1.45);
+      this.orbitOffset.pitch = THREE.MathUtils.clamp(drag.pitch - dy * speed, -.95, .95);
+      this.syncCameraTargetsFromScroll();
+      this.isTransitioningCamera = true;
+      return;
+    }
+    if (e.pointerType === "touch") return;
     const now = performance.now();
-    if (now - this.lastHoverCheckMs < 40) return;
+    if (!this.hoveredWorldId && now - this.lastHoverCheckMs < 40) return;
     this.lastHoverCheckMs = now;
 
-    const hit = this.raycastAtClientPos(e.clientX, e.clientY);
+    const hit = this.raycastAtClientPos(e.clientX, e.clientY, true);
 
     if (hit.workId !== this.hoveredWorkId) {
       this.hoveredWorkId = hit.workId;
@@ -818,11 +872,15 @@ export class SimahUniverseEngine {
   };
 
   private handlePointerUp = (e: PointerEvent): void => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const dragged = this.mouseOrbit?.moved;
+    this.cancelMouseOrbit(e);
+    if (dragged) return;
     const dx = e.clientX - this.pointerDownPos.x;
     const dy = e.clientY - this.pointerDownPos.y;
     if (Math.hypot(dx, dy) > 6) return;
 
-    const hit = this.raycastAtClientPos(e.clientX, e.clientY);
+    const hit = this.raycastAtClientPos(e.clientX, e.clientY, true);
     if (hit.workId) {
       this.callbacks.onSelectWork?.(hit.workId);
       return;
@@ -832,6 +890,7 @@ export class SimahUniverseEngine {
       return;
     }
     if (hit.worldId) {
+      if (hit.worldId !== 'core') this.worlds.find(w => w.id === hit.worldId)?.lightLogo?.(true);
       this.callbacks.onSelectWorld(hit.worldId);
     }
   };
@@ -976,7 +1035,7 @@ export class SimahUniverseEngine {
   }
 
   private frameOpeningScene(dt: number): void {
-    const target = this.inspectModeEnabled ? 0 : this.latestScrollRig?.heroBlend ?? 0;
+    const target = this.inspectModeEnabled ? 0 : (this.latestScrollRig?.heroBlend ?? 0) * (1 - this.galleryBlend);
     this.openingBlend = THREE.MathUtils.damp(this.openingBlend, target, 8, dt);
     if (Math.abs(this.openingBlend - target) < 0.0001) this.openingBlend = target;
     const blend = this.openingBlend;
@@ -995,13 +1054,30 @@ export class SimahUniverseEngine {
     } else if (!blend && view?.enabled) {
       this.camera.clearViewOffset();
     }
+    // Ease the four sculptures into their final size as the night sky clears.
+    const start = this.intro?.dataset.depart;
+    const now = performance.now();
+    const elapsed = start && !this.intro?.dataset.skip ? now - Number(start) : Infinity;
+    // Keep satellite marks outside the close-up until the frame can contain them.
+    const orbitReveal = Math.max(.0001, THREE.MathUtils.smootherstep(elapsed, 1130, 1740));
+    const selected = this.inspectModeEnabled ? undefined : this.latestScrollRig?.world;
+    const compactHome = (stacked || landscapePhone) && blend > .05 && !this.inspectModeEnabled;
+    let focus = 0;
+    for (const id of ['agency','studio','training','podcast'] as const) {
+      const target = selected === id ? 1 : 0;
+      const weight = this.motionEnabled && dt ? THREE.MathUtils.damp(this.worldWeight[id],target,5.8,dt) : target;
+      this.worldWeight[id] = Math.abs(weight-target)<.001 ? target : weight;
+      focus += this.worldWeight[id];
+    }
+    focus = Math.min(1,focus);
     for (const world of this.worlds) {
       const spec = WORLD_SPECS.find(item => item.id === world.id)!;
       if (world.id === 'core') {
         const size = stacked
           ? Math.min(0.75, width / height * 1.65, Math.max(0.48, 0.9 - 190 / height))
           : landscapePhone ? 0.87 : Math.min(1.08, width / height * 0.78);
-        world.group.scale.setScalar(THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
+        world.group.visible = focus < .999;
+        world.group.scale.setScalar(Math.max(.001,1-focus) * THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
         continue;
       }
       const {x, y, z} = spec.position;
@@ -1012,14 +1088,36 @@ export class SimahUniverseEngine {
         THREE.MathUtils.lerp(THREE.MathUtils.lerp(y, z > 0 ? -1.35 : 5, compact), z > 0 ? -1.6 : 4.65, blend),
         THREE.MathUtils.lerp(z * (1 - compact), 0, blend),
       );
-      const orbitScale = Math.min(0.61, width / height * 0.37);
-      world.group.scale.setScalar(THREE.MathUtils.lerp(1 - compact * 0.1, orbitScale, blend));
+      const amount = this.worldWeight[world.id];
+      const other = Math.max(0,focus-amount);
+      let scale = THREE.MathUtils.lerp(1 - compact * 0.1, Math.min(.61,width/height*.37), blend);
+      if (compactHome) {
+        const factor = stacked ? Math.min(1,width/height*2.25,height/720) : .93;
+        world.group.position.set(
+          THREE.MathUtils.lerp(x,side*1.72*factor,blend),
+          THREE.MathUtils.lerp(y,1.35+(z>0?-1:1)*2.12*factor,blend),
+          z*(1-blend));
+        scale = THREE.MathUtils.lerp(1,.36*factor,blend);
+      }
+      const pos = world.group.position;
+      pos.set(pos.x*(1-amount),THREE.MathUtils.lerp(pos.y,1.35,amount),pos.z*(1-amount));
+      const size = stacked ? Math.min(1.03,width/height*1.96) : landscapePhone ? 1.03 : 1.53;
+      world.group.visible=other < .999;
+      const hovered = !selected && this.hoveredWorldId===world.id && blend>.8;
+      const progress = this.motionEnabled ? THREE.MathUtils.clamp(
+        this.hoverProgress[world.id] + (hovered ? 1 : -1) * dt / .3, 0, 1
+      ) : 0;
+      this.hoverProgress[world.id] = progress;
+      const zoom = 1 + .045 * THREE.MathUtils.smoothstep(progress, 0, 1);
+      world.hitProxy.scale.set(blend>.8 && !selected ? 1.65:1, 1, 1);
+      world.group.scale.setScalar(THREE.MathUtils.lerp(scale*orbitReveal,size,amount) * Math.max(.001,1-other) * zoom);
     }
     this.conduits.group.visible = blend < 0.05 && compact < 0.05;
   }
 
   private renderFrame(delta: number, camDelta = delta): void {
     if (this.contextLost) return;
+
 
     if (this.motionEnabled) {
       this.elapsedSeconds += delta;
@@ -1047,7 +1145,7 @@ export class SimahUniverseEngine {
     }
 
     if (this.isTransitioningCamera) {
-      const lambda = this.isSoftwareGl ? 9.5 : 5.6;
+      const lambda = this.mouseOrbit?.moved ? 22 : this.isSoftwareGl ? 9.5 : 5.6;
       const step = camDelta;
       this.camera.position.x = THREE.MathUtils.damp(
         this.camera.position.x,
@@ -1111,6 +1209,7 @@ export class SimahUniverseEngine {
 
     if (this.universeGroup.visible) {
       for (const w of this.worlds) {
+        w.lightLogo?.(this.hoveredWorldId === w.id);
         w.update(this.elapsedSeconds, delta, this.motionEnabled, this.camera);
       }
       this.conduits.update(this.elapsedSeconds, this.motionEnabled);
@@ -1182,7 +1281,50 @@ export class SimahUniverseEngine {
       this.callbacks.onHoverWork?.(null);
     }
 
-    this.renderer.render(this.scene, this.camera);
+    const intro = this.intro;
+    if (intro?.open && !intro.dataset.skip) {
+      this.frameEmblem(intro);
+      this.renderer.render(this.scene, this.camera);
+      // Restore the normal projection for hit testing, controls and subsequent frames.
+      this.camera.updateProjectionMatrix();
+      if (!intro.dataset.ready) intro.dataset.ready = 'true';
+    } else {
+      this.intro = null;
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  private frameEmblem(intro: HTMLDialogElement): void {
+    const elapsed = performance.now() - Number(intro.dataset.depart || performance.now());
+    const pullback = THREE.MathUtils.smootherstep(elapsed, 660, 1800);
+    if (pullback === 1) return;
+    const emblem = this.worlds[0].group.getObjectByName('core-emblem');
+    if (!emblem) return;
+    const {clientWidth: width, clientHeight: height} = this.container;
+    if (!width || !height) return;
+    if (!this.introFrame || width !== this.introFrame.width || height !== this.introFrame.height) {
+      const ink = intro.querySelector<SVGUseElement>('.facet')?.getBoundingClientRect();
+      if (!ink?.width) return;
+      const rect = this.container.getBoundingClientRect();
+      this.introFrame = {
+        width, height, span: ink.width / width,
+        x: (2 * (ink.left - rect.left) + ink.width) / width - 1,
+        y: 1 - (2 * (ink.top - rect.top) + ink.height) / height,
+      };
+    }
+    const frame = this.introFrame;
+    const center = emblem.getWorldPosition(new THREE.Vector3()).project(this.camera);
+    const edge = emblem.localToWorld(new THREE.Vector3(1.52, 0, 0)).project(this.camera);
+    const zoom = frame.span / Math.max(.001, Math.abs(edge.x - center.x));
+    // Match the SVG's bounds in clip space, then widen the lens and restore
+    // the responsive off-axis hero framing as one continuous camera move.
+    const lens = THREE.MathUtils.lerp(zoom, 1, pullback);
+    const p = this.camera.projectionMatrix.elements;
+    p[0] *= lens;
+    p[5] *= lens;
+    p[8] = p[8] * lens - (frame.x - center.x * zoom) * (1 - pullback);
+    p[9] = p[9] * lens - (frame.y - center.y * zoom) * (1 - pullback);
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
   }
 
   private afterDraw(next: () => void): void {
@@ -1234,6 +1376,11 @@ export class SimahUniverseEngine {
     }
     const now = performance.now();
     const realDelta = Math.max((now - this.lastFrameMs) / 1000, 0.001);
+    // The opening is opaque until departure. Keep a warm frame for a quick skip.
+    if (this.intro?.open && !this.intro.dataset.depart && !this.intro.dataset.skip && realDelta < 0.12) {
+      this.rafId = requestAnimationFrame(this.tick);
+      return;
+    }
     // Keep input responsive, but avoid rendering slow orbital motion at 120/144 Hz.
     const resting = !this.inspectModeEnabled && !this.isTransitioningCamera &&
       !this.hoveredServiceId && !this.hoveredWorkId && now - this.lastHoverCheckMs > 350;
@@ -1265,6 +1412,7 @@ export class SimahUniverseEngine {
     dom.removeEventListener('pointerleave', this.handlePointerLeave);
     dom.removeEventListener('pointerdown', this.handlePointerDown);
     dom.removeEventListener('pointerup', this.handlePointerUp);
+    dom.removeEventListener('lostpointercapture', this.cancelMouseOrbit);
     dom.removeEventListener('webglcontextlost', this.handleContextLost);
     dom.removeEventListener('webglcontextrestored', this.handleContextRestored);
 

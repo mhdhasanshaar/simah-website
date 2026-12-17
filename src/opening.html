@@ -1,0 +1,125 @@
+<!-- opening:start -->
+<style id="simah-opening-style">
+@font-face{font-family:"Thmanyah Serif Display";src:url(/FONTS/thmanyahserifdisplay-Medium.otf) format("opentype");font-weight:500;font-display:swap}
+#simah-intro{--size:min(72vw,56vh);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;border:0;padding:0;margin:0;background:transparent;color:#ffe5ac;touch-action:none;font-family:"Thmanyah Serif Display",serif}
+#simah-intro::backdrop{background:transparent}
+#simah-intro .night{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,#241025 0%,#100917 30%,#060509 68%)}
+#simah-intro .sketch{position:absolute;top:44%;left:50%;width:var(--size);aspect-ratio:1;translate:-50% -50%}
+#simah-intro svg{width:100%;height:100%;overflow:visible}
+#simah-intro .draft{animation:ink 1.48s cubic-bezier(.27,.58,.23,1) both;stroke-dasharray:1;stroke-width:4;stroke:#f6d79d;fill:none}
+#simah-intro .guides{animation:measure 2.45s ease both;transform-origin:600px 560px}
+#simah-intro .facet{animation:alloy 1.15s .64s ease both}
+#simah-intro .relief{animation:lift 1.3s .73s ease both}
+#simah-intro .light{animation:glint 1.42s 1.08s ease-in-out both}
+#simah-intro .dust{animation:drift 2.75s ease-out both;transform-origin:600px 560px}
+#simah-intro .motto{position:absolute;top:calc(44% + var(--size)*.335);width:100%;text-align:center;white-space:nowrap;font:500 clamp(30px,min(7.6vw,5.6vh),52px)/1.7 "Thmanyah Serif Display",serif;color:#fff4df;animation:motto 1.75s .97s both}
+#simah-intro button{position:absolute;left:max(5vw,16px);bottom:max(4vh,env(safe-area-inset-bottom),16px);min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;color:#dfd3cb;background:none;font:500 17px "Thmanyah Serif Display",serif;cursor:pointer;border:none}
+#simah-intro button:after{content:"";width:28px;height:1px;background:#d8b579}
+#simah-intro button:hover{color:#ffe1a0}
+#simah-intro button:focus:not(:focus-visible){outline:none}
+@keyframes ink{from{stroke-dashoffset:1}65%{opacity:1}to{stroke-dashoffset:0;opacity:0}}
+@keyframes measure{0%{opacity:0;transform:scale(.82) rotate(-12deg)}28%{opacity:.68}100%{opacity:0;transform:scale(1.09)}}
+@keyframes alloy{0%{opacity:0}100%{opacity:1}}
+@keyframes lift{from{transform:translate(0,0);opacity:0}to{transform:translate(-3px,10px);opacity:1}}
+@keyframes glint{from{transform:translateX(-700px)}to{transform:translateX(1500px)}}
+@keyframes drift{0%{opacity:0;transform:scale(.62)}45%{opacity:.85}to{opacity:0;transform:scale(1.42) rotate(9deg)}}
+@keyframes motto{0%{opacity:0;transform:translateY(14px);clip-path:inset(0 0 0 100%)}36%,76%{opacity:1;transform:none;clip-path:inset(0)}100%{opacity:0;transform:translateY(-8px);clip-path:inset(0)}}
+#simah-intro[open]:not([data-skip]) ~ #root [data-site-content]{opacity:0;transition:none}
+#simah-intro[open][data-depart]:not([data-skip]) ~ #root [data-site-content]{animation:simah-copy .62s 1.17s ease-out both}
+@keyframes simah-copy{from{opacity:0}to{opacity:1}}
+</style>
+<dialog id="simah-intro" aria-label="سِمة">
+  <div class="night"></div>
+  <div class="sketch" aria-hidden="true">
+    <svg viewBox="0 -40 1200 1200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <g id="simah-ink"><!-- emblem --></g>
+        <linearGradient id="simah-metal" x2=".28" y2="1">
+          <stop stop-color="#fff3cd"/><stop offset=".31" stop-color="#d69748"/>
+          <stop offset=".53" stop-color="#ffe4a0"/><stop offset=".79" stop-color="#c88a44"/><stop offset="1" stop-color="#ffe6aa"/>
+        </linearGradient>
+        <linearGradient id="simah-glint">
+          <stop stop-color="#fff" stop-opacity="0"/><stop offset=".52" stop-color="#fff8d8" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="simah-sheen" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="1200"><use href="#simah-ink" fill="white"/></mask>
+      </defs>
+      <g class="guides" fill="none" stroke="#cfac78" stroke-width="1.7">
+        <circle cx="600" cy="560" r="533" stroke-opacity=".44"/>
+        <circle cx="600" cy="560" r="561" stroke-dasharray="2 28"/>
+        <path d="M-98 694L1212 100M12 1082L1310 493M-200 363H1400M-120 803H1320M202 125V892M997 164V932" stroke-opacity=".42"/>
+        <g fill="#e2bb80"><circle cx="202" cy="363" r="6"/><circle cx="997" cy="363" r="6"/><circle cx="202" cy="803" r="6"/><circle cx="997" cy="803" r="6"/></g>
+      </g>
+      <g class="dust" fill="#ecbe82"></g>
+      <use class="draft" href="#simah-ink"/>
+      <use class="relief" href="#simah-ink" fill="#813261" stroke="#a76b43" stroke-width="3"/>
+      <use class="facet" href="#simah-ink" fill="url(#simah-metal)" stroke="#ffdf97" stroke-width="2"/>
+      <g mask="url(#simah-sheen)"><g class="light"><rect x="0" width="420" height="1150" transform="skewX(-19)" fill="url(#simah-glint)"/></g></g>
+    </svg>
+  </div>
+  <div class="motto" autofocus tabindex="-1" style="outline:none">سموُ وإتقان</div>
+  <button type="button">تخطّي</button>
+</dialog>
+<script>
+(() => {
+  const intro = document.getElementById('simah-intro');
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const clear = () => {
+    intro.remove();
+    document.getElementById('simah-opening-style')?.remove();
+  };
+  if (location.pathname !== '/' || (location.hash && location.hash !== '#hero') ||
+      media.matches || !intro.showModal || !intro.animate ||
+      performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return clear();
+
+  const sketch = intro.querySelector('.sketch');
+  const dust = intro.querySelector('.dust');
+  for (let i=0; i<28; i++) {
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    const angle = i * 2.4, radius = 520 + (i*177)%450;
+    dot.setAttribute('cx', 600 + Math.cos(angle)*radius);
+    dot.setAttribute('cy', 560 + Math.sin(angle)*radius*.76);
+    dot.setAttribute('r', 1.5 + i%4);
+    if (i%3) dot.setAttribute('fill','#b376b5');
+    dust.append(dot);
+  }
+  intro.showModal();
+  const start = performance.now();
+  const events = new AbortController();
+  const opts = {signal:events.signal};
+  function finish() {
+    events.abort();
+    clearTimeout(limit);
+    intro.close();
+    clear();
+  }
+  const limit = setTimeout(finish, 6600);
+  window.addEventListener('pagehide',finish,opts);
+  function skip() {
+    if (events.signal.aborted) return;
+    events.abort();
+    intro.dataset.skip = "true";
+    intro.animate([{opacity:1},{opacity:0}],{duration:media.matches?0:170,fill:'forwards'}).onfinish=finish;
+  }
+  intro.querySelector('button').addEventListener('click',skip,opts);
+  intro.addEventListener('cancel',e=>{e.preventDefault();skip()},opts);
+  window.addEventListener('hashchange',skip,opts);
+  window.addEventListener('wheel',skip,{...opts,passive:true});
+  window.addEventListener('touchmove',skip,{...opts,passive:true});
+  media.addEventListener('change',skip,opts);
+  function dissolve() {
+    if (events.signal.aborted) return;
+    if (!intro.dataset.ready && !intro.dataset.fallback && performance.now()-start < 4200)
+      return setTimeout(dissolve,80);
+    if (!intro.dataset.ready) return skip();
+    // Only the lighting changes here. The camera takes over after the ink clears.
+    intro.dataset.depart = performance.now();
+    sketch.animate([{opacity:1},{opacity:0}],{delay:130,duration:480,fill:'forwards'});
+    intro.querySelector('.night').animate([{opacity:1},{opacity:0}],
+      {duration:650,easing:'ease-in-out',fill:'forwards'});
+    intro.querySelector('button').animate([{opacity:1},{opacity:0}],
+      {delay:1420,duration:390,fill:'forwards'}).onfinish=finish;
+  }
+  setTimeout(dissolve,2420);
+})();
+</script>
+<!-- opening:end -->

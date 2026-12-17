@@ -1,4 +1,4 @@
-import {filterExhibitionWorks} from './selectedWorksData';
+import {filterExhibitionWorks} from './selectedWorksData.ts';
 import type {DivisionId} from './universeData';
 
 export type Work = {
@@ -52,6 +52,6 @@ export const lesson=video('RkEp-DbWDxs','خمسة اختصارات لتسريع 
 export const accounts:Record<DivisionId,Record<string,string>> = {
   agency:{'إنستغرام':'https://www.instagram.com/simahagency/','فيسبوك':'https://www.facebook.com/SimahAgency/','يوتيوب':'https://www.youtube.com/@SimahAgency','بيهانس':'https://www.behance.net/simah-agency','لينكدإن':'https://www.linkedin.com/company/simahagency','واتساب':'https://wa.me/963989444155'},
   studio:{'إنستغرام':'https://www.instagram.com/simah.studio_/','فيسبوك':'https://www.facebook.com/StudioSimah/','واتساب الحجز':'https://wa.me/963989444177'},
-  training:{'إنستغرام':'https://www.instagram.com/simah.training.center/','لينكدإن':'https://linkedin.com/company/simahtraining'},
+  training:{'فيسبوك':'https://www.facebook.com/SimahTraining/','إنستغرام':'https://www.instagram.com/simah.training.center/','لينكدإن':'https://linkedin.com/company/simahtraining','واتساب المركز':'https://wa.me/963989444196'},
   podcast:{'إنستغرام':'https://www.instagram.com/simahpodcast/','فيسبوك':'https://www.facebook.com/simahpodcastt/'},
 };

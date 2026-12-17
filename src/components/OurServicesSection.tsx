@@ -8,7 +8,6 @@ import { DivisionId, Locale, WORLD_SPECS } from '../config/universeData';
 import { serviceExamples } from '../config/serviceExamples';
 import '../styles/services.css';
 
-const divisions = WORLD_SPECS.filter(world => world.id === 'agency' || world.id === 'studio');
 interface Props {
   locale: Locale;
   onOpenServiceRoute: (routePath: string) => void;
@@ -48,9 +47,9 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
   );
 }
 
-export function OurServicesSection(props: Props & { division: DivisionId; setDivision: (id: DivisionId) => void }) {
+export function OurServicesSection(props: Props & { division: DivisionId }) {
   const {locale} = props;
-  const {division, setDivision} = props;
+  const {division} = props;
   const [selected, setSelected] = useState(0);
   const services = getServicesByDivision(division);
   useLayoutEffect(() => setSelected(0), [division]);
@@ -62,17 +61,10 @@ export function OurServicesSection(props: Props & { division: DivisionId; setDiv
       <div className="mx-auto max-w-7xl">
         <div className="showroom-intro">
           <div>
-            <SectionLabel index={SERVICES_SECTION_COPY.index} label={SERVICES_SECTION_COPY.kicker[locale]} />
+            <SectionLabel index={SERVICES_SECTION_COPY.index} label={division==="studio"?"خدمات التصوير والإنتاج":SERVICES_SECTION_COPY.kicker[locale]} />
             <h2 className="ar-heading">{SERVICES_SECTION_COPY.headline[locale]}</h2>
           </div>
-          <div className="division-filter" role="group" aria-label={SERVICES_SECTION_COPY.divisionFilterAria[locale]}>
-            {divisions.map(world => (
-              <button key={world.id} aria-pressed={division === world.id}
-                onClick={() => {setSelected(0); setDivision(world.id as DivisionId);}}>
-                {world.name[locale]}
-              </button>
-            ))}
-          </div>
+
         </div>
         <div className="showroom-layout">
           <div className="service-picker" role="group" aria-label={ar ? 'اختيار الخدمة' : 'Services'}>

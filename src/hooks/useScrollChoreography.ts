@@ -30,6 +30,12 @@ export function useScrollChoreography({
     const root = rootRef.current;
     if (!root) return;
 
+    setGalleryBlend(0);
+    setGalleryProgress(0);
+    if (window.scrollY < 2) {
+      setActiveSection('hero');
+      setScrollProgress(0);
+    }
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,6 +48,7 @@ export function useScrollChoreography({
       const servicesEl = root.querySelector<HTMLElement>(
         '[data-section="our-services"]',
       );
+      const journeyEnd = servicesEl ?? root.querySelector<HTMLElement>('#our-worlds, #division-journal');
       const worksEl = root.querySelector<HTMLElement>(
         '[data-section="selected-works"]',
       );
@@ -51,10 +58,10 @@ export function useScrollChoreography({
 
       // 1. Main SIMAH Universe camera choreography: spans Hero through Our Services
       // cleanly without being distorted by Selected Works runway length.
-      if (heroEl && servicesEl) {
+      if (heroEl && journeyEnd) {
         ScrollTrigger.create({
           trigger: heroEl,
-          endTrigger: servicesEl,
+          endTrigger: journeyEnd,
           start: 'top top',
           end: 'bottom 45%',
           onUpdate: (self) => {
