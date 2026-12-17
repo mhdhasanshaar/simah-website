@@ -1,0 +1,59 @@
+/* React Bits BlurText, ShinyText and GradualBlur adapted to Simah's
+   existing GSAP reveals and native Arabic text. No extra render loop. */
+@keyframes simah-focus {
+  from {opacity:.12; filter:blur(var(--focus-radius, 5px)); translate:0 8px}
+  to {opacity:1; filter:none; translate:0 0}
+}
+@keyframes simah-sheen {
+  from {background-position:0% center}
+  to {background-position:100% center}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .simah-focus-pending {opacity:0}
+  .hero-message h1, .hero-intro, .simah-focus-in,
+  [data-active-view] h1:not([data-reveal-lines]), [data-active-view] h1 + p {
+    animation:simah-focus .72s cubic-bezier(.22,.7,.25,1) backwards;
+  }
+  .hero-intro, p.simah-focus-in, [data-active-view] h1 + p {
+    --focus-radius:2.5px;
+    animation-delay:.1s;
+  }
+  /* Wait for the opening film instead of playing behind the dialog. */
+  #simah-intro[open] ~ #root .hero-message :is(h1, em, .hero-intro) {
+    animation-play-state:paused;
+  }
+}
+
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  @supports (background-clip:text) or (-webkit-background-clip:text) {
+    h1 em, .simah-focus-in .simah-accent, .simah-focus-in .ar-display-swash,
+    [data-line-revealed="1"] .ar-display-swash, [data-active-view] h1 .ar-display-swash {
+      background-image:linear-gradient(112deg, currentColor 39%, #fff1ce 47%, #fff 50%, #fff1ce 53%, currentColor 61%);
+      background-size:300% 100%;
+      background-repeat:no-repeat;
+      -webkit-background-clip:text;
+      background-clip:text;
+      -webkit-text-fill-color:transparent;
+      animation:simah-sheen 1.65s .64s ease-in-out backwards;
+    }
+  }
+}
+
+/* Fade the existing header blur out over a narrow strip below the bar. */
+@supports (backdrop-filter:blur(1px)) and (mask-image:linear-gradient(black,transparent)) {
+  .world-header::before, .site-header[data-compact=true]::before {
+    content:"";
+    position:absolute;
+    inset:0 0 -24px;
+    pointer-events:none;
+    z-index:-1;
+    backdrop-filter:blur(12px);
+    mask-image:linear-gradient(black calc(100% - 24px), #0007 calc(100% - 15px), transparent);
+  }
+  @media (max-width:640px) {
+    .world-header::before, .site-header[data-compact=true]::before {
+      bottom:-16px;
+      backdrop-filter:blur(7px);
+    }
+  }
+}

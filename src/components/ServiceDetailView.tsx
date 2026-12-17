@@ -83,25 +83,6 @@ export function ServiceDetailView({
         );
       }
 
-      const heroTexts = gsap.utils.toArray<HTMLElement>(
-        '[data-service-hero-text]',
-        root,
-      );
-      if (heroTexts.length) {
-        gsap.fromTo(
-          heroTexts,
-          { y: 18, opacity: 0.82 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.48,
-            stagger: 0.05,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          },
-        );
-      }
-
       const blocks = gsap.utils.toArray<HTMLElement>(
         '[data-service-reveal]',
         root,

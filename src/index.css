@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/typography.css";
+@import "./styles/focus.css";
 
 :root {
   /* SIMAH Brand Identity Tokens */

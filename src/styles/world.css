@@ -1,5 +1,5 @@
 .world-header,.world-about,.world-method,.world-journal,.world-choices,.hero-foot a,.division-hero a{pointer-events:auto}
-.world-header{position:fixed;inset:0 0 auto;z-index:42;display:flex;align-items:center;padding:0 4vw;background:#09070ee8;border-bottom:1px solid #fff1;color:#dfd7e1;font-size:14px;backdrop-filter:blur(16px)}
+.world-header{position:fixed;inset:0 0 auto;z-index:42;display:flex;align-items:center;padding:0 4vw;background:#09070ee8;border-bottom:1px solid #fff1;color:#dfd7e1;font-size:14px}
 .world-header a,.world-header button,.world-header nav,.hero-foot a,.division-hero a,.world-choices a{display:flex;align-items:center;gap:10px;min-height:48px}
 .world-header button,.world-header>a:first-child{width:44px;justify-content:center}
 .world-header button{margin-inline-start:auto}

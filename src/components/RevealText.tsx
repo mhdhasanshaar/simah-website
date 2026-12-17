@@ -115,10 +115,12 @@ export function RevealText({
             gsap.killTweensOf(self.lines);
             activeTween = gsap.fromTo(
               self.lines,
-              { y: cfg.startY, opacity: 0 },
+              { y: cfg.startY, opacity: 0, filter: variant === "headline" ? "blur(5px)" : "blur(2px)" },
               {
                 y: 0,
                 opacity: 1,
+                filter: 'blur(0px)',
+                clearProps: 'filter',
                 duration: cfg.duration,
                 stagger: cfg.stagger,
                 delay,

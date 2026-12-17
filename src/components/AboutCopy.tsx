@@ -103,7 +103,7 @@ export function AboutCopy({text, title = false}: {text: string; title?: boolean}
       <span className="sr-only select-none">{text}</span>
       <span aria-hidden="true">
         {lines.map((line,i) => <span key={i} style={{display:'block'}}>
-          {title && i === 0 ? <><span className="text-[#e7c787]">{line.split(' ')[0]}</span>{line.slice(line.indexOf(' '))}</> : line}
+          {title && i === 0 ? <><span className="simah-accent text-[#e7c787]">{line.split(' ')[0]}</span>{line.slice(line.indexOf(' '))}</> : line}
         </span>)}
       </span>
     </Tag>

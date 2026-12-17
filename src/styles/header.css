@@ -7,7 +7,7 @@
   color: #f9f4f6;
   pointer-events: auto;
   background: linear-gradient(#08060e94, #08060d12);
-  transition: background-color .32s, backdrop-filter .32s;
+  transition: background-color .32s;
 }
 .site-header::after {
   content: '';
@@ -19,7 +19,6 @@
 .site-header[data-compact=true] {
   --header-height: 2.75rem;
   background-color: #09070ed9;
-  backdrop-filter: blur(1.125rem);
 }
 .inner-header {position: sticky; z-index: 30;}
 .header-row, .menu-row {

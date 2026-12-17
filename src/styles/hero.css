@@ -66,10 +66,6 @@
   .hero-foot {bottom:4px;padding-top:0;}
   [data-static-scene="true"] #hero::before {left:4%;width:40%;height:65%;top:17%;background-size:80% auto,cover;}
 }
-@media (prefers-reduced-motion:no-preference) {
-  .hero-message {animation:hero-arrive .75s ease-out both;}
-  @keyframes hero-arrive {from {transform:translateY(14px);opacity:.45;}}
-}
 
 [data-static-scene="true"] [data-inspect] {display:none;}
 [data-static-scene="true"] .simah-hero::before {

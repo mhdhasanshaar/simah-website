@@ -162,6 +162,28 @@ export function useScrollChoreography({
       if (!prefersReducedMotion) {
         const isRtl = locale === 'ar';
 
+        // Existing SplitText blocks own their line animation. Reveal other
+        // editorial blocks intact so Arabic shaping and reading order survive.
+        if ('IntersectionObserver' in window) {
+          const focusObserver = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.replace('simah-focus-pending', 'simah-focus-in');
+              focusObserver.unobserve(entry.target);
+            }
+          }, {rootMargin: '0px 0px -3% 0px'});
+          const blocks = root.querySelectorAll(
+            'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p'
+          );
+          for (const el of blocks) {
+            if (el.closest('[data-reveal-lines], .simah-focus-in, [data-reveal-item]')) continue;
+            el.classList.add('simah-focus-pending');
+            focusObserver.observe(el);
+          }
+          revealCleanups.push(() => blocks.forEach(el => el.classList.remove('simah-focus-pending')));
+          revealObservers.push(focusObserver);
+        }
+
         const scheduleReveal = (
           targetsOrResolver:
             | HTMLElement

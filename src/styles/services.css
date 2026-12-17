@@ -52,7 +52,7 @@
 }
 @media (prefers-reduced-motion:no-preference) {
  .service-art svg {animation:crest-arrive .75s ease-out;}
- .stage-copy {animation:hero-arrive .4s ease-out;}
+ .stage-copy :is(h3,p) {--focus-radius:2px;animation:simah-focus .42s ease-out;}
  .service-stack {animation:stack-arrive .45s ease-out;transition:transform .45s;}
  @keyframes stack-arrive {from {opacity:0;translate:0 12px;}}
  @keyframes crest-arrive {from {transform:scale(.72) rotate(-22deg);opacity:.2;}}
