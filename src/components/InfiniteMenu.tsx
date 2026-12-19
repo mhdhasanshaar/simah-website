@@ -27,6 +27,7 @@ export interface InfiniteMenuProps {
 }
 
 type Engine = { loadItems: (list: InfiniteMenuItem[]) => void; wake: () => void };
+const LIGHT_LIMIT = 18;
 
 const VERTEX = `#version 300 es
 in vec2 aCorner;
@@ -613,10 +614,56 @@ const InfiniteMenu = ({
       }
     };
 
+    // Project the anchors only when the gallery draws. CSS handles the drift
+    // between frames so idle particles never wake the WebGL renderer.
+    const lights = Array.from(root.querySelectorAll<HTMLElement>('.orbit-light'));
+    const anchors = new Map<number,HTMLElement>();
+    const free = lights.slice();
+    const placeLights = (f: number) => {
+      if (reduce || !state.started) return;
+      const limit = state.width < 700 ? 10 : LIGHT_LIMIT;
+      const radius = tileRadius();
+      const visibleAnchors = new Set<number>();
+      for (let i=0; i<state.tiles.length; i++) {
+        const [x,y,z] = rotate(state.orientation,state.tiles[i]);
+        if (z < .68) continue;
+        const scale = state.height * f / (2 * (state.camera - z * RADIUS));
+        const [w,h] = sizes[state.assign[i]] ?? [1,1];
+        const focus = clamp((z-.964)/.036,0,1);
+        const size = radius * scale * (.5+.5*z) * (1+.32*focus*focus*(3-2*focus));
+        for (let j=0; j<2; j++) {
+          const angle = i*2.4 + j*2.8;
+          const dx = Math.cos(angle), dy = Math.sin(angle);
+          const edge = size / Math.max(Math.abs(dx)/w,Math.abs(dy)/h);
+          const gap = 16 + (i*13+j*23)%32;
+          const left = state.width/2 + x*RADIUS*scale + dx*(edge+gap);
+          const top = state.height/2 - y*RADIUS*scale + dy*(edge+gap);
+          if (left < -30 || left > state.width+30 || top < -30 || top > state.height+30) continue;
+          const key = i*2+j;
+          let light = anchors.get(key);
+          if (!light) {
+            if (anchors.size >= limit) continue;
+            light = free.pop()!;
+            anchors.set(key, light);
+          }
+          visibleAnchors.add(key);
+          light.style.transform = `translate3d(${left}px,${top}px,0)`;
+          light.style.opacity = String(state.reveal * clamp((z-.68)*3,0,.9));
+        }
+      }
+      for (const [key, light] of anchors) {
+        if (visibleAnchors.has(key) && anchors.size <= limit) continue;
+        light.style.opacity='0';
+        free.push(light);
+        anchors.delete(key);
+      }
+    };
+
     const render = () => {
       const s = settingsRef.current;
       const aspect = state.width / state.height;
       const f = 1 / Math.tan(FOV / 2);
+      placeLights(f);
       const near = 0.05;
       const far = 50;
       const projection = new Float32Array([
@@ -823,6 +870,11 @@ const InfiniteMenu = ({
   return (
     <div ref={rootRef} className="infinite-menu" tabIndex={0} role="group"
       aria-label="معرض الصور المداري، استخدم الأسهم للتنقل ومفتاح الإدخال لتكبير الصورة">
+      <div className="orbit-lights" aria-hidden="true" data-paused={!autoplay}>
+        {Array.from({length:LIGHT_LIMIT},(_,i)=>
+          <i className="orbit-light" key={i} style={{animationDelay:`-${i*1.73}s`}}/>
+        )}
+      </div>
       <canvas ref={canvasRef} />
     </div>
   );
