@@ -180,23 +180,35 @@ textarea:focus-visible {
   animation: simahOrbitSpin 6.5s linear infinite;
 }
 
-/* Persistent bottom viewport obsidian fade (GPU-promoted, zero WebGL compositor flicker) */
 .simah-bottom-progressive-blur {
-  height: clamp(88px, 12.5vh, 124px);
+  position:fixed;
+  inset:auto 0 0;
+  height:clamp(54px,11svh,112px);
+  z-index:49;
+  pointer-events:none;
+  user-select:none;
 }
-
-.simah-blur-obsidian-fade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgba(6, 5, 9, 0) 0%,
-    rgba(6, 5, 9, 0.14) 28%,
-    rgba(6, 5, 9, 0.38) 54%,
-    rgba(6, 5, 9, 0.72) 80%,
-    rgba(6, 5, 9, 0.94) 100%
-  );
+.simah-bottom-progressive-blur[data-compact=true] {height:min(5svh,46px)}
+.simah-bottom-progressive-blur span,.simah-bottom-progressive-blur::after {
+  position:absolute;inset:0;
+}
+.simah-bottom-progressive-blur::after {
+  content:"";
+  background:linear-gradient(transparent 25%,#06050918 65%,#06050966);
+}
+.simah-bottom-progressive-blur .blur-small,
+.simah-bottom-progressive-blur[data-hidden=true],
+body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur {display:none}
+@media(max-width:720px),(pointer:coarse) {
+  .simah-bottom-progressive-blur {height:min(8svh,64px)}
+  .simah-bottom-progressive-blur .blur-wide {display:none}
+  .simah-bottom-progressive-blur .blur-small {display:block}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .simah-bottom-progressive-blur {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .simah-bottom-progressive-blur {transition:height .3s ease}
 }
 
 /* Line-by-line upward fade motion without clipping masks */

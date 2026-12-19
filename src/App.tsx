@@ -919,7 +919,8 @@ function Site() {
       <SimahDiamondSweep ref={sweepRef} onSweepingChange={setIsSweeping} />
 
       <BottomProgressiveBlur
-        isHidden={activeSection === 'hero' || activeSection === 'lets-create' || Boolean(activeModalWork) || isSweeping}
+        compact={!isOverlayOpen && activeSection === 'hero'}
+        isHidden={(!isOverlayOpen && activeSection === 'lets-create') || inspectMode || Boolean(activeModalWork) || isSweeping}
       />
 
       <SimahCrystalCursor
