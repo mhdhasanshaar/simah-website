@@ -1,3 +1,33 @@
+.orbit-tools,.orbit-tools button,.orbit-caption {
+  display:flex;align-items:center;gap:.7rem;
+}
+.orbit-tools {margin:1rem 0 .4rem;color:#c9bdcb;font-size:.88rem}
+.orbit-tools span {margin-inline-end:auto}
+.orbit-tools button,.orbit-caption {
+  min-height:44px;padding:.45rem 1rem;border-radius:2rem;
+  background:#21172499;border:1px solid #e8ce9c33;color:#efd29f;
+}
+.orbit-tools button {white-space:nowrap}
+.orbit-tools .orbit-pause {width:44px;justify-content:center;padding:0;flex-shrink:0}
+.orbit-tools svg,.orbit-caption svg {width:17px;height:17px;color:#edcf98}
+.orbit-tools button:hover,.orbit-caption:hover {border-color:#e8ce9c99}
+.orbit-stage {height:clamp(340px,64svh,740px);background:radial-gradient(ellipse,#56204366,transparent 71%)}
+.infinite-menu,.infinite-menu canvas {width:100%;height:100%;display:block}
+.infinite-menu:focus-visible {outline:1px solid #edcf98}
+.infinite-menu canvas {
+  cursor:grab;touch-action:pan-y pinch-zoom;
+  mask-image:radial-gradient(ellipse 54% 54%,black 57%,transparent 94%);
+}
+.infinite-menu canvas:active {cursor:grabbing}
+.orbit-caption {margin:.5rem auto;color:#fff4fb;gap:1rem}
+.orbit-caption span {font-size:.84rem;color:#edcf98;font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+  .orbit-stage {height:clamp(300px,105vw,52svh)}
+  .orbit-tools {flex-wrap:wrap;justify-content:center;font-size:.8rem}
+  .orbit-tools span {width:100%;text-align:center}
+  .orbit-caption {font-size:.86rem;gap:.6rem;padding-inline:.75rem}
+}
+@media(prefers-reduced-motion:reduce){.orbit-tools .orbit-pause {display:none}}
 .still-grid {
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));

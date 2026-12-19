@@ -1,7 +1,9 @@
 import {siteUrl} from '../sitePath';
-import {useRef, useState} from 'react';
-import {ChevronLeft, ChevronRight, X} from 'lucide-react';
+import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
+import {ChevronLeft, ChevronRight, Expand, Grid2X2, Orbit, Pause, Play, X} from 'lucide-react';
 import '../styles/stills.css';
+
+const InfiniteMenu = lazy(()=>import('./InfiniteMenu'));
 
 const categories = ['الكل','أطعمة ومشروبات','منتجات','بورتريه','فعاليات'];
 const shots: [number,number,string][] = [
@@ -35,23 +37,70 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
   const [index,setIndex] = useState(0);
   const modal = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
-  const list = shots.filter(([,kind])=>!category || category===kind);
+  const [active,setActive] = useState(0);
+  const [grid,setGrid] = useState(false);
+  const [unsupported,setUnsupported] = useState(false);
+  const [paused,setPaused] = useState(false);
+  const [open,setOpen] = useState(false);
+  const [ready,setReady] = useState(false);
+  const gallery = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const observer = new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){
+        setReady(true);
+        observer.disconnect();
+      }
+    },{rootMargin:'400px'});
+    observer.observe(gallery.current!);
+    return ()=>observer.disconnect();
+  },[]);
+  const list = useMemo(()=>shots.filter(([,kind])=>!category || category===kind),[category]);
+  const items = useMemo(()=>list.map(([key,,title])=>({
+    image:siteUrl('/stills/'+key+'-800.webp'), title
+  })),[list]);
+  const enlarge = (i:number)=>{
+    setIndex(i);
+    setOpen(true);
+    modal.current?.showModal();
+  };
+  const orbit = !grid && !unsupported;
   const [id,,alt] = list[index];
   const move = (step:number)=>setIndex(i=>(i+step+list.length)%list.length);
 
-  return <div className="stills" dir="rtl">
+  return <div ref={gallery} className="stills" dir="rtl">
     <div className="kind-filter" role="group" aria-label="تصنيف الصور">
       {categories.map((name,i)=><button key={name} aria-pressed={category===i}
-        onClick={()=>{setCategory(i);setIndex(0)}}>{name}</button>)}
+        onClick={()=>{setCategory(i);setIndex(0);setActive(0)}}>{name}</button>)}
     </div>
-    <div className="still-grid">
+    {!unsupported && <div className="orbit-tools">
+      {orbit && <span>اسحب لتصفّح الصور واضغط على الصورة الوسطى لتكبيرها</span>}
+      {orbit && <button className="orbit-pause" aria-label={paused?'تشغيل الحركة':'إيقاف الحركة'}
+        onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>}
+      <button onClick={()=>{setGrid(!grid);setActive(0)}}>
+        {orbit?<><Grid2X2/>عرض شبكي</>:<><Orbit/>عرض مداري</>}
+      </button>
+    </div>}
+    {orbit ? <>
+      <div className="orbit-stage">
+        {ready && <Suspense fallback={null}>
+          <InfiniteMenu key={category} items={items} tileSize={0.87} stretch={1}
+            roundness={0.17} autoplay={paused||open?0:2} dim={0.15} zoom={0.9}
+            grayscale={false} intro={false} onUnavailable={()=>setUnsupported(true)}
+            onActiveChange={(_,i)=>setActive(i)} onItemClick={(_,i)=>enlarge(i)}/>
+        </Suspense>}
+      </div>
+      <button className="orbit-caption" onClick={()=>enlarge(active)}>
+        <span dir="ltr">{active+1} / {list.length}</span>
+        {list[active][2]} <Expand/>
+      </button>
+    </> : <div className="still-grid">
       {list.slice(0,preview?6:undefined).map(([key,,description],i)=>
         <button key={key} className={[1,2,11,12].includes(key)?'portrait':''}
-          onClick={()=>{setIndex(i);modal.current?.showModal()}}>
+          onClick={()=>enlarge(i)}>
           <img loading="lazy" src={siteUrl('/stills/'+key+'-800.webp')} alt={description}/>
         </button>)}
-    </div>
-    <dialog className="still-view" ref={modal} aria-label="عرض الصور"
+    </div>}
+    <dialog className="still-view" ref={modal} aria-label="عرض الصور" onClose={()=>setOpen(false)}
       onKeyDown={e=>{
         e.stopPropagation();
         if(e.key==='ArrowLeft') move(1);
