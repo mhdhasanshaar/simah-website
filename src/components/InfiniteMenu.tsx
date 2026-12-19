@@ -31,6 +31,7 @@ type Engine = { loadItems: (list: InfiniteMenuItem[]) => void; wake: () => void 
 const VERTEX = `#version 300 es
 in vec2 aCorner;
 in vec4 aTile;
+in vec2 aSize;
 uniform vec4 uOrientation;
 uniform mat4 uProjection;
 uniform float uCamera;
@@ -53,7 +54,8 @@ void main() {
   vec3 tangent = normalize(cross(reference, center));
   vec3 bitangent = cross(center, tangent);
   float front = max(center.z, 0.0);
-  vec3 offset = (tangent * aCorner.x + bitangent * aCorner.y) * uTileRadius * mix(0.5, 1.0, front);
+  vec2 corner = aCorner * aSize;
+  vec3 offset = (tangent * corner.x + bitangent * corner.y) * uTileRadius * mix(0.5, 1.0, front);
   vec3 motion = cross(uSpin.xyz, center);
   float sweep = length(motion);
   if (sweep > 0.0001) {
@@ -61,7 +63,10 @@ void main() {
     float amount = min(0.9, uSpin.w * uStretch * 0.12) * sweep;
     offset += direction * dot(offset, direction) * amount;
   }
-  vec3 world = normalize(center * uRadius + offset) * uRadius * (1.0 + 0.003 * center.z);
+  // Flatten the selected print so its projected aspect matches the original.
+  float focus = smoothstep(0.964, 1.0, front);
+  vec3 curved = normalize(center * uRadius + offset) * uRadius;
+  vec3 world = mix(curved, center * uRadius + offset * 1.32, focus);
   gl_Position = uProjection * vec4(world.xy, world.z - uCamera, 1.0);
   // Keep overlapping tiles on distinct depth planes during the orbit.
   gl_Position.z = -center.z * 0.9 * gl_Position.w;
@@ -265,8 +270,12 @@ const InfiniteMenu = ({
     gl.bindBuffer(gl.ARRAY_BUFFER, tileBuffer);
     const tileLocation = gl.getAttribLocation(program, 'aTile');
     gl.enableVertexAttribArray(tileLocation);
-    gl.vertexAttribPointer(tileLocation, 4, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribPointer(tileLocation, 4, gl.FLOAT, false, 24, 0);
     gl.vertexAttribDivisor(tileLocation, 1);
+    const sizeLocation = gl.getAttribLocation(program, 'aSize');
+    gl.enableVertexAttribArray(sizeLocation);
+    gl.vertexAttribPointer(sizeLocation, 2, gl.FLOAT, false, 24, 16);
+    gl.vertexAttribDivisor(sizeLocation, 1);
     gl.bindVertexArray(null);
 
     const atlasTexture = gl.createTexture();
@@ -310,6 +319,17 @@ const InfiniteMenu = ({
     let visible = true;
     let alive = true;
 
+    const sizes: number[][] = [];
+    const updateTiles = () => {
+      const data = new Float32Array(state.count * 6);
+      state.tiles.forEach((tile, i) => {
+        const index = state.assign[i];
+        data.set([...tile, index, ...(sizes[index] ?? [1, 1])], i * 6);
+      });
+      gl.bindBuffer(gl.ARRAY_BUFFER, tileBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    };
+
     const layout = () => {
       const s = settingsRef.current;
       if (s.count === state.count) return;
@@ -334,10 +354,7 @@ const InfiniteMenu = ({
         state.assign[i] = pick;
         usage[pick] += 1;
       });
-      const data = new Float32Array(s.count * 4);
-      state.tiles.forEach((tile, i) => data.set([tile[0], tile[1], tile[2], state.assign[i]], i * 4));
-      gl.bindBuffer(gl.ARRAY_BUFFER, tileBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      updateTiles();
       let first = -1;
       let firstZ = -2;
       state.tiles.forEach((tile, i) => {
@@ -360,6 +377,7 @@ const InfiniteMenu = ({
 
     const loadItems = (list: InfiniteMenuItem[]) => {
       const request = ++atlas.request;
+      sizes.length = 0;
       const total = Math.max(1, list.length);
       atlas.cells = Math.ceil(Math.sqrt(total));
       atlas.cell = clamp(Math.floor(Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), root.clientWidth < 700 ? 1536 : 2560) / atlas.cells), 64, 512);
@@ -384,17 +402,12 @@ const InfiniteMenu = ({
         image.onload = () => {
           if (!alive || request !== atlas.request || !ctx) return;
           const size = atlas.cell;
-          const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
-          const width = image.naturalWidth * scale;
-          const height = image.naturalHeight * scale;
+          const longest = Math.max(image.naturalWidth, image.naturalHeight);
+          sizes[index] = [image.naturalWidth / longest, image.naturalHeight / longest];
           const x = (index % atlas.cells) * size;
           const y = Math.floor(index / atlas.cells) * size;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, y, size, size);
-          ctx.clip();
-          ctx.drawImage(image, x + (size - width) / 2, y + (size - height) / 2, width, height);
-          ctx.restore();
+          // Store the full frame. The vertex shader restores its proportions.
+          ctx.drawImage(image, x, y, size, size);
           atlas.dirty = true;
           done();
         };
@@ -476,8 +489,9 @@ const InfiniteMenu = ({
         const sx = (c[0] * RADIUS) / (depth * span);
         const sy = (c[1] * RADIUS) / (depth * span);
         const reach = (radius * (0.5 + 0.5 * c[2])) / (depth * span);
-        const distance = Math.hypot(sx - x, sy - y);
-        if (distance < reach && distance < bestDistance) {
+        const [w,h] = sizes[state.assign[i]] ?? [1,1];
+        const distance = Math.max(Math.abs(sx-x)/w, Math.abs(sy-y)/h);
+        if (distance < reach * (i === state.front ? 1.32 : 1) && distance < bestDistance) {
           bestDistance = distance;
           best = i;
         }
@@ -512,7 +526,10 @@ const InfiniteMenu = ({
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       layout();
-      if (atlas.dirty) uploadAtlas();
+      if (atlas.dirty) {
+        updateTiles();
+        uploadAtlas();
+      }
       if (state.started) state.reveal = Math.min(1, state.reveal + dt / (reduce ? 0.01 : 0.7));
       const minSide = Math.min(state.width, state.height);
 
@@ -636,7 +653,7 @@ const InfiniteMenu = ({
       gl.uniform4f(uniforms.uSpin, state.axis[0], state.axis[1], state.axis[2], reduce ? 0 : state.speed);
       gl.uniform1f(uniforms.uStretch, s.stretch);
       gl.uniform1f(uniforms.uCells, atlas.cells);
-      gl.uniform1f(uniforms.uInset, 2 / atlas.cell);
+      gl.uniform1f(uniforms.uInset, 0.5 / atlas.cell);
       gl.uniform1f(uniforms.uRoundness, s.roundness);
       gl.uniform1f(uniforms.uGrayscale, s.grayscale ? 1 : 0);
       gl.uniform1f(uniforms.uDim, s.dim * (0.45 + 0.55 * state.settle));

@@ -1,6 +1,6 @@
 import {siteUrl} from '../sitePath';
 import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
-import {ChevronLeft, ChevronRight, Expand, Grid2X2, Orbit, Pause, Play, X} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Grid2X2, Orbit, Pause, Play, X} from 'lucide-react';
 import '../styles/stills.css';
 
 const InfiniteMenu = lazy(()=>import('./InfiniteMenu'));
@@ -37,7 +37,6 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
   const [index,setIndex] = useState(0);
   const modal = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
-  const [active,setActive] = useState(0);
   const [grid,setGrid] = useState(false);
   const [unsupported,setUnsupported] = useState(false);
   const [paused,setPaused] = useState(false);
@@ -70,30 +69,26 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
   return <div ref={gallery} className="stills" dir="rtl">
     <div className="kind-filter" role="group" aria-label="تصنيف الصور">
       {categories.map((name,i)=><button key={name} aria-pressed={category===i}
-        onClick={()=>{setCategory(i);setIndex(0);setActive(0)}}>{name}</button>)}
+        onClick={()=>{setCategory(i);setIndex(0)}}>{name}</button>)}
     </div>
     {!unsupported && <div className="orbit-tools">
       {orbit && <span>اسحب لتصفّح الصور واضغط على الصورة الوسطى لتكبيرها</span>}
       {orbit && <button className="orbit-pause" aria-label={paused?'تشغيل الحركة':'إيقاف الحركة'}
         onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>}
-      <button onClick={()=>{setGrid(!grid);setActive(0)}}>
+      <button onClick={()=>setGrid(!grid)}>
         {orbit?<><Grid2X2/>عرض شبكي</>:<><Orbit/>عرض مداري</>}
       </button>
     </div>}
-    {orbit ? <>
+    {orbit ?
       <div className="orbit-stage">
         {ready && <Suspense fallback={null}>
-          <InfiniteMenu key={category} items={items} tileSize={0.87} stretch={1}
-            roundness={0.17} autoplay={paused||open?0:2} dim={0.15} zoom={0.9}
+          <InfiniteMenu key={category} items={items} tileSize={0.84} stretch={0}
+            roundness={0.055} autoplay={paused||open?0:2} dim={0.15} zoom={1.16}
             grayscale={false} intro={false} onUnavailable={()=>setUnsupported(true)}
-            onActiveChange={(_,i)=>setActive(i)} onItemClick={(_,i)=>enlarge(i)}/>
+            onItemClick={(_,i)=>enlarge(i)}/>
         </Suspense>}
       </div>
-      <button className="orbit-caption" onClick={()=>enlarge(active)}>
-        <span dir="ltr">{active+1} / {list.length}</span>
-        {list[active][2]} <Expand/>
-      </button>
-    </> : <div className="still-grid">
+    : <div className="still-grid">
       {list.slice(0,preview?6:undefined).map(([key,,description],i)=>
         <button key={key} className={[1,2,11,12].includes(key)?'portrait':''}
           onClick={()=>enlarge(i)}>
