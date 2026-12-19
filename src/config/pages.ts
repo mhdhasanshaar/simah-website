@@ -36,9 +36,14 @@ export const directorPage = {
   description:'جرّب التصوير في استوديو سِمة الثلاثي الأبعاد. وزّع الإضاءة، واختر الخلفية وزاوية الكاميرا، ثم التقط صورتك.',
 };
 
+export const photoGalleryPage = {
+  path:'/photography/gallery/', title:'معرض الصور | استوديو سِمة',
+  description:'تصفّح صور المنتجات والأطعمة والبورتريه والفعاليات من أعمال استوديو سِمة.',
+};
+
 export const pages = [
   homePage, worlds.agency, worlds.studio, ...Object.values(divisionPages),
-  directorPage,
+  directorPage, photoGalleryPage,
   {path: '/careers/', title: 'التوظيف | انضمّ إلى فريق سِمة', description: 'عرّفنا بخبرتك وشارك نماذج من أعمالك للتقدّم إلى فرص العمل في سِمة.'},
   {path: '/clients/', title: 'عملاء سِمة', description: 'تعرّف إلى العلامات والجهات التي عملنا معها في قطاعات مختلفة.'},
   {path: '/charter/', title: 'ميثاق سِمة للمعايير والقيم المهنية', description: 'اقرأ ميثاق سِمة للمعايير والقيم المهنية في العمل مع العملاء والشركاء.'},

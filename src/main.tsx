@@ -2,6 +2,8 @@ import {sitePath, siteUrl} from './sitePath';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import {photoGalleryPage} from './config/pages';
+import {StudioPhotos} from './components/StudioPhotos';
 
 // Preserve bookmarked links from the former service catalog.
 const previous = sitePath().match(/^\/services\/(training|podcast)(?:\/|$)/);
@@ -12,4 +14,6 @@ if (sitePath() === '/') {
   const world = legacy[location.hash];
   if (world) history.replaceState(null,'',siteUrl('/'+world+'/'+location.hash));
 }
-createRoot(document.getElementById('root')!).render(<App />);
+const gallery = sitePath().replace(/\/+$/, '')+'/' === photoGalleryPage.path;
+if(gallery) document.title=photoGalleryPage.title;
+createRoot(document.getElementById('root')!).render(gallery ? <StudioPhotos/> : <App />);

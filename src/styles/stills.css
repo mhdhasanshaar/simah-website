@@ -11,7 +11,7 @@
 .orbit-tools .orbit-pause {width:44px;justify-content:center;padding:0;flex-shrink:0}
 .orbit-tools svg {width:17px;height:17px;color:#edcf98}
 .orbit-tools button:hover {border-color:#e8ce9c99}
-.orbit-stage {height:clamp(340px,64svh,740px);background:radial-gradient(ellipse,#56204366,transparent 71%)}
+.orbit-stage {height:100%}
 .infinite-menu,.infinite-menu canvas {width:100%;height:100%;display:block}
 .infinite-menu:focus-visible {outline:1px solid #edcf98}
 .infinite-menu canvas {
@@ -20,7 +20,6 @@
 }
 .infinite-menu canvas:active {cursor:grabbing}
 @media(max-width:720px){
-  .orbit-stage {height:clamp(300px,105vw,52svh)}
   .orbit-tools {flex-wrap:wrap;justify-content:center;font-size:.8rem}
   .orbit-tools span {width:100%;text-align:center}
 }
@@ -57,4 +56,55 @@ body:has(.still-view[open]) {overflow:hidden}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .still-grid img {transition:transform .65s ease}
   .still-grid button:hover img {transform:scale(1.045)}
+}
+.photo-arc {
+  --print:clamp(185px,21vw,305px);
+  height:calc(var(--print) + clamp(90px,11vw,160px));
+  position:relative;overflow:clip;touch-action:pan-y pinch-zoom;user-select:none;
+  mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);
+}
+.photo-arc button {
+  position:absolute;top:50%;left:50%;width:max-content;height:var(--print);
+  border-radius:12px;overflow:hidden;cursor:grab;box-shadow:0 12px 30px #0005;
+}
+.photo-arc img {pointer-events:none;height:100%;width:auto;max-width:none}
+.photo-arc:active button {cursor:grabbing}
+.arc-nav {display:flex;justify-content:center;gap:12px}
+.arc-nav button,.space-back,.space-toggle {
+  display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+  color:#efd59b;background:#130e19dc;border:1px solid #efd59b50;
+}
+.arc-nav button:hover,.space-back:hover,.space-toggle:hover {background:#3d1b43}
+.photo-space {
+  position:fixed;inset:0;isolation:isolate;color:white;overflow:hidden;
+  background:radial-gradient(ellipse at 42% 48%,#29132e,#100b19 55%,#060509);
+}
+.photo-space::before,.photo-space::after {
+  content:"";position:absolute;inset:-40px;pointer-events:none;z-index:-1;
+  background:
+    radial-gradient(circle at 23% 64%,#ffdc9b 0.8px,transparent 1.6px) 0 0/233px 177px,
+    radial-gradient(circle at 74% 21%,#edbbf7 0.6px,transparent 1.5px) 0 0/127px 149px,
+    radial-gradient(circle at 12% 47%,#fff9 0.6px,transparent 1.1px) 0 0/83px 97px;
+  opacity:.65;
+}
+.photo-space::after {transform:scale(1.37) rotate(23deg);opacity:.4}
+@media(prefers-reduced-motion:no-preference){
+  .photo-space::before {animation:space-drift 24s ease-in-out infinite alternate}
+  @keyframes space-drift {to{transform:translate(24px,-32px);opacity:.38}}
+}
+.space-back,.space-toggle {position:absolute;top:max(16px,env(safe-area-inset-top));z-index:3}
+.space-back {right:20px}
+.space-toggle {left:20px}
+.space-options {
+  position:absolute;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 54px);left:20px;
+  padding:1rem;width:min(345px,100% - 40px);max-height:70dvh;overflow:auto;
+  background:#130e19fa;border:1px solid #efd59b40;border-radius:18px;
+}
+.space-options .kind-filter {margin:0}
+.space-options .orbit-tools {flex-wrap:wrap}
+.space-options .orbit-tools span {width:100%}
+.photo-space .still-grid {height:100%;margin:0;padding:85px 5vw 40px;overflow:auto}
+.photo-space .infinite-menu canvas {touch-action:pinch-zoom}
+@media(max-width:720px){
+  .photo-arc {--print:47vw;margin-inline:-6vw}
 }

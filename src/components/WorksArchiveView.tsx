@@ -1,5 +1,6 @@
 import {siteUrl} from '../sitePath';
 import {StudioPhotos} from './StudioPhotos';
+import {photoGalleryPage} from '../config/pages';
 import {ProjectStory} from './ProjectStory';
 import { SectionLabel } from './SectionLabel';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
@@ -47,11 +48,14 @@ export function StudioSection({open}:{open:()=>void}) {
         <div><SectionLabel index="06" label="استوديو سِمة" /><h2 className="ar-heading mt-3 text-5xl">معرض أعمالنا</h2></div>
         <div className="flex flex-wrap items-center gap-5">
 
-          <a href={siteUrl('/photography/')} className="py-3 text-[#efd59b]" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();open();}}}>كل الصور والأفلام ←</a>
+          <a href={siteUrl(photoGalleryPage.path)} className="py-3 text-[#efd59b]">كل الصور ←</a>
         </div>
       </div>
       <StudioPhotos preview/>
-      <h3 className="ar-heading mt-16 text-3xl">أفلام وتغطيات</h3>
+      <div className="mt-16 flex items-center justify-between gap-4">
+        <h3 className="ar-heading text-3xl">أفلام وتغطيات</h3>
+        <a href={siteUrl('/photography/')} className="py-3 text-[#efd59b]" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();open();}}}>كل الأفلام ←</a>
+      </div>
       <div className="studio-strip">{studioFilms.slice(0,3).map(item=>
         <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
           <div className="media-frame"><Cover item={item}/></div>
@@ -184,7 +188,7 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
         <p className="ar-body max-w-2xl text-lg text-[#d3cbd6]">{page.description}</p>
         {studio && <div className="mt-6"><DirectorLink/></div>}
         </>}
-        {studio && <><StudioPhotos/><h2 className="ar-heading mt-16 text-3xl">أفلام وتغطيات</h2></>}
+        {studio && <><a className="mt-6 inline-block text-[#efd59b]" href={siteUrl(photoGalleryPage.path+'?from=films')}>معرض الصور ←</a><h2 className="ar-heading mt-16 text-3xl">أفلام وتغطيات</h2></>}
         {training ? <TrainingJournal/> : podcast ? <section className="editorial-list">
           <nav id="guests" className="network-links" aria-label="الضيوف">{episodes.map(item=><a key={item.url} href={'#guest-'+item.video}>{item.title}</a>)}</nav>
           {episodes.map(item=><article id={'guest-'+item.video} key={item.url}>{media(item)}<div>
