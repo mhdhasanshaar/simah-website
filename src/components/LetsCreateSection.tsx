@@ -1,3 +1,4 @@
+import { SimahCard } from './SimahCard';
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import {
@@ -189,7 +190,7 @@ export function LetsCreateSection({
           </address>
         </div>
 
-        <div className="inquiry-panel">
+        <SimahCard className="inquiry-panel">
           {record ? <MessageReview message={message} whatsapp={whatsapp} subject={'تواصل مع سِمة — ' + divisionLabel}
             onReset={handleReset} onEdit={handleEdit}/> :
             <form onSubmit={handleSubmit} noValidate className="inquiry-form" aria-label="رسالة إلى سِمة">
@@ -227,7 +228,7 @@ export function LetsCreateSection({
                 {errors.brief && <small role="alert" id="simah-brief-error">{errors.brief[locale]}</small>}
               </label>
               <div className="inquiry-end">
-                <button className="inquiry-cta" type="submit">{labels.submit[locale]}<ArrowUpLeft size={18}/></button>
+                <button className="simah-card-cta" type="submit">{labels.submit[locale]}<ArrowUpLeft size={18}/></button>
                 <p className="inquiry-note">اختر واتساب أو البريد بعد المراجعة.<br/>
                   <a href={siteUrl('/charter/')} onClick={event => {
                     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -236,7 +237,7 @@ export function LetsCreateSection({
                 </p>
               </div>
             </form>}
-        </div>
+        </SimahCard>
       </div>
       <SiteFooter {...{world, locale, onNavigateSection, onNavigateDivision, onOpenInfoPage, onOpenServiceRoute}}/>
     </div>

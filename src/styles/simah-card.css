@@ -1,0 +1,65 @@
+:is(.simah-card,.inquiry-panel) {min-width:0;position:relative;border-radius:1.5rem .3rem;background:linear-gradient(145deg,#2117299c,#0d0a12 82%);border:1px solid var(--edge,#dfc4df29)}
+:is(.simah-card,.inquiry-panel)::before {content:'';position:absolute;inset:-1px 5% auto 5%;height:1px;background:linear-gradient(90deg,transparent,#e9c78b88 75%,transparent)}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .simah-card {
+    transform-style: preserve-3d;
+    transition: transform 450ms cubic-bezier(.2,.8,.2,1), box-shadow 350ms ease;
+  }
+  .simah-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(ellipse at var(--shine-x,50%) var(--shine-y,50%), #f6cf7814, transparent 56%);
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  .simah-card:hover:not(:focus-within) {
+    transform: perspective(1400px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(1.012);
+    transition-duration: 200ms, 350ms;
+    box-shadow: 0 20px 48px #08041055;
+  }
+  .simah-card:hover:not(:focus-within)::after {opacity: 1}
+}
+.simah-card[data-active=true] {border-color:#ecc16d66}
+.simah-card-title {
+  text-shadow: 0 1px 1px #704661, 0 0 14px #f6cf7833;
+}
+.simah-card:is(:hover,:focus-within,[data-active=true]) .simah-card-title {
+  color: #fff4d8;
+  text-shadow: 0 2px 1px #704661, 0 0 12px #f6cf7870, 0 0 25px #d794c155;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .simah-card-title {transition: transform .35s ease, text-shadow .35s ease, color .35s ease}
+  .simah-card[data-active=true] .simah-card-title {transform: scale(1.035)}
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .simah-card-heading {transform-style: preserve-3d}
+  .simah-card:hover .simah-card-title {transform: translateZ(32px) translateY(-2px) scale(1.055)}
+}
+
+.simah-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 2.85rem;
+  padding: .7rem 1.4rem;
+  border-radius: 1rem .25rem;
+  border: 1px solid #efc27699;
+  background: linear-gradient(145deg, #43283c, #1b1122 80%);
+  color: #ffda92;
+  font-size: .95rem;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffe2aa26;
+  cursor: pointer;
+  transition: color .22s, border-color .22s, box-shadow .22s;
+}
+.simah-card-cta:is(:hover, :focus-visible) {
+  color: #fff1cd;
+  border-color: #ffda92;
+  box-shadow: inset 0 0 18px #f6cf781a, 0 0 18px #f6cf781c;
+}

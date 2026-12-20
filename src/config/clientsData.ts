@@ -62,8 +62,8 @@ export const CLIENTS_PAGE_COPY = {
   headlineArAccent: 'سِمتنا',
   headlineEn: 'Brands United by Our Mark',
   lead: {
-    ar: 'نعتز بثقة كل علامة ومؤسسة شاركتنا رحلة البناء والإبداع؛ هنا تجتمع العلامات التي حملت سِمتنا، تليها تجارب عملائنا كما يروونها بأنفسهم.',
-    en: 'We value the trust of every brand and institution that partnered with us—here is the complete collection of our clients, followed by their stories in their own words.',
+    ar: 'نعتز بثقة كل علامة ومؤسسة شاركتنا رحلة البناء والإبداع؛ هنا تجتمع العلامات التي حملت سِمتنا، تليها قصص نجاحنا معاً.',
+    en: 'We value the trust of every brand and institution that partnered with us—here is the complete collection of our clients, followed by our shared success stories.',
   },
   brandsCountLabel: {
     ar: 'علامة وشريك نجاح',

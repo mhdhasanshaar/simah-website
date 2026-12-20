@@ -130,13 +130,13 @@ export const SIMAH_IN_NUMBERS_CONTENT = {
       accentHex: '#d8a234',
     },
     {
-      id: 'clients-projects',
+      id: 'clients',
       index: '02',
       targetValue: 250,
       prefix: '+',
       headline: {
-        en: 'Clients & Projects',
-        ar: 'عميل ومشروع',
+        en: 'Clients',
+        ar: 'عميل',
       },
       description: {
         en: 'Experiences and partnerships across diverse markets and sectors',
@@ -145,8 +145,23 @@ export const SIMAH_IN_NUMBERS_CONTENT = {
       accentHex: '#d794c1',
     },
     {
-      id: 'industries-sectors',
+      id: 'projects',
       index: '03',
+      targetValue: 1500,
+      prefix: '+',
+      headline: {
+        en: 'Projects',
+        ar: 'مشروع',
+      },
+      description: {
+        en: 'From brand identities to campaigns and content production',
+        ar: 'من تصميم الهويات البصرية إلى تنفيذ الحملات وإنتاج المحتوى',
+      },
+      accentHex: '#d8a234',
+    },
+    {
+      id: 'industries-sectors',
+      index: '04',
       targetValue: 30,
       prefix: '+',
       headline: {
@@ -161,7 +176,7 @@ export const SIMAH_IN_NUMBERS_CONTENT = {
     },
     {
       id: 'specialists',
-      index: '04',
+      index: '05',
       targetValue: 25,
       prefix: '+',
       headline: {
@@ -372,23 +387,19 @@ export interface ClientTestimonialItem {
   relatedWorkLabel: Record<Locale, string>;
 }
 
-const TESTIMONIAL_SHORT_URL =
-  'https://youtube.com/shorts/T1F3bo_ykeY?si=m9sIw9p2U-TmRbEg';
-const TESTIMONIAL_SHORT_ID = 'T1F3bo_ykeY';
-
 export const CLIENT_TESTIMONIALS_CONTENT = {
   index: '08',
   kicker: {
-    en: 'CLIENT STORIES',
-    ar: 'تجارب عملائنا',
+    en: 'SUCCESS STORIES',
+    ar: 'قصص نجاح',
   },
   headline: {
-    en: 'Behind Every Partnership… Measurable Success.',
-    ar: 'كيف كانت التجربة مع سِمة؟',
+    en: 'What We Achieved Together',
+    ar: 'شو حقّقنا سوا؟',
   },
   lead: {
-    en: 'Hear our clients share their experiences and results with SIMAH.',
-    ar: 'من أول لقاء إلى تسليم العمل، استمع إلى التجربة بصوت أصحابها.',
+    en: 'From capturing a dream come true to achieving results without paid ads, watch the stories behind our work.',
+    ar: 'من تغطية لحظة ما بتنتسى لنتائج من دون إعلانات مموّلة، شوفوا حكايتنا مع كل شريك.',
   },
   playAction: { en: 'Play Video', ar: 'تشغيل الفيديو' },
   closeVideoAction: { en: 'Close Player', ar: 'إغلاق الفيديو' },
@@ -398,23 +409,34 @@ export const CLIENT_TESTIMONIALS_CONTENT = {
 export const CLIENT_TESTIMONIAL_ITEMS: readonly ClientTestimonialItem[] = [
   {
     id: 'client-story-01',
-    relatedDivisionId: 'agency',
-    youtubeUrl: TESTIMONIAL_SHORT_URL,
-    youtubeId: TESTIMONIAL_SHORT_ID,
-    title: {
-      en: 'Client Story — SIMAH Agency',
-      ar: 'تجربة عميل — وكالة سِمة',
-    },
-    scope: {
-      en: 'Strategy & Brand Identity',
-      ar: 'عن تجربة العمل معنا',
-    },
-    relatedWorkLabel: {
-      en: 'Agency Works',
-      ar: 'أعمال وكالة سِمة',
-    },
+    youtubeId: 'T1F3bo_ykeY',
+    title: { ar: 'شركاء سِمة', en: 'SIMAH Partners' },
+    scope: { ar: 'تجربة العمل معنا', en: 'Working with SIMAH' },
   },
-] as const;
+  {
+    id: 'client-story-02',
+    youtubeId: 'mtAko1tqNXA',
+    title: { ar: 'وزارة الأوقاف السورية', en: 'Syrian Ministry of Awqaf' },
+    scope: { ar: 'تغطية لحظة تحقّق حلم', en: 'Capturing a dream come true' },
+  },
+  {
+    id: 'client-story-03',
+    youtubeId: 'Hzo67TQ8kqY',
+    title: { ar: 'أيام زمان', en: 'Ayam Zaman' },
+    scope: { ar: 'من أقرب أعمالنا لقلبنا', en: 'A project close to our hearts' },
+  },
+  {
+    id: 'client-story-04',
+    youtubeId: 'Wfd4l8xd83Q',
+    title: { ar: 'فاستي', en: 'Fasty' },
+    scope: { ar: 'نتائج من دون إعلانات مموّلة', en: 'Results without paid ads' },
+  },
+].map((story): ClientTestimonialItem => ({
+  ...story,
+  youtubeUrl: `https://youtube.com/shorts/${story.youtubeId}`,
+  relatedDivisionId: 'agency',
+  relatedWorkLabel: { ar: 'أعمال وكالة سِمة', en: 'Agency Works' },
+}));
 
 export interface FaqItem {
   id: string;
@@ -632,7 +654,7 @@ export const LETS_CREATE_COPY = {
     },
     studioWhatsapp: {
       en: 'SIMAH Studio & Podcast WhatsApp',
-      ar: 'واتساب حجز استوديو سِمة',
+      ar: 'واتساب استوديو سِمة',
     },
     whatsappAction: { en: 'Message on WhatsApp', ar: 'مراسلة واتساب' },
     generalEmail: { en: 'General Email', ar: 'البريد العام' },

@@ -2,7 +2,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useState } from 'react';
 import { SectionId } from '../config/siteContent';
-import { DivisionId, Locale } from '../config/universeData';
+import { homeScrollStops, progressAtScroll, WORLD_ROUTE, type ScrollStop } from '../config/scrollChoreography';
+import { Locale } from '../config/universeData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,7 +12,6 @@ interface UseScrollChoreographyOptions {
   locale: Locale;
   inspectMode: boolean;
   galleryRefreshKey?: string;
-  onChapterDivisionChange: (division: DivisionId | null) => void;
 }
 
 export function useScrollChoreography({
@@ -19,7 +19,6 @@ export function useScrollChoreography({
   locale,
   inspectMode,
   galleryRefreshKey = 'all',
-  onChapterDivisionChange,
 }: UseScrollChoreographyOptions) {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<SectionId>('hero');
@@ -56,9 +55,40 @@ export function useScrollChoreography({
         '[data-section="lets-create"]',
       );
 
-      // 1. Main SIMAH Universe camera choreography: spans Hero through Our Services
-      // cleanly without being distorted by Selected Works runway length.
-      if (heroEl && journeyEnd) {
+      const home = root.dataset.world === 'home';
+      const about = root.querySelector<HTMLElement>('#who-we-are');
+      const numbers = root.querySelector<HTMLElement>('#simah-in-numbers');
+      const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-world-chapter]'));
+
+      if (home && about && numbers && journeyEnd && contactEl && chapters.length === WORLD_ROUTE.length) {
+        // Read layout only on refresh. Card reveal transforms must not move the stops.
+        const top = (el: HTMLElement) => {
+          let y = 0;
+          for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) {
+            y += node.offsetTop;
+          }
+          return y;
+        };
+        let stops: ScrollStop[] = [];
+        const update = (trigger: ScrollTrigger) => {
+          if (!stops.length) return;
+          const p = progressAtScroll(stops, trigger.scroll());
+          setScrollProgress(prefersReducedMotion ? 0 : p);
+        };
+        ScrollTrigger.create({
+          start: 0,
+          end: 'max',
+          onRefresh: trigger => {
+            const bounds = (el: HTMLElement) => ({ top: top(el), height: el.offsetHeight });
+            stops = homeScrollStops(
+              bounds(about), bounds(numbers), chapters.map(bounds), bounds(journeyEnd),
+              top(contactEl), trigger.end, window.innerHeight, window.innerWidth < 1024,
+            );
+            update(trigger);
+          },
+          onUpdate: update,
+        });
+      } else if (heroEl && journeyEnd) {
         ScrollTrigger.create({
           trigger: heroEl,
           endTrigger: journeyEnd,
@@ -74,7 +104,7 @@ export function useScrollChoreography({
       }
 
       // 2. Trailing universe return behind Typography Specimen & Let's Create
-      if (contactEl) {
+      if (contactEl && !home) {
         ScrollTrigger.create({
           trigger: contactEl,
           start: 'top 90%',
@@ -129,12 +159,7 @@ export function useScrollChoreography({
           trigger: sec,
           start: 'top 45%',
           end: 'bottom 45%',
-          onEnter: () => {
-            setActiveSection(secId);
-            if (secId === 'our-worlds') {
-              onChapterDivisionChange('agency');
-            }
-          },
+          onEnter: () => setActiveSection(secId),
           onEnterBack: () => setActiveSection(secId),
           onRefresh: self => {
             if (self.isActive) setActiveSection(secId);
@@ -142,25 +167,15 @@ export function useScrollChoreography({
         });
       }
 
-      // Division chapter trackers inside Our Worlds steering 3D camera smoothly
-      const chapters = gsap.utils.toArray<HTMLElement>(
-        '[data-world-chapter]',
-        root,
-      );
-      for (const ch of chapters) {
-        const divId = ch.dataset.worldChapter as DivisionId | undefined;
-        if (!divId) continue;
-        ScrollTrigger.create({
-          trigger: ch,
-          start: 'top 45%',
-          end: 'bottom 45%',
-          onEnter: () => onChapterDivisionChange(divId),
-          onEnterBack: () => onChapterDivisionChange(divId),
-        });
-      }
-
       if (!prefersReducedMotion) {
         const isRtl = locale === 'ar';
+        for (const light of root.querySelectorAll<SVGPathElement>('[data-orbit-light]')) {
+          gsap.fromTo(light, { strokeDashoffset: 0.24 }, {
+            strokeDashoffset: -1,
+            ease: 'none',
+            scrollTrigger: { trigger: light.ownerSVGElement, start: 'top bottom', end: 'bottom top', scrub: true },
+          });
+        }
 
         // Existing SplitText blocks own their line animation. Reveal other
         // editorial blocks intact so Arabic shaping and reading order survive.
@@ -242,6 +257,7 @@ export function useScrollChoreography({
                 if (!isVisible) {
                   isVisible = true;
                   play();
+                  if (home) observer.unobserve(triggerEl);
                 }
               } else {
                 isVisible = false;
@@ -249,7 +265,7 @@ export function useScrollChoreography({
               }
             },
             {
-              rootMargin: '-1% 0px -4% 0px',
+              rootMargin: triggerEl.hasAttribute('data-world-chapter') ? '15% 0px' : '-1% 0px -4% 0px',
               threshold: 0,
             },
           );
@@ -540,7 +556,7 @@ export function useScrollChoreography({
       }
       ctx.revert();
     };
-  }, [rootRef, locale, inspectMode, galleryRefreshKey, onChapterDivisionChange]);
+  }, [rootRef, locale, inspectMode, galleryRefreshKey]);
 
   return { scrollProgress, activeSection, galleryBlend, galleryProgress };
 }

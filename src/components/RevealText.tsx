@@ -170,6 +170,7 @@ export function RevealText({
                 if (!isCurrentlyVisible) {
                   isCurrentlyVisible = true;
                   playReveal();
+                  if (el.closest('[data-world="home"]')) observer?.unobserve(el);
                 }
               } else {
                 isCurrentlyVisible = false;

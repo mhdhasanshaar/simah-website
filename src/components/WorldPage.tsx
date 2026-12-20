@@ -1,3 +1,4 @@
+import { SimahCard } from './SimahCard';
 import {siteUrl} from '../sitePath';
 import {ArrowRight,ArrowDown,ArrowUpLeft,Orbit,Menu,X} from 'lucide-react';
 import {useState,useRef,useEffect, type MouseEvent} from 'react';
@@ -77,9 +78,14 @@ const about={
 };
 export function WorldAbout({id}:{id:Exclude<World,'agency'>}){
  const [kicker,title,body]=about[id??'home'];
+ const Panel = id ? 'div' : SimahCard;
  return <section id="who-we-are" data-section="who-we-are" className="world-about">
-   <div><SectionLabel index="01" label={kicker}/><h2 className="ar-heading">{title}</h2><p>{body}</p>
-   {id&&<Accounts division={id}/>}</div>
+   <Panel>
+     <SectionLabel index="01" label={kicker}/>
+     <h2 className={id ? 'ar-heading' : 'ar-heading simah-card-title'}>{title}</h2>
+     <p>{body}</p>
+     {id&&<Accounts division={id}/>}
+   </Panel>
  </section>
 }
 export function DirectorSection(){

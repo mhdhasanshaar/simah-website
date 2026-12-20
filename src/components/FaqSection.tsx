@@ -1,3 +1,4 @@
+import { SimahCard } from './SimahCard';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { KeyboardEvent, useRef, useState } from 'react';
@@ -128,111 +129,100 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
                     key={item.id}
                     data-reveal="card"
                     data-reveal-delay={String((idx % 4) * 0.06)}
-                    className={`group relative overflow-hidden border transition-colors duration-300 ${
-                      isOpen
-                        ? 'border-[#d8a234]/50 bg-[#0d0815]/95 shadow-[0_18px_46px_rgba(0,0,0,0.52),0_0_32px_rgba(61,27,99,0.22)]'
-                        : 'border-white/10 bg-[#09070e]/88 hover:border-[#972587]/45 hover:bg-[#0c0813]/94'
-                    }`}
                   >
-                    {/* Top specular metallic hairline on active item */}
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#3d1b63]/70 via-[#d8a234]/80 to-[#972587]/70 transition-opacity duration-300 ${
-                        isOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-45'
-                      }`}
-                    />
-
-                    <h3>
-                      <button
-                        ref={(el) => {
-                          triggerRefs.current[idx] = el;
-                        }}
-                        id={buttonId}
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        onClick={() => handleToggle(item.id)}
-                        onKeyDown={(e) => handleTriggerKeyDown(idx, e)}
-                        className="flex min-h-[60px] w-full items-center justify-between gap-5 px-5 py-5 text-start transition-colors focus-visible:outline-none sm:px-7 sm:py-6"
-                      >
-                        <span className="flex items-baseline gap-4">
-                          <span
-                            className={`latin-meta font-display text-xs font-semibold tracking-[0.2em] tabular-nums transition-colors duration-300 ${
-                              isOpen
-                                ? 'text-[#d8a234]'
-                                : 'text-[#8d8290] group-hover:text-[#dfdcdd]'
-                            }`}
-                          >
-                            {item.index}
-                          </span>
-                          <span
-                            className={`transition-colors duration-300 ${
-                              isArabic
-                                ? 'ar-subheading text-[1.125rem] leading-[1.52] sm:text-[1.25rem]'
-                                : 'font-display text-base font-semibold leading-snug sm:text-lg'
-                            } ${
-                              isOpen
-                                ? 'text-[#f5f2f4]'
-                                : 'text-[#dfdcdd] group-hover:text-white'
-                            }`}
-                          >
-                            {item.question[locale]}
-                          </span>
-                        </span>
-
-                        {/* Refined geometric cross / expand indicator */}
-                        <span
-                          aria-hidden="true"
-                          className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-300 ${
-                            isOpen
-                              ? 'border-[#d8a234]/75 bg-[#d8a234]/12 text-[#d8a234]'
-                              : 'border-white/14 bg-[#060509]/70 text-[#dfdcdd]/75 group-hover:border-[#972587]/60 group-hover:text-[#f5f2f4]'
-                          }`}
+                    <SimahCard className="group" active={isOpen} tilt={1.5}>
+                      <h3 className="rounded-[inherit]">
+                        <button
+                          ref={(el) => {
+                            triggerRefs.current[idx] = el;
+                          }}
+                          id={buttonId}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => handleToggle(item.id)}
+                          onKeyDown={(e) => handleTriggerKeyDown(idx, e)}
+                          className="flex min-h-[60px] w-full items-center justify-between gap-5 px-5 py-5 text-start transition-colors rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#f6cf78] sm:px-7 sm:py-6"
                         >
-                          <span className="h-[1.5px] w-3 bg-current transition-transform duration-300" />
-                          <span
-                            className={`absolute h-3 w-[1.5px] bg-current transition-all duration-300 ${
-                              isOpen
-                                ? 'scale-y-0 rotate-90 opacity-0'
-                                : 'scale-y-100 rotate-0 opacity-100'
-                            }`}
-                          />
-                        </span>
-                      </button>
-                    </h3>
-
-                    {/* Smooth GPU-composited grid-row reveal keeping full answer text indexed in DOM */}
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={buttonId}
-                      aria-hidden={!isOpen}
-                      className={`grid transition-[grid-template-rows,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isOpen
-                          ? 'grid-rows-[1fr] opacity-100'
-                          : 'grid-rows-[0fr] opacity-0'
-                      }`}
-                    >
-                      <div className="overflow-hidden">
-                        <div className="border-t border-white/8 px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
-                          <div
-                            className={`ps-8 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:ps-9 ${
-                              isOpen ? 'translate-y-0' : '-translate-y-1.5'
-                            }`}
-                          >
-                            <p
-                              className={`max-w-xl text-[#D4D4D8] ${
-                                isArabic
-                                  ? 'ar-body text-[0.96875rem] font-normal leading-[1.9] sm:text-base'
-                                  : 'text-sm leading-[1.82] sm:text-[0.96875rem]'
+                          <span className="flex items-baseline gap-4">
+                            <span
+                              className={`latin-meta font-display text-xs font-semibold tracking-[0.2em] tabular-nums transition-colors duration-300 ${
+                                isOpen
+                                  ? 'text-[#d8a234]'
+                                  : 'text-[#8d8290] group-hover:text-[#dfdcdd]'
                               }`}
                             >
-                              {item.answer[locale]}
-                            </p>
+                              {item.index}
+                            </span>
+                            <span
+                              className={`simah-card-title ${
+                                isArabic
+                                  ? 'ar-subheading text-[1.125rem] leading-[1.52] sm:text-[1.25rem]'
+                                  : 'font-display text-base font-semibold leading-snug sm:text-lg'
+                              } ${
+                                isOpen
+                                  ? 'text-[#f5f2f4]'
+                                  : 'text-[#dfdcdd] group-hover:text-white'
+                              }`}
+                            >
+                              {item.question[locale]}
+                            </span>
+                          </span>
+
+                          {/* Refined geometric cross / expand indicator */}
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors duration-300 ${
+                              isOpen
+                                ? 'text-[#d8a234]'
+                                : 'text-[#dfdcdd]/75 group-hover:text-[#f5f2f4]'
+                            }`}
+                          >
+                            <span className="h-[1.5px] w-3 bg-current transition-transform duration-300" />
+                            <span
+                              className={`absolute h-3 w-[1.5px] bg-current transition-all duration-300 ${
+                                isOpen
+                                  ? 'scale-y-0 rotate-90 opacity-0'
+                                  : 'scale-y-100 rotate-0 opacity-100'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      </h3>
+
+                      {/* Smooth GPU-composited grid-row reveal keeping full answer text indexed in DOM */}
+                      <div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={buttonId}
+                        aria-hidden={!isOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          isOpen
+                            ? 'grid-rows-[1fr] opacity-100'
+                            : 'grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="border-t border-white/8 px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
+                            <div
+                              className={`ps-8 transition-transform duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] sm:ps-9 ${
+                                isOpen ? 'translate-y-0' : '-translate-y-1.5'
+                              }`}
+                            >
+                              <p
+                                className={`max-w-xl text-[#D4D4D8] ${
+                                  isArabic
+                                    ? 'ar-body text-[0.96875rem] font-normal leading-[1.9] sm:text-base'
+                                    : 'text-sm leading-[1.82] sm:text-[0.96875rem]'
+                                }`}
+                              >
+                                {item.answer[locale]}
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </SimahCard>
                   </article>
                 );
               })}
@@ -257,7 +247,7 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
               <button
                 type="button"
                 onClick={onNavigateContact}
-                className="inline-flex h-11 items-center gap-2.5 border border-[#d8a234] bg-[#d8a234] px-6 text-sm font-semibold text-[#0b0811] transition-colors hover:bg-[#e5b34c] whitespace-nowrap shrink-0"
+                className="simah-card-cta"
               >
                 <span>{FAQ_SECTION_CONTENT.closingCta[locale]}</span>
                 <DirectionArrow className="h-4 w-4" aria-hidden="true" />

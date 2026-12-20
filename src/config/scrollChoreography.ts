@@ -1,4 +1,5 @@
-import {
+import { WORLD_SPECS } from './universeData';
+import type {
   CameraPreset,
   DivisionId,
   FocusTargetId,
@@ -44,6 +45,47 @@ export const WORLD_RIGHT_STAGE_PRESETS: Record<
   },
 };
 
+// Follow the perimeter of the 3D constellation instead of crossing its centre.
+export const WORLD_ROUTE = ['agency', 'training', 'podcast', 'studio'] as const;
+
+export interface ScrollStop { y: number; progress: number }
+
+interface SectionBounds { top: number; height: number }
+
+export function homeScrollStops(
+  about: SectionBounds, numbers: SectionBounds, cards: SectionBounds[], worlds: SectionBounds,
+  contactTop: number, end: number, height: number, stacked: boolean,
+): ScrollStop[] {
+  const focus = height * (stacked ? 0.65 : 0.49);
+  const positions = [
+    0,
+    about.top + about.height / 2 - height * 0.5,
+    numbers.top + numbers.height * 0.18 - height * 0.5,
+    numbers.top + numbers.height * 0.86 - height * 0.5,
+    ...cards.map(card => card.top + card.height / 2 - focus),
+    worlds.top + worlds.height + height * 0.12,
+    contactTop - height * 0.65,
+    end,
+  ];
+  let last = -1;
+  return SCROLL_CAMERA_KEYFRAMES.map(({ progress }, i) => {
+    last = Math.max(last + 1, positions[i]);
+    return { y: last, progress };
+  });
+}
+
+// Interpolate from absolute scroll position so reversing follows exactly the same path.
+export function progressAtScroll(stops: ScrollStop[], y: number): number {
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1], b = stops[i];
+    if (y <= b.y) {
+      const t = Math.max(0, (y - a.y) / Math.max(1, b.y - a.y));
+      return lerp(a.progress, b.progress, t);
+    }
+  }
+  return stops[stops.length - 1].progress;
+}
+
 /**
  * Spatial choreography curve guiding the 3D camera from the opening Hero
  * constellation, sweeping the SIMAH Core to the right of Who We Are, framing
@@ -79,34 +121,12 @@ export const SCROLL_CAMERA_KEYFRAMES: readonly ScrollCameraKeyFrame[] = [
     veilOpacity: 0.78,
     focusWorld: null,
   },
-  {
-    progress: 0.39,
-    position: WORLD_RIGHT_STAGE_PRESETS.agency.position,
-    target: WORLD_RIGHT_STAGE_PRESETS.agency.target,
-    veilOpacity: 0.3,
-    focusWorld: 'agency',
-  },
-  {
-    progress: 0.48,
-    position: WORLD_RIGHT_STAGE_PRESETS.studio.position,
-    target: WORLD_RIGHT_STAGE_PRESETS.studio.target,
+  ...WORLD_ROUTE.map((id, i) => ({
+    progress: [0.39, 0.48, 0.57, 0.65][i],
+    ...WORLD_RIGHT_STAGE_PRESETS[id],
     veilOpacity: 0.28,
-    focusWorld: 'studio',
-  },
-  {
-    progress: 0.57,
-    position: WORLD_RIGHT_STAGE_PRESETS.training.position,
-    target: WORLD_RIGHT_STAGE_PRESETS.training.target,
-    veilOpacity: 0.28,
-    focusWorld: 'training',
-  },
-  {
-    progress: 0.65,
-    position: WORLD_RIGHT_STAGE_PRESETS.podcast.position,
-    target: WORLD_RIGHT_STAGE_PRESETS.podcast.target,
-    veilOpacity: 0.28,
-    focusWorld: 'podcast',
-  },
+    focusWorld: id,
+  })),
   {
     progress: 0.74,
     position: { x: -0.9, y: 5.3, z: 15.6 },
@@ -133,6 +153,8 @@ export const SCROLL_CAMERA_KEYFRAMES: readonly ScrollCameraKeyFrame[] = [
 export interface InterpolatedScrollRig extends CameraPreset {
   world?: import('./universeData').DivisionId;
   heroBlend?: number;
+  chapterBlend?: number;
+  stackedTarget?: Vec3Tuple;
   veilOpacity: number;
   focusWorld: Exclude<FocusTargetId, 'universe'> | null;
 }
@@ -170,7 +192,11 @@ export function evaluateScrollCameraRig(
     }
   }
 
-  const localT = smoothStep(start.progress, end.progress, p);
+  // Pause briefly at each logo. Pull back between worlds to clear the foreground orbits.
+  const betweenWorlds = start.progress >= 0.39 && end.progress <= 0.65;
+  const edge = betweenWorlds ? (end.progress - start.progress) * 0.12 : 0;
+  const localT = smoothStep(start.progress + edge, end.progress - edge, p);
+  const arc = betweenWorlds ? 4 * localT * (1 - localT) : 0;
 
   if (activeDivisionHighlight && p <= 0.72) {
     const stagePreset = WORLD_RIGHT_STAGE_PRESETS[activeDivisionHighlight];
@@ -182,12 +208,23 @@ export function evaluateScrollCameraRig(
     };
   }
 
+  const stackedTarget = (frame: ScrollCameraKeyFrame) =>
+    frame.focusWorld && frame.focusWorld !== 'core'
+      ? WORLD_SPECS.find(world => world.id === frame.focusWorld)!.position
+      : frame.target;
+  const from = stackedTarget(start), to = stackedTarget(end);
   return {
+    stackedTarget: {
+      x: lerp(from.x, to.x, localT),
+      y: lerp(from.y, to.y, localT),
+      z: lerp(from.z, to.z, localT),
+    },
+    chapterBlend: smoothStep(0.32, 0.39, p) * (1 - smoothStep(0.65, 0.74, p)),
     heroBlend: 1 - smoothStep(0, 0.095, p),
     position: {
       x: lerp(start.position.x, end.position.x, localT),
-      y: lerp(start.position.y, end.position.y, localT),
-      z: lerp(start.position.z, end.position.z, localT),
+      y: lerp(start.position.y, end.position.y, localT) + arc * 0.65,
+      z: lerp(start.position.z, end.position.z, localT) + arc * 1.8,
     },
     target: {
       x: lerp(start.target.x, end.target.x, localT),
