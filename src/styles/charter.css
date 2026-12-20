@@ -18,14 +18,17 @@
 .charter-guide button {text-align:start;border-top:1px solid var(--rule);padding-block:1.2rem;line-height:1.9;align-self:stretch;display:flex;flex-direction:column;gap:.45rem}
 .charter-guide strong {display:flex;align-items:center;gap:.6rem;font-size:1.15rem;color:var(--gold);font-weight:600}
 .charter-guide button:hover strong {color:#fff2d6}
-.charter-guide button svg {flex:none;opacity:.72}
+.charter-guide button svg {flex:none}
+.charter-guide button svg:last-child {opacity:.65}
 .charter-guide button span {font-size:1.04rem;max-width:32em}
 .charter-guide>p {font-size:.955rem;color:#bfb5c5;line-height:1.85;border-top:1px solid var(--rule);padding-top:1rem}
 .charter-layout {display:grid;grid-template-columns: minmax(16rem,26%) minmax(0,1fr);align-items:start;gap:4%}
 .charter-index {position:sticky;top:4.5rem;max-height:calc(100dvh - 6rem);overflow:auto;scrollbar-width:thin;scrollbar-color:#776779 transparent;padding-inline-end:1rem}
 .charter-index-toggle {display:none}
 .charter-index h2 {font-size:1.15rem;color:var(--gold);padding-block:.5rem 1rem}
-.charter-index li button {display:flex;width:100%;text-align:start;gap:.85rem;padding:.58rem .25rem;line-height:1.65;font-size:.98rem;color:#cfc6d4}
+.charter-index li button {display:flex;width:100%;text-align:start;gap:.5rem;padding:.58rem .25rem;line-height:1.65;font-size:.98rem;color:#cfc6d4}
+.charter-section-icon {flex:none;width:1.45rem;height:1.45rem;color:#d8b576}
+.charter-index .charter-section-icon {width:1.08rem;height:1.08rem;margin-top:.25rem;color:inherit}
 .charter-index li button span {color:#c4a878;font-size:.85em;font-variant-numeric:tabular-nums;padding-top:.12em;white-space:nowrap;flex:0 0 1.4rem}
 .charter-index li button:is(:hover,[data-match=true],:focus-visible) {color:var(--gold)}
 .charter-reader {--copy:clamp(1.075rem,1.35vw,1.18rem);min-width:0}
@@ -39,7 +42,7 @@
 .charter-search li p.ar-body {font-size:.92em;line-height:1.9}
 .charter-search li button {font-size:var(--copy)}
 .charter-reader section[aria-labelledby] {border-radius:.6rem;scroll-margin-top:5rem}
-.charter-reader h2 button>div:first-child>span:first-child {display:none}
+.charter-reader h2 button:is(:hover,[aria-expanded=true]) .charter-section-icon {color:var(--gold)}
 .charter-reader h2 .ar-display-h2 {line-height:1.65;font-size:calc(var(--copy) * 1.15)}
 .charter-reader h2 [aria-expanded=true] .ar-display-h2 {color:var(--gold)}
 .charter-copy {font-size:var(--copy);line-height:2;overflow-wrap:anywhere}
@@ -66,6 +69,8 @@
   .charter-guide button {padding-block:1rem}
   .charter-page {width:calc(100% - 2rem)}
   .charter-reader h2 button {padding:.95rem .8rem;gap:.4rem}
+  .charter-reader h2 button>div:first-child {gap:.55rem}
+  .charter-reader .charter-section-icon {width:1.25rem;height:1.25rem}
   .charter-tools button {font-size:.89rem;padding:.35rem .55rem}
   .charter-copy>div {padding:1rem .85rem}
   .charter-copy .scroll-mt-28:not([role=row]) {padding-inline:0;gap:.65rem}

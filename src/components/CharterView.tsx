@@ -4,6 +4,31 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   BookOpen,
+  AudioLines,
+  CalendarCheck,
+  Camera,
+  CircleCheck,
+  CircleX,
+  Clapperboard,
+  ClipboardCheck,
+  Compass,
+  Cpu,
+  FileSearch,
+  FileSignature,
+  FileText,
+  Flag,
+  GraduationCap,
+  Handshake,
+  KeyRound,
+  ListChecks,
+  Megaphone,
+  MicVocal,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+  ShoppingBag,
+  TriangleAlert,
+  type LucideIcon,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -34,11 +59,36 @@ import { SIMAH_AGENCY_CONTACT } from '../config/siteContent';
 import { Locale } from '../config/universeData';
 import charterMarkdownRaw from '../data/charterDocument.md?raw';
 
+const sectionIcons: Record<number, LucideIcon> = {
+  1: FileText,
+  2: Compass,
+  3: ClipboardCheck,
+  4: Megaphone,
+  5: Camera,
+  6: MicVocal,
+  7: AudioLines,
+  8: Clapperboard,
+  9: ShoppingBag,
+  10: TriangleAlert,
+  11: Cpu,
+  12: ShieldCheck,
+  13: Handshake,
+  14: FileSignature,
+  15: CalendarCheck,
+  16: GraduationCap,
+  17: ScrollText,
+};
+
+function SectionIcon({ number }: { number: number }) {
+  const Icon = sectionIcons[number] ?? FileText;
+  return <Icon className="charter-section-icon" strokeWidth={1.6} aria-hidden="true" />;
+}
+
 const readingGuide = [
-  {section: 14, target: 'section-14-3', title: 'متى يبدأ التنفيذ؟', detail: 'بعد اعتماد العرض وسداد الدفعة الأولى واستلام المواد والصلاحيات اللازمة.'},
-  {section: 14, target: 'section-14-4', title: 'كم جولة مراجعة يشملها المشروع؟', detail: 'جولتان ضمن النطاق المتفق عليه، ما لم يُذكر خلاف ذلك. تصحيح أخطاء سِمة لا يُحتسب منهما.'},
-  {section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
-  {section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
+  {icon: Flag, section: 14, target: 'section-14-3', title: 'متى يبدأ التنفيذ؟', detail: 'بعد اعتماد العرض وسداد الدفعة الأولى واستلام المواد والصلاحيات اللازمة.'},
+  {icon: RefreshCw, section: 14, target: 'section-14-4', title: 'كم جولة مراجعة يشملها المشروع؟', detail: 'جولتان ضمن النطاق المتفق عليه، ما لم يُذكر خلاف ذلك. تصحيح أخطاء سِمة لا يُحتسب منهما.'},
+  {icon: KeyRound, section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
+  {icon: CalendarCheck, section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
 ];
 
 interface CharterViewProps {
@@ -129,19 +179,19 @@ function CharterInlineText({
 
 function getClassificationCellTone(cellText: string): {
   textClass: string;
-  dotClass: string;
+  icon: LucideIcon;
 } | null {
   const trimmed = cellText.trim();
   if (trimmed === 'مقبول') {
     return {
       textClass: 'font-semibold text-[#9ed39a]',
-      dotClass: 'bg-[#4f8f4b]',
+      icon: CircleCheck,
     };
   }
   if (trimmed.startsWith('مقبول بشروط')) {
     return {
       textClass: 'font-semibold text-[#e6c88a]',
-      dotClass: 'bg-[#d8a234]/85',
+      icon: ListChecks,
     };
   }
   if (
@@ -151,13 +201,13 @@ function getClassificationCellTone(cellText: string): {
   ) {
     return {
       textClass: 'font-semibold text-[#f6cf78]',
-      dotClass: 'bg-[#d8a234]',
+      icon: FileSearch,
     };
   }
   if (trimmed.startsWith('غير مقبول')) {
     return {
       textClass: 'font-semibold text-[#e593c9]',
-      dotClass: 'bg-[#972587]',
+      icon: CircleX,
     };
   }
   return null;
@@ -517,10 +567,7 @@ export function CharterView({
                       >
                         {tone ? (
                           <span className="inline-flex items-start gap-2">
-                            <span
-                              aria-hidden="true"
-                              className={`mt-[0.58rem] h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1.5px] ${tone.dotClass}`}
-                            />
+                            <tone.icon aria-hidden="true" strokeWidth={1.7} className="mt-[.4em] size-[1.1em] shrink-0" />
                             <span>
                               <CharterInlineText
                                 text={cell}
@@ -579,9 +626,9 @@ export function CharterView({
         <section className="charter-guide" aria-labelledby="guide-title">
           <h2 id="guide-title" className="ar-heading">قبل أن نبدأ</h2>
           <div>
-            {readingGuide.map(({section,target,title,detail}) => (
+            {readingGuide.map(({icon: Icon, section,target,title,detail}) => (
               <button type="button" key={target} onClick={() => handleJumpToSectionOrTarget('section-'+section, target)}>
-                <strong>{title} <CornerDownLeft size={16} aria-hidden="true"/></strong>
+                <strong><Icon size={22} strokeWidth={1.6} aria-hidden="true" />{title} <CornerDownLeft size={16} aria-hidden="true"/></strong>
                 <span>{detail}</span>
               </button>
             ))}
@@ -602,6 +649,7 @@ export function CharterView({
                   <button type="button" aria-controls={section.id}
                     data-match={matchedSectionIds.has(section.id)}
                     onClick={()=>handleJumpToSectionOrTarget(section.id,section.id)}>
+                    <SectionIcon number={section.number} />
                     <span>{String(section.number).padStart(2,'0')}</span>{section.title}
                   </button>
                 </li>
@@ -790,17 +838,7 @@ export function CharterView({
                     className="group flex w-full items-center justify-between gap-4 px-4 py-4.5 text-right transition-colors sm:px-6 sm:py-5"
                   >
                     <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
-                      <span
-                        aria-hidden="true"
-                        className={`h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px] transition-colors duration-200 ${
-                          isOpen
-                            ? 'bg-gradient-to-br from-[#f6cf78] to-[#972587]'
-                            : hasSearchMatch
-                              ? 'bg-[#d8a234]'
-                              : 'border border-[#d8a234]/55 bg-transparent group-hover:border-[#f6cf78] group-hover:bg-[#d8a234]/30'
-                        }`}
-                      />
-
+                      <SectionIcon number={section.number} />
                       <span className="ar-display-h2 text-[1.08rem] font-semibold leading-[1.45] text-[#f5f2f4] transition-colors group-hover:text-[#fff6dc] sm:text-[1.22rem]">
                         <span
                           dir="ltr"

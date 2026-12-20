@@ -95,6 +95,7 @@ export function ClientLogoMedallion({
                 : 'border-white/15 group-focus-visible:border-[#d8a234]/75'
             }`}
           >
+          {size === 'featured' && isRevealed && <GlareHover />}
           {/* Specular champagne top hairline */}
           <span
             aria-hidden="true"
@@ -181,4 +182,8 @@ export function ClientLogoMedallion({
       </button>
     </div>
   );
+}
+
+function GlareHover() {
+  return <span aria-hidden="true" className="client-glare" />;
 }

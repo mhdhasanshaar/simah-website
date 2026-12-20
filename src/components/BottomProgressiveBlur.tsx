@@ -1,27 +1,40 @@
 interface BottomProgressiveBlurProps {
   /** Suppressed when a fullscreen project presentation or video modal is open */
   isHidden?: boolean;
+  compact?: boolean;
 }
 
-/**
- * Persistent bottom viewport progressive blur & neutral obsidian fade.
- * Uses staggered gradient-masked backdrop-filter strata so scrolling copy and
- * 3D geometry dissolve seamlessly without any visible top border seam.
- */
+// Adapted from React Bits Gradual Blur (https://reactbits.dev/animations/gradual-blur).
+// Blur variances add, so each layer supplies only the increase in variance.
+function makeLayers(count: number, strength: number) {
+  const level = (step:number) => strength * (step/count) ** 2;
+  return Array.from({length:count}, (_,i)=>{
+    const radius = Math.sqrt(level(i+1)**2 - level(i)**2);
+    const filter = `blur(${radius.toFixed(2)}px)`;
+    const mask = `linear-gradient(to bottom,transparent ${100*i/count}%,black ${100*(i+1)/count}%)`;
+    return <span key={i} style={{
+      backdropFilter:filter, WebkitBackdropFilter:filter,
+      maskImage:mask, WebkitMaskImage:mask,
+    }}/>;
+  });
+}
+const desktop = makeLayers(5,16);
+const mobile = makeLayers(3,9);
+
 export function BottomProgressiveBlur({
   isHidden = false,
+  compact = false,
 }: BottomProgressiveBlurProps) {
   return (
     <div
       data-testid="bottom-progressive-blur"
       data-hidden={isHidden ? 'true' : 'false'}
       aria-hidden="true"
-      style={{ transform: 'translateZ(0)' }}
-      className={`simah-bottom-progressive-blur pointer-events-none fixed inset-x-0 bottom-0 z-[45] select-none transition-opacity duration-200 ${
-        isHidden ? 'opacity-0' : 'opacity-100'
-      }`}
+      data-compact={compact}
+      className="simah-bottom-progressive-blur"
     >
-      <div className="simah-blur-obsidian-fade" />
+      <div className="blur-wide">{desktop}</div>
+      <div className="blur-small">{mobile}</div>
     </div>
   );
 }

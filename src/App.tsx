@@ -112,6 +112,20 @@ export default function App() {
   return <Site />;
 }
 
+// The orbit fades across section boundaries without taking up layout space.
+function OrbitLink({ reverse = false }: { reverse?: boolean }) {
+  const curve = 'M0 109 C235 109 293 18 564 62 S889 77 1000 0';
+  return (
+    <div aria-hidden="true" className={reverse ? 'orbit-link reverse' : 'orbit-link'}>
+      <svg viewBox="0 0 1000 120" preserveAspectRatio="none" fill="none">
+        <path d={curve} stroke="#d794c1" strokeOpacity=".24" vectorEffect="non-scaling-stroke" />
+        <path data-orbit-light="" d={curve} pathLength={1} strokeDasharray=".24 1"
+          strokeDashoffset="-.38" stroke="#f6cf78" strokeOpacity=".68" />
+      </svg>
+    </div>
+  );
+}
+
 function Site() {
   const [world,setWorld] = useState<DivisionId|null>(() => {
     const path = pageFor(sitePath()).path;
@@ -140,9 +154,6 @@ function Site() {
   const [isSweeping, setIsSweeping] = useState(false);
   const [activeTarget, setActiveTarget] = useState<FocusTargetId>(
     initialState.target,
-  );
-  const [chapterDivision, setChapterDivision] = useState<DivisionId | null>(
-    null,
   );
   const [hoveredWorld, setHoveredWorld] = useState<Exclude<
     FocusTargetId,
@@ -240,18 +251,13 @@ function Site() {
       locale,
       inspectMode,
       galleryRefreshKey: base + (flatGallery ? 'flat' : '3d'),
-      onChapterDivisionChange: setChapterDivision,
     });
 
   const scrollRig = useMemo(
     () =>
       world ? {...evaluateScrollCameraRig(0, locale, null), world, focusWorld:world,
-        veilOpacity: Math.min(.82, scrollProgress * 3.8)} : evaluateScrollCameraRig(
-        scrollProgress,
-        locale,
-        activeSection === 'our-worlds' ? chapterDivision : null,
-      ),
-    [scrollProgress, locale, activeSection, chapterDivision, world],
+        veilOpacity: Math.min(.82, scrollProgress * 3.8)} : evaluateScrollCameraRig(scrollProgress, locale),
+    [scrollProgress, locale, world],
   );
 
   const navigateWithSweep = useCallback(
@@ -373,7 +379,6 @@ function Site() {
     setBriefDivision(next??'all');
     setBriefServiceId(null);
     setReferenceWork('');
-    setChapterDivision(null);
     setWorld(next);
     setLanding({hash,y:undefined});
   },[base,world,isOverlayOpen]);
@@ -582,7 +587,6 @@ function Site() {
       if ((nextWorld || sitePath()==='/') && !isOverlayOpen && nextWorld!==world) {
         setWorld(nextWorld);
         setInspectMode(false);
-        setChapterDivision(null);
         setBriefDivision(nextWorld??'all');
         setBriefServiceId(null);setReferenceWork('');
         setLanding({hash:location.hash,y:history.state?.worldScroll});
@@ -780,11 +784,14 @@ function Site() {
         <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
         <main key={world??'home'} className="pointer-events-none">
           <WorldHero id={world} go={goWorld}/>
+          {!world && <OrbitLink />}
           {world==='agency' ? <WhoWeAreSection locale={locale} onDiscoverBrand={()=>handleNavigateSection('lets-create')}/> : world!=='studio' && <WorldAbout id={world}/>}
           {!world && <>
+            <OrbitLink reverse />
             <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} />
-            <OurWorldsSection locale={locale} activeDivision={chapterDivision}
-              onFocusDivision={setChapterDivision} onServices={goWorld}/>
+            <OrbitLink />
+            <OurWorldsSection locale={locale} activeDivision={scrollRig.focusWorld === 'core' ? null : scrollRig.focusWorld}
+              onServices={goWorld}/>
           </>}
           {(world==='agency'||world==='studio') &&
             <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>}
@@ -820,7 +827,9 @@ function Site() {
 
           {(!world||world==='agency') && <>
 
+          {!world && <OrbitLink reverse />}
           <ClientsSection
+            loop={!world}
             locale={locale}
             onOpenClientsPage={handleOpenClientsPage}
           />
@@ -836,6 +845,7 @@ function Site() {
             onNavigateContact={() => handleNavigateSection('lets-create')}
           />
 
+          {!world && <OrbitLink reverse />}
           <LetsCreateSection world={world}
             referenceWork={referenceWork}
             onClearReference={() => setReferenceWork('')}
@@ -919,7 +929,8 @@ function Site() {
       <SimahDiamondSweep ref={sweepRef} onSweepingChange={setIsSweeping} />
 
       <BottomProgressiveBlur
-        isHidden={activeSection === 'hero' || activeSection === 'lets-create' || Boolean(activeModalWork) || isSweeping}
+        compact={!isOverlayOpen && activeSection === 'hero'}
+        isHidden={(!isOverlayOpen && activeSection === 'lets-create') || inspectMode || Boolean(activeModalWork) || isSweeping}
       />
 
       <SimahCrystalCursor

@@ -1,12 +1,10 @@
 import { SectionLabel } from './SectionLabel';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SectionStars } from './TestimonialParticles';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SIMAH_IN_NUMBERS_CONTENT } from '../config/siteContent';
 import { Locale } from '../config/universeData';
 import { RevealText } from './RevealText';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface SimahInNumbersSectionProps {
   locale: Locale;
@@ -16,22 +14,22 @@ interface SimahInNumbersSectionProps {
 const STATION_GRID_PLACEMENTS = [
   'md:col-start-2 md:col-span-6',
   'md:col-start-6 md:col-span-6',
-  'md:col-start-2 md:col-span-6',
-  'md:col-start-6 md:col-span-6',
 ] as const;
 
 export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersSectionProps) {
   const isArabic = locale === 'ar';
+  const stationPath = isArabic
+    ? 'M 940 70 C 860 180, 320 170, 290 270 S 880 370, 910 470 S 320 570, 290 670 S 880 770, 910 870'
+    : 'M 260 70 C 340 180, 880 170, 910 270 S 320 370, 290 470 S 880 570, 910 670 S 320 770, 290 870';
   const sectionRef = useRef<HTMLElement | null>(null);
   const stationRefs = useRef<Array<HTMLElement | null>>([]);
   const counterFaceRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const counterEchoRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const focusedIndex = hoveredIndex ?? activeIndex;
 
-  // Deterministic sequential reveal + smooth counting + 3D echo parallax
+  // Deterministic sequential reveal + smooth counting
   useLayoutEffect(() => {
     const sectionEl = sectionRef.current;
     if (!sectionEl) return;
@@ -50,9 +48,6 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
         if (counterFaceRefs.current[idx]) {
           counterFaceRefs.current[idx]!.textContent = text;
         }
-        if (counterEchoRefs.current[idx]) {
-          counterEchoRefs.current[idx]!.textContent = text;
-        }
         const el = stationRefs.current[idx];
         if (el) {
           el.dataset.revealed = '1';
@@ -64,14 +59,12 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
     let nextWaveSlotMs = 0;
     const motionTweens: Array<gsap.core.Tween | null> = items.map(() => null);
     const countTweens: Array<gsap.core.Tween | null> = items.map(() => null);
-    const visibleFlags: boolean[] = items.map(() => false);
     const counterStates = items.map(() => ({ val: 0 }));
 
     const setZeroState = (idx: number) => {
       const item = items[idx];
       const stationEl = stationRefs.current[idx];
       const faceEl = counterFaceRefs.current[idx];
-      const echoEl = counterEchoRefs.current[idx];
       if (!stationEl || !faceEl) return;
 
       motionTweens[idx]?.kill();
@@ -82,7 +75,6 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
 
       const zeroText = formatToken(item.prefix, 0);
       faceEl.textContent = zeroText;
-      if (echoEl) echoEl.textContent = zeroText;
       stationEl.dataset.revealed = '';
 
       gsap.set(stationEl, {
@@ -99,7 +91,6 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
       const item = items[idx];
       const stationEl = stationRefs.current[idx];
       const faceEl = counterFaceRefs.current[idx];
-      const echoEl = counterEchoRefs.current[idx];
       if (!stationEl || !faceEl) return;
 
       motionTweens[idx]?.kill();
@@ -108,7 +99,6 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
       counterStates[idx].val = 0;
       const zeroText = formatToken(item.prefix, 0);
       faceEl.textContent = zeroText;
-      if (echoEl) echoEl.textContent = zeroText;
 
       motionTweens[idx] = gsap.fromTo(
         stationEl,
@@ -143,12 +133,10 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
         onUpdate: () => {
           const txt = formatToken(item.prefix, counterStates[idx].val);
           faceEl.textContent = txt;
-          if (echoEl) echoEl.textContent = txt;
         },
         onComplete: () => {
           const finalTxt = formatToken(item.prefix, item.targetValue);
           faceEl.textContent = finalTxt;
-          if (echoEl) echoEl.textContent = finalTxt;
           countTweens[idx] = null;
         },
       });
@@ -157,30 +145,9 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
     let revealObserver: IntersectionObserver | null = null;
 
     const ctx = gsap.context(() => {
-      items.forEach((_, idx) => {
-        setZeroState(idx);
+      items.forEach((_, idx) => setZeroState(idx));
 
-        const stationEl = stationRefs.current[idx];
-        const echoEl = counterEchoRefs.current[idx];
-        if (stationEl && echoEl) {
-          gsap.fromTo(
-            echoEl,
-            { y: 14 },
-            {
-              y: -14,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: stationEl,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.65,
-              },
-            },
-          );
-        }
-      });
-
-      // Single observer sorts simultaneous intersections strictly 0 -> 1 -> 2 -> 3
+      // Single observer sorts simultaneous intersections in display order
       revealObserver = new IntersectionObserver(
         (entries) => {
           const sorted = [...entries].sort(
@@ -196,18 +163,12 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
             const idx = Number(
               (entry.target as HTMLElement).dataset.numberIndex ?? 0,
             );
-            if (entry.isIntersecting) {
-              if (!visibleFlags[idx]) {
-                visibleFlags[idx] = true;
-                const delaySec = Math.max(0, (waveBaseMs - now) / 1000);
-                waveBaseMs += 180;
-                nextWaveSlotMs = waveBaseMs;
-                playReveal(idx, delaySec);
-              }
-            } else {
-              visibleFlags[idx] = false;
-              setZeroState(idx);
-            }
+            if (!entry.isIntersecting) continue;
+            // Keep each counter stable after its first reveal.
+            revealObserver?.unobserve(entry.target);
+            playReveal(idx, (waveBaseMs - now) / 1000);
+            waveBaseMs += 180;
+            nextWaveSlotMs = waveBaseMs;
           }
         },
         {
@@ -267,7 +228,7 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
 
     stations.forEach((el) => focusObserver.observe(el));
     return () => focusObserver.disconnect();
-  }, []);
+  }, [locale]);
 
   return (
     <section
@@ -281,19 +242,15 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
       <div
         data-reveal="ambient"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 backdrop-blur-[10px]"
       >
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(6,5,9,0.68)_0%,rgba(6,5,9,0.4)_56%,rgba(6,5,9,0.72)_100%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(151,37,135,0.14),transparent_56%),radial-gradient(ellipse_at_50%_75%,rgba(216,162,52,0.1),transparent_58%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#160e21]/55 via-[#2b1533]/40 to-[#160e21]/55" />
+        <SectionStars layout="numbers" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
         {/* Editorial Threshold Header */}
         <div className="relative mx-auto max-w-3xl text-center">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,5,9,0.78)_0%,rgba(6,5,9,0.38)_54%,transparent_80%)]"
-          />
           <SectionLabel index={SIMAH_IN_NUMBERS_CONTENT.index} label={SIMAH_IN_NUMBERS_CONTENT.kickerLabel} />
 
           <RevealText
@@ -322,11 +279,12 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
 
         {/* Connected Dimensional Spatial Constellation */}
         <div className="relative mt-16 sm:mt-24">
-          {/* Desktop orbital horizon spline connecting all four stations across 3D depth */}
+          {/* Desktop path */}
           <svg
             aria-hidden="true"
             viewBox="0 0 1200 920"
             preserveAspectRatio="none"
+            style={{ maskImage: 'linear-gradient(transparent 8%, black 17%, black 85%, transparent 94%)' }}
             className="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
           >
             <defs>
@@ -355,21 +313,13 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
             </defs>
 
             <path
-              d={
-                isArabic
-                  ? 'M 940 70 C 860 220, 320 210, 290 340 C 260 470, 880 480, 910 610 C 940 740, 360 760, 290 870'
-                  : 'M 260 70 C 340 220, 880 210, 910 340 C 940 470, 320 480, 290 610 C 260 740, 840 760, 910 870'
-              }
+              d={stationPath}
               fill="none"
               stroke="url(#simah-numbers-arc-base)"
               strokeWidth="1"
             />
             <path
-              d={
-                isArabic
-                  ? 'M 940 70 C 860 220, 320 210, 290 340 C 260 470, 880 480, 910 610 C 940 740, 360 760, 290 870'
-                  : 'M 260 70 C 340 220, 880 210, 910 340 C 940 470, 320 480, 290 610 C 260 740, 840 760, 910 870'
-              }
+              d={stationPath}
               fill="none"
               stroke="url(#simah-numbers-arc-active)"
               strokeWidth="1.5"
@@ -383,23 +333,57 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
             />
           </svg>
 
-          {/* Mobile vertical spatial meridian spine */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-4 bottom-4 start-3 w-px bg-gradient-to-b from-[#d8a234]/45 via-[#972587]/40 to-transparent md:hidden"
-          />
-
           <div className="flex flex-col gap-16 md:gap-20">
             {SIMAH_IN_NUMBERS_CONTENT.items.map((item, idx) => {
               const isFocused = focusedIndex === idx;
-              const placement = STATION_GRID_PLACEMENTS[idx];
+              const atEnd = idx % 2 === 1;
+              const isLast = idx === SIMAH_IN_NUMBERS_CONTENT.items.length - 1;
+              const nodeOffset = idx === 0 ? 1 : isLast ? 0 : 0.5;
+              const mobilePath = [
+                idx === 0 ? 'M0 50' : 'M50 0 C3 0 0 12 0 50',
+                isLast ? '' : 'C0 88 3 100 50 100',
+              ].join(' ');
+              const placement = STATION_GRID_PLACEMENTS[idx % STATION_GRID_PLACEMENTS.length];
               const fullStatement = `${item.prefix}${item.targetValue} ${item.headline[locale]}`;
 
               return (
                 <div
                   key={`${item.id}-${locale}`}
-                  className="grid grid-cols-1 items-center md:grid-cols-12"
+                  className="relative grid grid-cols-1 items-center md:grid-cols-12"
+                  dir={isArabic ? 'rtl' : 'ltr'}
                 >
+                  {/* Adjacent curves meet halfway across the gap with a horizontal tangent. */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    style={{
+                      maskImage: idx === 0
+                        ? 'linear-gradient(transparent 50%, black 82%)'
+                        : isLast ? 'linear-gradient(black 18%, transparent 50%)' : undefined,
+                    }}
+                    className={`pointer-events-none absolute inset-x-[5px] -top-8 h-[calc(100%+4rem)] w-[calc(100%-10px)] overflow-visible md:hidden ${atEnd === isArabic ? '' : '-scale-x-100'}`}
+                    fill="none"
+                  >
+                    <path
+                      d={mobilePath}
+                      stroke="#d794c1"
+                      strokeOpacity=".32"
+                      strokeWidth="0.32"
+                    />
+                    <path
+                      d={mobilePath}
+                      stroke="#f6cf78"
+                      strokeOpacity=".74"
+                      strokeWidth="0.32"
+                      pathLength={1}
+                      strokeDasharray="1"
+                      strokeDashoffset={isFocused ? nodeOffset : idx < focusedIndex ? 0 : 1}
+                      className={`transition-[stroke-dashoffset] duration-300 motion-reduce:transition-none ${
+                        isFocused ? 'delay-300 ease-out' : 'ease-in'
+                      }`}
+                    />
+                  </svg>
                   {/* Outer article dedicated purely to GSAP reveal without CSS transition interference */}
                   <article
                     ref={(el) => {
@@ -415,149 +399,60 @@ export function SimahInNumbersSection({ locale, onOpenClients }: SimahInNumbersS
                     onBlur={() =>
                       setHoveredIndex((curr) => (curr === idx ? null : curr))
                     }
-                    className={`group relative ps-9 md:ps-0 ${placement}`}
+                    className={`group relative max-md:w-[84%] ${atEnd ? 'max-md:justify-self-end max-md:pe-6 max-md:text-end' : 'max-md:ps-6'} ${placement}`}
                   >
-                    {/* Inner wrapper owns smooth focus-state opacity & volumetric contrast */}
-                    <div
-                      className={`relative transition-opacity duration-500 ${
-                        isFocused ? 'opacity-100' : 'opacity-78 hover:opacity-95'
-                      }`}
-                    >
-                      {/* Unboxed radial dark contrast scrim + subtle brand aura behind text */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -inset-x-10 -inset-y-6 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(6,5,9,0.78)_0%,rgba(6,5,9,0.42)_54%,transparent_80%)]"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 rounded-full blur-3xl transition-opacity duration-700 ${
-                          isFocused ? 'opacity-100' : 'opacity-30'
-                        }`}
-                        style={{
-                          background: `radial-gradient(ellipse at 45% 45%, ${item.accentHex}29 0%, rgba(151,37,135,0.16) 45%, transparent 74%)`,
-                        }}
-                      />
-
-                      {/* Mobile orbital node marker */}
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-7 -start-7 h-2.5 w-2.5 rotate-45 border transition-all duration-500 md:hidden ${
-                          isFocused
-                            ? 'scale-125 border-[#f6cf78] bg-[#d8a234]'
-                            : 'border-[#d8a234]/55 bg-[#09070e]'
-                        }`}
-                      />
-
-                      <div className="relative flex flex-col gap-3">
-                        {/* Top subtle spatial index & orbital node */}
-                        <div className="flex items-center gap-3">
+                    {/* Numeral and headline */}
+                    <div className={`relative flex flex-col gap-2 md:flex-row md:items-end md:gap-6 ${atEnd ? 'items-end' : 'items-start'}`}>
+                      <div className="relative inline-block select-none">
+                        <bdi
+                          dir="ltr"
+                          aria-hidden="true"
+                          className={`latin-meta relative block font-display text-[clamp(4.25rem,8.4vw,6.85rem)] leading-[0.92] font-semibold tracking-[-0.03em] tabular-nums bg-gradient-to-b from-[#fff8e6] via-[#f6cf78] to-[#d8a234] bg-clip-text transition-[color,text-shadow] motion-reduce:transition-none duration-500 ${
+                            isFocused
+                              ? 'text-transparent [text-shadow:0_0_0.14em_#f6cf7866,0_0_0.42em_#d8a23480]'
+                              : 'text-[#eae4eb] [text-shadow:none]'
+                          }`}
+                        >
                           <span
-                            aria-hidden="true"
-                            className={`hidden h-2.5 w-2.5 rotate-45 border transition-all duration-500 md:inline-block ${
-                              isFocused
-                                ? 'scale-125 border-[#f6cf78] bg-[#d8a234] shadow-[0_0_16px_rgba(216,162,52,0.75)]'
-                                : 'border-white/30 bg-[#09070e]'
-                            }`}
-                          />
-                          <span
-                            className={`latin-meta font-display text-xs font-medium tracking-[0.22em] tabular-nums transition-colors duration-500 ${
-                              isFocused ? 'text-[#f6cf78]' : 'text-[#8d8290]'
-                            }`}
-                          >
-                            {item.index}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`h-px max-w-[140px] flex-1 ${
-                              isArabic
-                                ? 'bg-gradient-to-l from-[#d8a234]/55 via-white/15 to-transparent'
-                                : 'bg-gradient-to-r from-[#d8a234]/55 via-white/15 to-transparent'
-                            } transition-transform duration-700`}
-                            style={{
-                              transformOrigin: isArabic
-                                ? 'right center'
-                                : 'left center',
-                              transform: `scaleX(${isFocused ? 1 : 0.45})`,
+                            ref={(el) => {
+                              counterFaceRefs.current[idx] = el;
                             }}
-                          />
-                        </div>
+                          >
+                            {`${item.prefix}0`}
+                          </span>
+                        </bdi>
+                      </div>
 
-                        {/* Dimensional Layered Numeral + Headline Lockup */}
-                        <div className="relative flex flex-col items-start gap-2 sm:flex-row sm:items-end sm:gap-6">
-                          <div className="relative inline-block select-none">
-                            {/* Recessed extruded depth echo plane */}
-                            <bdi
-                              dir="ltr"
-                              aria-hidden="true"
-                              className="latin-meta pointer-events-none absolute top-1.5 -start-2 font-display text-[clamp(4.25rem,8.4vw,6.85rem)] leading-[0.92] font-semibold tracking-[-0.03em] text-transparent tabular-nums transition-opacity duration-500"
-                              style={{
-                                WebkitTextStroke: isFocused
-                                  ? '1px rgba(216, 162, 52, 0.36)'
-                                  : '1px rgba(215, 148, 193, 0.18)',
-                              }}
-                            >
-                              <span
-                                ref={(el) => {
-                                  counterEchoRefs.current[idx] = el;
-                                }}
-                                className="inline-block will-change-transform"
-                              >
-                                {`${item.prefix}0`}
-                              </span>
-                            </bdi>
+                      {/* Semantic accessible headline + visual unit anchor */}
+                      <div className="pb-1.5 max-md:w-full">
+                        <h3
+                          aria-label={fullStatement}
+                          className={`transition-colors duration-500 ${
+                            isArabic
+                              ? 'ar-heading text-[clamp(1.45rem,2.3vw,1.95rem)]'
+                              : 'font-display text-xl font-semibold sm:text-2xl'
+                          } ${isFocused ? 'text-[#f5f2f4]' : 'text-[#dfdcdd]'}`}
+                        >
+                          <span className="sr-only">{fullStatement}</span>
+                          <span aria-hidden="true">
+                            {item.headline[locale]}
+                          </span>
+                        </h3>
 
-                            {/* Primary lit sculptural numeral */}
-                            <bdi
-                              dir="ltr"
-                              aria-hidden="true"
-                              className={`latin-meta relative block font-display text-[clamp(4.25rem,8.4vw,6.85rem)] leading-[0.92] font-semibold tracking-[-0.03em] tabular-nums transition-all duration-500 ${
-                                isFocused
-                                  ? 'bg-gradient-to-b from-[#fff8e6] via-[#f6cf78] to-[#d8a234] bg-clip-text text-transparent drop-shadow-[0_12px_32px_rgba(216,162,52,0.22)]'
-                                  : 'text-[#eae4eb]/88'
-                              }`}
-                            >
-                              <span
-                                ref={(el) => {
-                                  counterFaceRefs.current[idx] = el;
-                                }}
-                              >
-                                {`${item.prefix}0`}
-                              </span>
-                            </bdi>
-                          </div>
-
-                          {/* Semantic accessible headline + visual unit anchor */}
-                          <div className="pb-1.5">
-                            <h3
-                              aria-label={fullStatement}
-                              className={`transition-colors duration-500 ${
-                                isArabic
-                                  ? 'ar-heading text-[clamp(1.45rem,2.3vw,1.95rem)]'
-                                  : 'font-display text-xl font-semibold sm:text-2xl'
-                              } ${isFocused ? 'text-[#f5f2f4]' : 'text-[#dfdcdd]'}`}
-                            >
-                              <span className="sr-only">{fullStatement}</span>
-                              <span aria-hidden="true">
-                                {item.headline[locale]}
-                              </span>
-                            </h3>
-
-                            <p
-                              className={`mt-2 max-w-[38ch] transition-colors duration-500 ${
-                                isArabic
-                                  ? 'ar-body text-[0.9375rem] leading-[1.82]'
-                                  : 'text-sm leading-relaxed sm:text-[0.9375rem]'
-                              } ${isFocused ? 'text-[#dfdcdd]' : 'text-[#b8adb9]'}`}
-                            >
-                              {item.description[locale]}
-                            </p>
-                            {item.id === 'clients-projects' && (
-                              <button className="min-h-11 text-[#f6cf78] hover:underline" onClick={onOpenClients}>
-                                تعرّف إلى عملائنا ←
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                        <p
+                          className={`mt-2 md:max-w-[38ch] transition-colors duration-500 ${atEnd ? 'max-md:text-end!' : ''} ${
+                            isArabic
+                              ? 'ar-body text-[0.9375rem] leading-[1.82]'
+                              : 'text-sm leading-relaxed sm:text-[0.9375rem]'
+                          } ${isFocused ? 'text-[#dfdcdd]' : 'text-[#b8adb9]'}`}
+                        >
+                          {item.description[locale]}
+                        </p>
+                        {item.id === 'clients' && (
+                          <button className="min-h-11 text-[#f6cf78] hover:underline" onClick={onOpenClients}>
+                            تعرّف إلى عملائنا ←
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>

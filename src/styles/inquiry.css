@@ -1,3 +1,4 @@
+@import './simah-card.css';
 .inquiry-section,.careers-page {
   --ink:#f7f1f5;
   --soft:#c5bbc9;
@@ -26,10 +27,10 @@
 .direct-line a:hover,.draft-tools button:hover,.inquiry-note a:hover {color:var(--accent)}
 .direct-line a[href^="tel"] {justify-content:center;min-width:2.85rem;border-radius:50%;border:1px solid var(--edge);color:var(--accent)}
 .direct-line a[href^="tel"]:hover {background:#fff1ce12}
-.direct-line span bdi {display:block;font:400 .93rem/1.6 var(--font-display-latin);color:var(--soft);letter-spacing:.025em}
+.direct-line span bdi {display:block;text-align:right;font:400 .93rem/1.6 var(--font-display-latin);font-variant-numeric:tabular-nums;color:var(--soft);letter-spacing:.025em}
 .office-location {border-top:1px solid var(--edge);padding-top:1.35rem;color:var(--soft);font-size:.94rem;gap:.65rem}
-.inquiry-panel {min-width:0;position:relative;padding:clamp(1.4rem,3vw,2.7rem);border-radius:1.5rem .3rem;background:linear-gradient(145deg,#2117299c,#0d0a12 82%);border:1px solid var(--edge)}
-.inquiry-panel::before {content:'';position:absolute;inset:-1px 5% auto 5%;height:1px;background:linear-gradient(90deg,transparent,#e9c78b88 75%,transparent)}
+.inquiry-panel {padding:clamp(1.4rem,3vw,2.7rem);}
+
 .inquiry-form,.inquiry-pair,.inquiry-field {display:grid;min-width:0}
 .inquiry-form {gap:1.4rem}
 .inquiry-pair {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4rem;align-items:start}

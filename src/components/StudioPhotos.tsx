@@ -1,7 +1,10 @@
 import {siteUrl} from '../sitePath';
-import {useRef, useState} from 'react';
-import {ChevronLeft, ChevronRight, X} from 'lucide-react';
+import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
+import {ArrowRight, ChevronLeft, ChevronRight, Grid2X2, Orbit, Pause, Play, SlidersHorizontal, X} from 'lucide-react';
+import {CircularGallery} from './CircularGallery';
 import '../styles/stills.css';
+
+const InfiniteMenu = lazy(()=>import('./InfiniteMenu'));
 
 const categories = ['الكل','أطعمة ومشروبات','منتجات','بورتريه','فعاليات'];
 const shots: [number,number,string][] = [
@@ -30,28 +33,84 @@ const shots: [number,number,string][] = [
   [20,1,'تمور بالشوكولا والفستق مع القهوة'],
 ];
 
+const featured = [19,11,9,13,1,7,12,22].map(id=>shots.find(shot=>shot[0]===id)!);
+
 export function StudioPhotos({preview=false}:{preview?:boolean}) {
+  const [tools,setTools] = useState(false);
+  const back=siteUrl(new URLSearchParams(location.search).get('from')==='films'?'/photography/':'/studio/#photography');
   const [category,setCategory] = useState(0);
   const [index,setIndex] = useState(0);
   const modal = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
-  const list = shots.filter(([,kind])=>!category || category===kind);
+  const [grid,setGrid] = useState(false);
+  const [unsupported,setUnsupported] = useState(false);
+  const [paused,setPaused] = useState(false);
+  const [open,setOpen] = useState(false);
+  const [ready,setReady] = useState(false);
+  const gallery = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(preview) return;
+    const observer = new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting){
+        setReady(true);
+        observer.disconnect();
+      }
+    },{rootMargin:'400px'});
+    observer.observe(gallery.current!);
+    return ()=>observer.disconnect();
+  },[preview]);
+  const list = useMemo(()=>preview?featured:shots.filter(([,kind])=>!category || category===kind),[category,preview]);
+  const items = useMemo(()=>list.map(([key,,title])=>({
+    image:siteUrl('/stills/'+key+'-800.webp'), title
+  })),[list]);
+  const enlarge = (i:number)=>{
+    setIndex(i);
+    setOpen(true);
+    modal.current?.showModal();
+  };
+  const orbit = !grid && !unsupported;
   const [id,,alt] = list[index];
   const move = (step:number)=>setIndex(i=>(i+step+list.length)%list.length);
 
-  return <div className="stills" dir="rtl">
+  return <div ref={gallery} className={preview?'stills':'stills photo-space'} dir="rtl">
+    {preview ? <CircularGallery items={items} open={enlarge}/> : <>
+    <h1 className="sr-only">معرض صور استوديو سِمة</h1>
+    <a className="space-back" href={back} aria-label="رجوع"><ArrowRight/></a>
+    <button className="space-toggle" aria-label="خيارات المعرض" aria-expanded={tools} onClick={()=>setTools(!tools)}>
+      {tools?<X/>:<SlidersHorizontal/>}
+    </button>
+    {tools && <div className="space-options">
     <div className="kind-filter" role="group" aria-label="تصنيف الصور">
       {categories.map((name,i)=><button key={name} aria-pressed={category===i}
-        onClick={()=>{setCategory(i);setIndex(0)}}>{name}</button>)}
+        onClick={()=>{setCategory(i);setIndex(0);setTools(false)}}>{name}</button>)}
     </div>
-    <div className="still-grid">
-      {list.slice(0,preview?6:undefined).map(([key,,description],i)=>
+    {!unsupported && <div className="orbit-tools">
+      {orbit && <span>اسحب لتصفّح الصور واضغط على الصورة الوسطى لتكبيرها</span>}
+      {orbit && <button className="orbit-pause" aria-label={paused?'تشغيل الحركة':'إيقاف الحركة'}
+        onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>}
+      <button onClick={()=>{setGrid(!grid);setTools(false)}}>
+        {orbit?<><Grid2X2/>عرض شبكي</>:<><Orbit/>عرض مداري</>}
+      </button>
+    </div>}
+    </div>}
+    {orbit ?
+      <div className="orbit-stage">
+        {ready && <Suspense fallback={null}>
+          <InfiniteMenu key={category} items={items} tileSize={0.84} stretch={0}
+            roundness={0.055} autoplay={paused||open?0:2} dim={0.15} zoom={1.16}
+            grayscale={false} intro={false} onUnavailable={()=>setUnsupported(true)}
+            onItemClick={(_,i)=>enlarge(i)}/>
+        </Suspense>}
+      </div>
+    : <div className="still-grid">
+      {list.map(([key,,description],i)=>
         <button key={key} className={[1,2,11,12].includes(key)?'portrait':''}
-          onClick={()=>{setIndex(i);modal.current?.showModal()}}>
+          onClick={()=>enlarge(i)}>
           <img loading="lazy" src={siteUrl('/stills/'+key+'-800.webp')} alt={description}/>
         </button>)}
-    </div>
-    <dialog className="still-view" ref={modal} aria-label="عرض الصور"
+    </div>}
+    </>}
+    <dialog className="still-view" ref={modal} aria-label="عرض الصور" onClose={()=>setOpen(false)}
       onKeyDown={e=>{
         e.stopPropagation();
         if(e.key==='ArrowLeft') move(1);

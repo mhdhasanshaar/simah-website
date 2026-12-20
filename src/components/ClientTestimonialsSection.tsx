@@ -14,18 +14,12 @@ import {
 } from '../config/siteContent';
 import { DivisionId, Locale } from '../config/universeData';
 import { RevealText } from './RevealText';
-import { TestimonialParticles } from './TestimonialParticles';
+import { SectionStars } from './TestimonialParticles';
 
 interface ClientTestimonialsSectionProps {
   locale: Locale;
   onExploreRelatedWork: (divisionId: DivisionId) => void;
 }
-
-const STAGGER_OFFSETS = [
-  'md:-translate-y-4',
-  'md:translate-y-7',
-  'md:-translate-y-1',
-] as const;
 
 const FLOAT_CLASSES = [
   'testimonial-levitate-0',
@@ -44,7 +38,7 @@ export function ClientTestimonialsSection({
   onExploreRelatedWork,
 }: ClientTestimonialsSectionProps) {
   const isArabic = locale === 'ar';
-  const [manualPlayIds, setManualPlayIds] = useState<Record<string, boolean>>({});
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [tiltState, setTiltState] = useState<
     Record<string, { rx: number; ry: number }>
@@ -82,14 +76,14 @@ export function ClientTestimonialsSection({
       aria-labelledby="client-stories-heading"
       className="pointer-events-auto relative scroll-mt-20 overflow-hidden border-t border-white/10 bg-[#060509]/76 py-24 backdrop-blur-[2px] sm:py-32"
     >
-      {/* Subtle ambient glow + drifting dust revealed gently on scroll */}
+      {/* Shared four-point stars behind the stories */}
       <div
         data-reveal="ambient"
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
       >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_55%,rgba(151,37,135,0.16),transparent_52%),radial-gradient(ellipse_at_80%_45%,rgba(216,162,52,0.12),transparent_50%)]" />
-        <TestimonialParticles />
+        <SectionStars layout="stories" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
@@ -129,14 +123,14 @@ export function ClientTestimonialsSection({
           </div>
         </div>
 
-        {/* Client video */}
+        {/* Success stories */}
         <div
           data-reveal-group="cards"
           data-reveal-delay="0.2"
-          className="mx-auto mt-12 grid max-w-sm grid-cols-1 items-start pb-8"
+          className="mx-auto mt-12 grid max-w-sm grid-cols-1 items-start gap-x-5 gap-y-6 pb-8 sm:max-w-2xl sm:grid-cols-2 lg:max-w-none lg:grid-cols-4"
         >
           {CLIENT_TESTIMONIAL_ITEMS.map((item, idx) => {
-            const isPlaying = Boolean(manualPlayIds[item.id]);
+            const isPlaying = playingId === item.id;
             const isHovered = hoveredCardId === item.id;
             const posterSrc = getYouTubePosterUrl(
               item.youtubeId,
@@ -148,7 +142,7 @@ export function ClientTestimonialsSection({
               <div
                 key={item.id}
                 data-reveal-item
-                className={`relative ${STAGGER_OFFSETS[idx % STAGGER_OFFSETS.length]}`}
+                className="relative min-w-0"
               >
                 {/* Levitating Wrapper */}
                 <div
@@ -185,7 +179,7 @@ export function ClientTestimonialsSection({
                     />
 
                     {/* Floating vertical video viewport suspended inside prism */}
-                    <div className="relative flex justify-center px-6 pt-7 pb-3">
+                    <div className="relative flex justify-center px-6 pt-7 pb-3 lg:px-3 xl:px-5">
                       <div className="testimonial-video-chamfer relative aspect-[9/16] w-full max-w-[16.75rem] overflow-hidden border border-[#d8a234]/28 bg-black shadow-[0_18px_50px_rgba(0,0,0,0.72),0_0_32px_rgba(216,162,52,0.16)] transition-shadow duration-300 group-hover:border-[#d8a234]/60 group-hover:shadow-[0_22px_56px_rgba(0,0,0,0.82),0_0_42px_rgba(216,162,52,0.28)]">
                         {isPlaying ? (
                           <>
@@ -202,12 +196,7 @@ export function ClientTestimonialsSection({
                             />
                             <button
                               type="button"
-                              onClick={() => {
-                                setManualPlayIds((prev) => ({
-                                  ...prev,
-                                  [item.id]: false,
-                                }));
-                              }}
+                              onClick={() => setPlayingId(null)}
                               aria-label={
                                 CLIENT_TESTIMONIALS_CONTENT.closeVideoAction[
                                   locale
@@ -221,12 +210,7 @@ export function ClientTestimonialsSection({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => {
-                              setManualPlayIds((prev) => ({
-                                ...prev,
-                                [item.id]: true,
-                              }));
-                            }}
+                            onClick={() => setPlayingId(item.id)}
                             aria-label={`${CLIENT_TESTIMONIALS_CONTENT.playAction[locale]} — ${item.title[locale]}`}
                             className="relative block h-full w-full cursor-pointer text-start focus-visible:outline-none"
                           >
@@ -258,9 +242,10 @@ export function ClientTestimonialsSection({
 
                             {/* Centered Play icon */}
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                              <span className="inline-flex h-14 w-14 -translate-y-4 items-center justify-center border border-[#d8a234]/85 bg-[#09070e]/78 text-[#f6cf78] shadow-[0_0_28px_rgba(216,162,52,0.35)] backdrop-blur-sm transition-all duration-300 group-hover:scale-108 group-hover:bg-[#d8a234] group-hover:text-[#0b0811]">
+                              <span className="story-play">
                                 <Play
-                                  className="h-5 w-5 fill-current"
+                                  className="size-6 translate-x-px fill-current"
+                                  strokeWidth={1.5}
                                   aria-hidden="true"
                                 />
                               </span>

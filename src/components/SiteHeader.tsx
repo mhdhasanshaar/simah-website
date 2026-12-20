@@ -114,9 +114,6 @@ export function SiteHeader({ activeSection, onNavigateSection }: SiteHeaderProps
   return (
     <header className="site-header" data-compact={compact}>
       <div className="header-row">
-        <a className="header-home" href="#hero" aria-label="سِمة — الصفحة الرئيسية" onClick={event => navigate(event, 'hero')}>
-          <AgencyMark />
-        </a>
         <HeaderLinks mobile={false} selected={selected} navigate={navigate} />
         <MobileMenu selected={selected} onNavigateSection={onNavigateSection} />
       </div>

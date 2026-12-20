@@ -146,6 +146,7 @@ export class SimahUniverseEngine {
   private elapsedSeconds = 0;
 
   private openingBlend = 0;
+  private chapterBlend = 0;
   private readonly hoverProgress: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
   private readonly worldWeight: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
   private introFrame: {width: number; height: number; x: number; y: number; span: number} | null = null;
@@ -587,10 +588,11 @@ export class SimahUniverseEngine {
       THREE.MathUtils.lerp(rig.position.y, galleryRig.position.y, smoothMix),
       THREE.MathUtils.lerp(rig.position.z, galleryRig.position.z, smoothMix),
     );
+    const aim = this.container.clientWidth < 1024 && rig.stackedTarget ? rig.stackedTarget : rig.target;
     this.desiredTarget.set(
-      THREE.MathUtils.lerp(rig.target.x, galleryRig.target.x, smoothMix),
-      THREE.MathUtils.lerp(rig.target.y, galleryRig.target.y, smoothMix),
-      THREE.MathUtils.lerp(rig.target.z, galleryRig.target.z, smoothMix),
+      THREE.MathUtils.lerp(aim.x, galleryRig.target.x, smoothMix),
+      THREE.MathUtils.lerp(aim.y, galleryRig.target.y, smoothMix),
+      THREE.MathUtils.lerp(aim.z, galleryRig.target.z, smoothMix),
     );
     // Orbit around the current scroll target without taking over wheel or touch input.
     const {yaw, pitch} = this.orbitOffset;
@@ -1055,12 +1057,17 @@ export class SimahUniverseEngine {
     const compact = this.portraitOverview;
     const landscapePhone = width >= 560 && width < 960 && width / height >= 1.3;
     const stacked = !landscapePhone && (width < 960 || width / height <= 1.1);
+    // On narrow layouts reserve the upper stage for the logo above its card.
+    const chapterTarget = this.inspectModeEnabled ? 0 : this.latestScrollRig?.chapterBlend ?? 0;
+    this.chapterBlend = THREE.MathUtils.damp(this.chapterBlend, chapterTarget, 6, dt);
+    if (Math.abs(this.chapterBlend - chapterTarget) < .0001) this.chapterBlend = chapterTarget;
+    const stage = width < 1024 ? this.chapterBlend : 0;
     const shiftX = stacked ? 0 : Math.min(width * 0.22, height * 0.45) * blend;
-    const shiftY = stacked ? height * 0.17 * blend : 0;
+    const shiftY = stage ? height * .26 * stage : stacked ? height * 0.17 * blend : 0;
     const view = this.camera.view;
-    if (blend && (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.fullWidth !== width || view.fullHeight !== height)) {
+    if ((stage || blend) && (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.fullWidth !== width || view.fullHeight !== height)) {
       this.camera.setViewOffset(width, height, shiftX, shiftY, width, height);
-    } else if (!blend && view?.enabled) {
+    } else if (!stage && !blend && view?.enabled) {
       this.camera.clearViewOffset();
     }
     // Ease the four sculptures into their final size as the night sky clears.
@@ -1086,7 +1093,7 @@ export class SimahUniverseEngine {
           ? Math.min(0.75, width / height * 1.65, Math.max(0.48, 0.9 - 190 / height))
           : landscapePhone ? 0.87 : Math.min(1.08, width / height * 0.78);
         world.group.visible = focus < .999;
-        world.group.scale.setScalar(Math.max(.001,1-focus) * THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
+        world.group.scale.setScalar(Math.max(.001,1-focus) * (1 - .84 * this.chapterBlend) * THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
         continue;
       }
       const {x, y, z} = spec.position;
@@ -1119,7 +1126,7 @@ export class SimahUniverseEngine {
       this.hoverProgress[world.id] = progress;
       const zoom = 1 + .045 * THREE.MathUtils.smoothstep(progress, 0, 1);
       world.hitProxy.scale.set(blend>.8 && !selected ? 1.65:1, 1, 1);
-      world.group.scale.setScalar(THREE.MathUtils.lerp(scale*orbitReveal,size,amount) * Math.max(.001,1-other) * zoom);
+      world.group.scale.setScalar(THREE.MathUtils.lerp(scale * orbitReveal * (1 - stage * .59),size,amount) * Math.max(.001,1-other) * zoom);
     }
     this.conduits.group.visible = blend < 0.05 && compact < 0.05;
   }

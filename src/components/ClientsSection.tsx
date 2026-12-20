@@ -1,7 +1,7 @@
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import {
   CLIENTS_SECTION_COPY,
   SIMAH_CLIENTS_CATALOG,
@@ -12,11 +12,13 @@ import { ClientLogoMedallion } from './ClientLogoMedallion';
 
 interface ClientsSectionProps {
   locale: Locale;
+  loop?: boolean;
   onOpenClientsPage: () => void;
 }
 
 export function ClientsSection({
   locale,
+  loop = false,
   onOpenClientsPage,
 }: ClientsSectionProps) {
   const isArabic = locale === 'ar';
@@ -137,9 +139,13 @@ export function ClientsSection({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-10 lg:gap-x-3">
-          {featuredClients.map(client => (
-            <div key={client.id} className="min-w-0">
+        <div
+          className={loop ? 'client-loop' : 'mt-10 grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-10 lg:gap-x-3'}
+          data-paused={activeClientId !== null}
+          style={loop ? { '--count': featuredClients.length } as CSSProperties : undefined}
+        >
+          {featuredClients.map((client, index) => (
+            <div key={client.id} className="min-w-0" style={loop ? { '--slot': index } as CSSProperties : undefined}>
                 <ClientLogoMedallion
                   client={client}
                   locale={locale}
@@ -153,7 +159,7 @@ export function ClientsSection({
         </div>
 
         {/* Quiet Editorial Footnote & Secondary Discovery Anchor */}
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#a99fae] sm:flex-row sm:items-center">
+        <div className={`${loop ? 'mt-2' : 'mt-14'} flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#a99fae] sm:flex-row sm:items-center`}>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="latin-meta font-display text-[#d8a234] tabular-nums">
               {String(featuredClients.length).padStart(2, '0')} /{' '}
