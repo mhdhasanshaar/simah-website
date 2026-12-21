@@ -28,14 +28,12 @@ import {
 } from '../materials/simahMaterials';
 import { createSimahStudioEnvironment } from '../materials/simahStudioEnv';
 import {
+  AGENCY_LOGO_WIDTH,
   buildAllDivisionWorlds,
   buildEnergyConduits,
 } from '../worlds/buildDivisionWorlds';
 import { buildSimahCore } from '../worlds/buildSimahCore';
-import {
-  UniverseParticlesHandle,
-  buildUniverseParticles,
-} from '../worlds/buildUniverseParticles';
+import { buildSceneStars } from '../worlds/buildUniverseParticles';
 import {
   EnergyConduitHandle,
   HoveredServiceProjection,
@@ -60,7 +58,7 @@ export interface SimahEngineCallbacks {
 }
 
 const _universeColor = new THREE.Color();
-const _galleryBgColor = new THREE.Color('#040407');
+const _galleryBgColor = new THREE.Color('#0b0711');
 const _galleryFogColor = new THREE.Color('#040408');
 
 function detectSoftwareWebGL(gl: WebGLRenderingContext): boolean {
@@ -101,8 +99,9 @@ export class SimahUniverseEngine {
   private worldHitProxies: THREE.Mesh[] = [];
   private serviceHitProxies: THREE.Mesh[] = [];
   private conduits: EnergyConduitHandle;
-  private starField: THREE.InstancedMesh;
-  private universeParticles: UniverseParticlesHandle;
+  private readonly stars = buildSceneStars();
+  private galleryFrame: HTMLElement | null = null;
+
 
   private galleryExhibition: ExhibitionGalleryHandle;
   private galleryKeySpot: THREE.PointLight;
@@ -110,6 +109,7 @@ export class SimahUniverseEngine {
   private galleryBlend = 0;
   private targetGalleryBlend = 0;
   private galleryProgress = 0;
+  private lensProgress = 0;
   private activeLightingId: LightingPresetId = 'obsidian';
   private hoveredWorkId: string | null = null;
   private lastHoverEmitMs = 0;
@@ -147,6 +147,10 @@ export class SimahUniverseEngine {
 
   private openingBlend = 0;
   private chapterBlend = 0;
+  private agencyShift = 0;
+  private sceneDock = 0;
+  private headerMark: HTMLElement | null = null;
+  private readonly stageSurfaces: {material: THREE.Material; opacity: number}[] = [];
   private readonly hoverProgress: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
   private readonly worldWeight: Record<DivisionId, number> = {agency:0, studio:0, training:0, podcast:0};
   private introFrame: {width: number; height: number; x: number; y: number; span: number} | null = null;
@@ -284,10 +288,8 @@ export class SimahUniverseEngine {
     this.scene.add(this.universeGroup);
 
     this.buildStudioStage();
-    this.starField = this.buildSubtleDepthStars();
-    this.universeGroup.add(this.starField);
-    this.universeParticles = buildUniverseParticles(this.isSoftwareGl);
-    this.universeGroup.add(this.universeParticles.group);
+    this.scene.add(this.stars);
+
 
     // Build monumental SIMAH Core + 4 frameless sculpted divisions + subtle meridians
     const coreWorld = buildSimahCore(this.materials);
@@ -388,6 +390,9 @@ export class SimahUniverseEngine {
     });
     this.disposableMaterials.push(shadowMat);
 
+    for (const material of [this.materials.stageFloor, coreFloorRingMat, shadowMat]) {
+      this.stageSurfaces.push({material, opacity: material.opacity});
+    }
     const shadowGeo = new THREE.PlaneGeometry(4.6, 4.6);
     shadowGeo.rotateX(-Math.PI / 2);
     this.disposableGeometries.push(shadowGeo);
@@ -399,49 +404,6 @@ export class SimahUniverseEngine {
       disc.position.set(spec.position.x, floorY + 0.016, spec.position.z);
       this.universeGroup.add(disc);
     }
-  }
-
-  private buildSubtleDepthStars(): THREE.InstancedMesh {
-    // Minimal distant depth cues (65% fewer, smaller, softer for clean luxury space)
-    const count = 12;
-    const geo = new THREE.OctahedronGeometry(0.022, 0);
-    const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#dfdcdd'),
-      transparent: true,
-      opacity: 0.22,
-    });
-    this.disposableGeometries.push(geo);
-    this.disposableMaterials.push(mat);
-
-    const inst = new THREE.InstancedMesh(geo, mat, count);
-    inst.name = 'simah-depth-motes';
-
-    let seed = 2049;
-    const nextRand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    const palette = ['#d8a234', '#d794c1', '#dfdcdd'];
-
-    for (let i = 0; i < count; i++) {
-      const angle = nextRand() * Math.PI * 2;
-      const radius = 14 + nextRand() * 14;
-      const y = -0.5 + nextRand() * 10.5;
-      dummy.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-      const s = 0.55 + nextRand() * 0.9;
-      dummy.scale.setScalar(s);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-      color.set(palette[i % palette.length]);
-      inst.setColorAt(i, color);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    inst.computeBoundingSphere();
-    return inst;
   }
 
   private lockOrbitConstraintsToVantage(
@@ -511,6 +473,9 @@ export class SimahUniverseEngine {
       this.orbitOffset = {yaw:0, pitch:0};
     }
     this.latestScrollRig = rig;
+    if (!this.headerMark?.isConnected) {
+      this.headerMark = this.container.closest('[data-world]')?.querySelector('.world-header:not(.inner-header) .world-mark') ?? null;
+    }
     if (this.inspectModeEnabled) return;
 
     this.syncCameraTargetsFromScroll();
@@ -549,6 +514,9 @@ export class SimahUniverseEngine {
       );
       this.galleryExhibition.setItems(state.items, aspect);
     }
+    if (!this.galleryFrame?.isConnected) {
+      this.galleryFrame = this.container.closest('[data-world=agency]')?.querySelector('[data-gallery-frame]') ?? null;
+    }
     if (this.targetGalleryBlend > 0) this.galleryExhibition.prepare();
 
     if (!this.inspectModeEnabled) {
@@ -577,11 +545,11 @@ export class SimahUniverseEngine {
       aspect,
     );
 
-    // Smooth bidirectional cross-blend between main SIMAH universe vantage and gallery corridor
-    const b = this.galleryBlend;
-    const camMix =
-      b <= 0.18 ? 0 : b >= 0.72 ? 1 : (b - 0.18) / (0.72 - 0.18);
-    const smoothMix = camMix * camMix * (3 - 2 * camMix);
+    // Once through the last work, continue into the same star field behind clients.
+    const smoothMix = this.galleryView;
+    const depth = this.motionEnabled ? rig.sceneDepth ?? 0 : 0;
+    const onward = Math.max(0, depth - 1);
+    const approach = THREE.MathUtils.smoothstep(depth, rig.agencyShift == null ? 0 : .26, 1);
 
     this.desiredCamPos.set(
       THREE.MathUtils.lerp(rig.position.x, galleryRig.position.x, smoothMix),
@@ -594,12 +562,36 @@ export class SimahUniverseEngine {
       THREE.MathUtils.lerp(aim.y, galleryRig.target.y, smoothMix),
       THREE.MathUtils.lerp(aim.z, galleryRig.target.z, smoothMix),
     );
+    this.desiredCamPos.z -= 3 * approach * (1 - smoothMix) + 10 * onward;
+    this.desiredTarget.z -= 10 * onward;
+    this.desiredCamPos.x += 2.5 * onward;
+    this.desiredTarget.x += 1.5 * onward;
+    const climb = THREE.MathUtils.smoothstep(onward, .06, .48) * 3.2;
+    this.desiredTarget.y += climb;
+    this.desiredCamPos.y += climb;
+    // Approach from above the corridor. Displacing both camera and aim lets
+    // foreground stars pass faster than distant stars during the descent.
+    if (depth > .42 && depth < 1 && this.galleryProgress === 0) {
+      const layout = this.galleryExhibition.getLayout();
+      const framing = this.galleryFrame?.offsetHeight || this.container.clientHeight * .6;
+      const fov = computeGalleryCameraFov(this.camera.aspect, framing / this.container.clientHeight, layout, 0);
+      const span = 2 * layout.corridorStartZ * Math.tan(THREE.MathUtils.degToRad(fov / 2));
+      const rise = .9 * span * THREE.MathUtils.smoothstep(depth, .42, .84) * (1 - this.targetGalleryBlend) ** 1.4;
+      this.desiredCamPos.y += rise;
+      this.desiredTarget.y += rise;
+    }
     // Orbit around the current scroll target without taking over wheel or touch input.
     const {yaw, pitch} = this.orbitOffset;
-    if (yaw || pitch) {
+    // Orbit the actual sculpture and close the camera distance as the card enters.
+    const travel = this.motionEnabled ? (rig.agencyShift ?? 0) * (1 - smoothMix) * (1 - .8 * approach) : 0;
+    const mobileArc = rig.agencyShift == null ? .18 * Math.sin(Math.PI * Math.min(1, depth)) * (1 - smoothMix) : 0;
+    if (yaw || pitch || travel || mobileArc) {
       const orbit = new THREE.Spherical().setFromVector3(this.desiredCamPos.sub(this.desiredTarget));
-      orbit.theta += yaw;
-      orbit.phi = THREE.MathUtils.clamp(orbit.phi + pitch, .18, Math.PI - .18);
+      const arc = Math.sin(Math.PI * travel);
+      orbit.radius *= 1 - .14 * travel;
+      orbit.theta += yaw * (1 - smoothMix) + mobileArc + .93 * THREE.MathUtils.smoothstep(travel, 0, 1);
+      orbit.phi += .065 * travel - .16 * arc;
+      orbit.phi = THREE.MathUtils.clamp(orbit.phi + pitch * (1 - smoothMix), .18, Math.PI - .18);
       this.desiredCamPos.setFromSpherical(orbit).add(this.desiredTarget);
     }
   }
@@ -733,6 +725,9 @@ export class SimahUniverseEngine {
       };
     }
 
+    if (!this.universeGroup.visible || this.sceneDock >= .4) {
+      return {serviceId:null, serviceDivisionId:null, worldId:null, workId:null};
+    }
     // A service's generous touch area must not steal taps on a visible logo.
     const worldHits = this.raycaster.intersectObjects(
       this.worldHitProxies.filter(mesh => mesh.parent?.visible), false,
@@ -952,39 +947,21 @@ export class SimahUniverseEngine {
     this.scheduleNextTick();
   };
 
+  private get galleryView(): number {
+    return Math.max(THREE.MathUtils.smoothstep(this.galleryBlend, 0, .94),
+      THREE.MathUtils.smoothstep(this.galleryProgress, 0, .25));
+  }
+
   private get cardReveal(): number {
-    // Limit the damped transition when scrolling back above the section.
-    return THREE.MathUtils.smoothstep(Math.min(this.galleryBlend, this.targetGalleryBlend), .62, 1);
+    return THREE.MathUtils.smoothstep(this.galleryBlend, .16, .86);
   }
 
   private applyDimensionTransitionAtmosphere(blend: number): void {
     const cfg = LIGHTING_PRESETS[this.activeLightingId];
-    const aspect = Math.max(
-      this.container.clientWidth / Math.max(this.container.clientHeight, 1),
-      0.42,
-    );
+    this.universeGroup.visible = this.sceneDock < .78 && this.galleryView < .99;
+    this.galleryExhibition.group.visible = blend > .001;
 
-    // 1. Dissolve main SIMAH universe completely as visitor enters the gallery
-    const universeVisible = blend < 0.58;
-    this.universeGroup.visible = universeVisible;
-    if (universeVisible) {
-      const exitT = Math.min(1, blend / 0.58);
-      const easeExit = exitT * exitT;
-      this.universeGroup.position.set(0, -easeExit * 1.6, -easeExit * 12);
-      this.universeGroup.scale.setScalar(1 - easeExit * 0.24);
-    }
-
-    // 2. Reveal the dedicated Creative Exhibition dimension
-    const galleryVisible = blend > 0.34;
-    this.galleryExhibition.group.visible = galleryVisible;
-    if (galleryVisible) {
-      // Keep the first vertical artwork clear of the sticky heading on short screens.
-      const clearance = 1 - THREE.MathUtils.smoothstep(this.container.clientHeight, 540, 800);
-      const lift = this.motionEnabled ? (1 - this.cardReveal) * 3.8 : 0;
-      this.galleryExhibition.group.position.set(0, -clearance - lift, 0);
-    }
-
-    // 3. Transform background, fog, and lighting into cinematic gallery atmosphere
+    // Blend lighting without swapping environments.
     _universeColor.set(cfg.backgroundHex);
     (_universeColor as THREE.Color).lerp(_galleryBgColor, blend);
     if (this.scene.background instanceof THREE.Color) {
@@ -1033,20 +1010,77 @@ export class SimahUniverseEngine {
       this.camera.position.z - 10.2,
     );
 
-    // Responsive lens transition (36° universe -> 38..56° gallery framing)
-    const targetFov = THREE.MathUtils.lerp(
-      36,
-      computeGalleryCameraFov(aspect),
-      blend,
+    // Fit the whole artwork in the space between the navigation and caption.
+    const available = this.galleryFrame?.offsetHeight || this.container.clientHeight;
+    const fov = computeGalleryCameraFov(
+      this.camera.aspect, available / this.container.clientHeight,
+      this.galleryExhibition.getLayout(), this.lensProgress,
     );
+    const targetFov = THREE.MathUtils.lerp(36, fov, this.galleryView);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
     }
   }
 
+  private updateSceneDock(dt: number): void {
+    const active = !this.inspectModeEnabled && Boolean(this.latestScrollRig);
+    const target = active ? this.latestScrollRig?.sceneDock ?? 0 : 0;
+    if (!active || !this.motionEnabled) {
+      this.sceneDock = Number(target >= .6);
+    } else if (dt === 0 || Math.abs(target - this.sceneDock) < .001) {
+      this.sceneDock = target;
+    } else {
+      // A single wheel flick can cover the entire approach. Limit the speed of the handoff.
+      const next = THREE.MathUtils.damp(this.sceneDock, target, 10, dt);
+      this.sceneDock += THREE.MathUtils.clamp(next - this.sceneDock, -2.6 * dt, 2.6 * dt);
+    }
+    const opacity = 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, .6);
+    for (const surface of this.stageSurfaces) surface.material.opacity = surface.opacity * opacity;
+  }
+
+  /** Match the real header anchor in screen space, retaining the sculpture's depth.
+   * The white SVG takes over before the mesh passes behind the header blur. */
+  private frameWorldMark(world: WorldSculptureHandle, rotationY: number, width: number, height: number): void {
+    const t = this.sceneDock;
+    const mark = this.headerMark;
+    const link = mark?.parentElement;
+    const group = world.group;
+    group.rotation.set(0, rotationY, 0);
+    if (!link || !mark) return;
+    if (t <= 0 || t >= 1) {
+      if (link.style.getPropertyValue('--dock') !== String(t)) {
+        link.style.setProperty('--dock', String(t));
+        mark.style.transform = '';
+      }
+      return;
+    }
+    const rect = link.getBoundingClientRect();
+    const endX = rect.left + rect.width * .5;
+    const endY = rect.top + rect.height * .5;
+    const path = THREE.MathUtils.smoothstep(t, 0, 1);
+    const position = group.position.applyMatrix4(this.camera.matrixWorldInverse);
+    const pixelsPerUnit = height * this.camera.projectionMatrix.elements[5] / (-2 * position.z);
+    const modelWidth = world.id === 'core' ? 3.04 : AGENCY_LOGO_WIDTH;
+    const startWidth = group.scale.x * modelWidth * pixelsPerUnit;
+    // The exported SVG has transparent margins on either side of the ink.
+    const endWidth = mark.offsetWidth * (1095 / 1208.5);
+    const logoWidth = THREE.MathUtils.lerp(startWidth, endWidth, path);
+    position.applyMatrix4(this.camera.projectionMatrix);
+    const dx = ((position.x + 1) * width * .5 - endX) * (1 - path);
+    const dy = ((1 - position.y) * height * .5 - endY) * (1 - path);
+    position.x = (endX + dx) * 2 / width - 1;
+    position.y = 1 - (endY + dy) * 2 / height;
+    position.unproject(this.camera);
+    group.quaternion.slerp(this.camera.quaternion, THREE.MathUtils.smoothstep(t, .05, .6));
+    group.scale.setScalar(logoWidth / (modelWidth * pixelsPerUnit));
+    group.scale.z *= 1 - .99 * THREE.MathUtils.smoothstep(t, .35, .65);
+    link.style.setProperty('--dock', String(t));
+    mark.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${logoWidth / endWidth})`;
+  }
+
   private frameOpeningScene(dt: number): void {
-    const target = this.inspectModeEnabled ? 0 : (this.latestScrollRig?.heroBlend ?? 0) * (1 - this.galleryBlend);
+    const target = this.inspectModeEnabled ? 0 : (this.latestScrollRig?.heroBlend ?? 0) * (1 - this.galleryView);
     this.openingBlend = THREE.MathUtils.damp(this.openingBlend, target, 8, dt);
     if (Math.abs(this.openingBlend - target) < 0.0001) this.openingBlend = target;
     const blend = this.openingBlend;
@@ -1062,12 +1096,29 @@ export class SimahUniverseEngine {
     this.chapterBlend = THREE.MathUtils.damp(this.chapterBlend, chapterTarget, 6, dt);
     if (Math.abs(this.chapterBlend - chapterTarget) < .0001) this.chapterBlend = chapterTarget;
     const stage = width < 1024 ? this.chapterBlend : 0;
-    const shiftX = stacked ? 0 : Math.min(width * 0.22, height * 0.45) * blend;
-    const shiftY = stage ? height * .26 * stage : stacked ? height * 0.17 * blend : 0;
+    const destination = this.inspectModeEnabled ? 0 : this.latestScrollRig?.agencyShift ?? 0;
+    this.agencyShift = this.motionEnabled && dt
+      ? THREE.MathUtils.damp(this.agencyShift, destination, this.isSoftwareGl ? 9.5 : 5.6, dt)
+      : destination;
+    if (Math.abs(this.agencyShift - destination) < .0001) this.agencyShift = destination;
+    const agencyShift = THREE.MathUtils.smoothstep(this.agencyShift, 0, .8);
+    if (agencyShift && this.motionEnabled && !this.inspectModeEnabled) {
+      this.camera.rotateZ(-.15 * this.agencyShift * blend);
+    }
+    const side = THREE.MathUtils.lerp(stacked ? 0 : 1, -1, agencyShift);
+    const shiftX = Math.min(width * 0.22, height * 0.45) * blend * side;
+    const lift = this.motionEnabled ? .065 * Math.sin(Math.PI * agencyShift) : 0;
+    const openingY = stage ? height * .26 * stage : height * blend * (lift + (stacked ? .17 * (1 - agencyShift) : 0));
+    const frame = this.inspectModeEnabled ? null : this.galleryFrame;
+    const galleryY = frame ? (height - frame.offsetHeight) * .5 - frame.offsetTop : 0;
+    const after = this.latestScrollRig?.sceneDepth ?? 0;
+    const exit = !this.inspectModeEnabled && this.galleryProgress === 1
+      ? (1 - this.galleryBlend) * (1 - THREE.MathUtils.smoothstep(after, 1.09, 1.48)) : 0;
+    const shiftY = openingY + this.galleryView * galleryY + exit * height * .38;
     const view = this.camera.view;
-    if ((stage || blend) && (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.fullWidth !== width || view.fullHeight !== height)) {
+    if ((stage || blend || shiftY) && (!view?.enabled || view.offsetX !== shiftX || view.offsetY !== shiftY || view.fullWidth !== width || view.fullHeight !== height)) {
       this.camera.setViewOffset(width, height, shiftX, shiftY, width, height);
-    } else if (!stage && !blend && view?.enabled) {
+    } else if (!stage && !blend && !shiftY && view?.enabled) {
       this.camera.clearViewOffset();
     }
     // Ease the four sculptures into their final size as the night sky clears.
@@ -1086,14 +1137,18 @@ export class SimahUniverseEngine {
       focus += this.worldWeight[id];
     }
     focus = Math.min(1,focus);
+    this.camera.updateMatrixWorld();
     for (const world of this.worlds) {
       const spec = WORLD_SPECS.find(item => item.id === world.id)!;
       if (world.id === 'core') {
         const size = stacked
           ? Math.min(0.75, width / height * 1.65, Math.max(0.48, 0.9 - 190 / height))
           : landscapePhone ? 0.87 : Math.min(1.08, width / height * 0.78);
+        world.group.position.set(spec.position.x, spec.position.y, spec.position.z);
+        world.group.rotation.set(0, spec.rotationY, 0);
         world.group.visible = focus < .999;
         world.group.scale.setScalar(Math.max(.001,1-focus) * (1 - .84 * this.chapterBlend) * THREE.MathUtils.lerp(1 - compact * 0.26, size, blend));
+        if (!this.latestScrollRig?.world) this.frameWorldMark(world, spec.rotationY, width, height);
         continue;
       }
       const {x, y, z} = spec.position;
@@ -1117,7 +1172,9 @@ export class SimahUniverseEngine {
       }
       const pos = world.group.position;
       pos.set(pos.x*(1-amount),THREE.MathUtils.lerp(pos.y,1.35,amount),pos.z*(1-amount));
-      const size = stacked ? Math.min(1.03,width/height*1.96) : landscapePhone ? 1.03 : 1.53;
+      const baseSize = stacked ? Math.min(1.03,width/height*1.96) : landscapePhone ? 1.03 : 1.53;
+      // Keep the full orbit within the open half on near-square desktop displays.
+      const size = THREE.MathUtils.lerp(baseSize, Math.min(1.53, width / height * .98), agencyShift);
       world.group.visible=other < .999;
       const hovered = !selected && this.hoveredWorldId===world.id && blend>.8;
       const progress = this.motionEnabled ? THREE.MathUtils.clamp(
@@ -1126,23 +1183,23 @@ export class SimahUniverseEngine {
       this.hoverProgress[world.id] = progress;
       const zoom = 1 + .045 * THREE.MathUtils.smoothstep(progress, 0, 1);
       world.hitProxy.scale.set(blend>.8 && !selected ? 1.65:1, 1, 1);
-      world.group.scale.setScalar(THREE.MathUtils.lerp(scale * orbitReveal * (1 - stage * .59),size,amount) * Math.max(.001,1-other) * zoom);
+      world.group.scale.setScalar(THREE.MathUtils.lerp(scale * orbitReveal * (1 - stage * .59),size,amount) * Math.max(.001,1-other) * zoom * (this.latestScrollRig?.world ? 1 : 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, .66)));
+      if (world.id === this.latestScrollRig?.world) this.frameWorldMark(world, spec.rotationY, width, height);
     }
     this.conduits.group.visible = blend < 0.05 && compact < 0.05;
   }
 
   private renderFrame(delta: number, camDelta = delta): void {
     if (this.contextLost) return;
-
+    this.updateSceneDock(camDelta);
 
     if (this.motionEnabled) {
       this.elapsedSeconds += delta;
-      this.starField.rotation.y += delta * 0.0009;
     }
 
     if (!this.inspectModeEnabled) {
       const prevBlend = this.galleryBlend;
-      const blendLambda = this.isSoftwareGl ? 9 : 5.4;
+      const blendLambda = 11;
       const step = camDelta;
       this.galleryBlend = THREE.MathUtils.damp(
         this.galleryBlend,
@@ -1157,11 +1214,13 @@ export class SimahUniverseEngine {
         this.syncCameraTargetsFromScroll();
         this.isTransitioningCamera = true;
       }
+      // Follow the camera's damping so a fast swipe cannot change lenses ahead of the work.
+      this.lensProgress = THREE.MathUtils.damp(this.lensProgress, this.galleryProgress, blendLambda, step);
       this.applyDimensionTransitionAtmosphere(this.galleryBlend);
     }
 
     if (this.isTransitioningCamera) {
-      const lambda = this.mouseOrbit?.moved ? 22 : this.isSoftwareGl ? 9.5 : 5.6;
+      const lambda = this.mouseOrbit?.moved ? 22 : this.galleryView > 0 ? 11 : this.isSoftwareGl ? 9.5 : 5.6;
       const step = camDelta;
       this.camera.position.x = THREE.MathUtils.damp(
         this.camera.position.x,
@@ -1221,22 +1280,15 @@ export class SimahUniverseEngine {
       this.camera.lookAt(this.controls.target);
     }
     this.frameOpeningScene(camDelta);
-    this.camera.updateMatrixWorld();
 
+    this.stars.material.uniforms.time.value = this.elapsedSeconds;
+    this.stars.material.uniforms.pixelRatio.value = this.renderer.getPixelRatio();
     if (this.universeGroup.visible) {
       for (const w of this.worlds) {
         w.lightLogo?.(this.hoveredWorldId === w.id);
-        w.update(this.elapsedSeconds, delta, this.motionEnabled, this.camera);
+        w.update(this.elapsedSeconds, delta, this.motionEnabled, this.camera, w.id === this.latestScrollRig?.world ? this.sceneDock : 0);
       }
       this.conduits.update(this.elapsedSeconds, this.motionEnabled);
-      this.universeParticles.update(
-        this.elapsedSeconds,
-        delta,
-        this.motionEnabled,
-        this.openingBlend,
-        this.renderer.getPixelRatio(),
-      );
-
       // Project hovered diamond badge bottom vertex into 2D screen space for the frosted-glass pill
       if (this.hoveredServiceId) {
         const vw = this.container.clientWidth;
@@ -1435,7 +1487,9 @@ export class SimahUniverseEngine {
 
     for (const w of this.worlds) w.dispose();
     this.conduits.dispose();
-    this.universeParticles.dispose();
+    this.stars.geometry.dispose();
+    this.stars.material.dispose();
+
     this.galleryExhibition.dispose();
     this.materials.dispose();
     for (const g of this.disposableGeometries) g.dispose();

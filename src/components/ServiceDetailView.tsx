@@ -1,3 +1,5 @@
+import { MethodSteps } from './MethodSteps';
+import { Compass, PenTool, CircleCheck } from 'lucide-react';
 import {siteUrl} from '../sitePath';
 import { ArrowRight } from 'lucide-react';
 import { InnerHeader } from './SiteHeader';
@@ -218,7 +220,7 @@ export function ServiceDetailView({
               <button
                 type="button"
                 onClick={() => onRequestService(service.id, service.divisionId)}
-                className="inline-flex h-11 items-center gap-2 border border-[#d8a234] bg-[#d8a234] px-6 text-sm font-semibold text-[#0b0811] transition-colors hover:bg-[#e5b34c] whitespace-nowrap shrink-0"
+                className="contact-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors"
               >
                 <span>{SERVICES_SECTION_COPY.requestServiceLabel[locale]}</span>
                 <CtaArrow className="h-4 w-4" aria-hidden="true" />
@@ -367,39 +369,10 @@ export function ServiceDetailView({
             {service.workflowHeading[locale]}
           </h2>
 
-          <div className="mt-7 grid gap-5 md:grid-cols-3">
-            {service.workflow.map((stage) => (
-              <div
-                key={stage.step}
-                className="border border-white/10 bg-[#100b19]/85 p-6"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="latin-meta font-display text-xs font-semibold tracking-[0.16em] text-[#d8a234] tabular-nums">
-                    {stage.step}
-                  </span>
-                  <span aria-hidden="true" className="h-px flex-1 bg-white/10" />
-                </div>
-                <h3
-                  className={`mt-4 text-[#f5f2f4] ${
-                    isArabic
-                      ? 'ar-subheading text-[1.125rem]'
-                      : 'font-display text-base font-semibold'
-                  }`}
-                >
-                  {stage.title[locale]}
-                </h3>
-                <p
-                  className={`mt-2.5 text-[#cfc5d1] ${
-                    isArabic
-                      ? 'ar-body text-[0.875rem] leading-[1.85]'
-                      : 'text-sm leading-relaxed'
-                  }`}
-                >
-                  {stage.description[locale]}
-                </p>
-              </div>
-            ))}
-          </div>
+          <MethodSteps steps={service.workflow.map((stage, index) => [
+            [Compass, PenTool, CircleCheck][index] ?? CircleCheck,
+            stage.title[locale], stage.description[locale],
+          ])}/>
 
           {examples.length > 0 && <section className="mt-10">
             <h3 className="ar-subheading text-2xl">من أعمالنا في هذه الخدمة</h3>
@@ -443,7 +416,7 @@ export function ServiceDetailView({
             <button
               type="button"
               onClick={() => onRequestService(service.id, service.divisionId)}
-              className="inline-flex h-11 items-center gap-2 border border-[#d8a234] bg-[#d8a234] px-6 text-sm font-semibold text-[#0b0811] transition-colors hover:bg-[#e5b34c] whitespace-nowrap shrink-0"
+              className="contact-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors"
             >
               <span>{SERVICES_SECTION_COPY.requestServiceLabel[locale]}</span>
               <CtaArrow className="h-4 w-4" aria-hidden="true" />

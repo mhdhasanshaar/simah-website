@@ -1,6 +1,7 @@
+import {StudioToolHeader} from './SiteHeader';
 import {siteUrl} from '../sitePath';
 import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
-import {ArrowRight, ChevronLeft, ChevronRight, Grid2X2, Orbit, Pause, Play, SlidersHorizontal, X} from 'lucide-react';
+import {ChevronLeft, ChevronRight, Grid2X2, Orbit, Pause, Play, SlidersHorizontal, X} from 'lucide-react';
 import {CircularGallery} from './CircularGallery';
 import '../styles/stills.css';
 
@@ -75,7 +76,7 @@ export function StudioPhotos({preview=false}:{preview?:boolean}) {
   return <div ref={gallery} className={preview?'stills':'stills photo-space'} dir="rtl">
     {preview ? <CircularGallery items={items} open={enlarge}/> : <>
     <h1 className="sr-only">معرض صور استوديو سِمة</h1>
-    <a className="space-back" href={back} aria-label="رجوع"><ArrowRight/></a>
+    <StudioToolHeader back={back}/>
     <button className="space-toggle" aria-label="خيارات المعرض" aria-expanded={tools} onClick={()=>setTools(!tools)}>
       {tools?<X/>:<SlidersHorizontal/>}
     </button>

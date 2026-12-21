@@ -26,6 +26,7 @@ export interface ServiceOrbitSystem {
     delta: number,
     motionEnabled: boolean,
     camera?: THREE.Camera,
+    visibility?: number,
   ) => void;
   dispose: () => void;
 }
@@ -181,20 +182,22 @@ export function buildServiceOrbitSystem(
   const hitProxies = entries.map(e => e.hit);
   let diameter = 0.65;
   const active = (id: string) => id === hoveredServiceId || id === selectedServiceId;
-  const positionNodes = (delta: number, motionEnabled: boolean) => {
+  let trackOpacity = trackMat.uniforms.uOpacity.value;
+  const positionNodes = (delta: number, motionEnabled: boolean, visibility = 1) => {
     const dt = Math.min(delta, 0.05);
     if (motionEnabled && !entries.some(e => active(e.spec.id))) {
       orbitAngle = (orbitAngle + dt * (isDivisionFocused ? 0.044 : 0.032)) % (Math.PI * 2);
     }
     const factor = 1 - Math.exp(-9 * dt);
-    const opacity = trackMat.uniforms.uOpacity;
-    opacity.value = THREE.MathUtils.lerp(opacity.value, isDivisionFocused ? 0.6 : isUniverseView ? 0.42 : 0.22, factor);
+    trackOpacity = THREE.MathUtils.lerp(trackOpacity, isDivisionFocused ? 0.6 : isUniverseView ? 0.42 : 0.22, factor);
+    trackMat.uniforms.uOpacity.value = trackOpacity * visibility;
     diameter = THREE.MathUtils.lerp(diameter, isDivisionFocused ? 0.55 : isUniverseView ? 0.65 : 0.5, factor);
     for (const e of entries) {
       const theta = e.baseAngle + orbitAngle;
       e.pivot.position.set(orbitRadius * Math.cos(theta), 0, orbitRadius * Math.sin(theta));
       e.hover = THREE.MathUtils.lerp(e.hover, active(e.spec.id) ? 1 : 0, factor);
       e.badge.scale.setScalar(diameter * (1 + e.hover * 0.18));
+      e.badge.material.opacity = visibility;
       e.badge.material.color.setScalar(0.82 + e.hover * 0.18);
     }
   };
@@ -249,8 +252,8 @@ export function buildServiceOrbitSystem(
           y <= viewportHeight + 40,
       };
     },
-    update: (_elapsed, delta, motionEnabled) => {
-      positionNodes(delta, motionEnabled);
+    update: (_elapsed, delta, motionEnabled, _camera, visibility) => {
+      positionNodes(delta, motionEnabled, visibility);
     },
     dispose: () => {
       for (const g of disposableGeometries) g.dispose();

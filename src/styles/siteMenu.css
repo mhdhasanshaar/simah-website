@@ -1,0 +1,73 @@
+.simah-menu-trigger {
+  display:inline-flex;align-items:center;justify-content:center;
+  height:44px;width:44px;color:#e5dce9;pointer-events:auto;
+}
+.simah-menu-trigger:hover {color:#f6cf78}
+html:has(.simah-menu[open]) {scrollbar-gutter:stable;overflow:hidden}
+body:has(.simah-menu[open]) [data-testid=simah-crystal-cursor] {visibility:hidden}
+.simah-menu-trigger[aria-expanded=true] {visibility:hidden}
+.simah-menu {
+  pointer-events:auto;font-size:1rem;text-align:start;
+  --drawer:min(22.5rem,94vw);
+  --inset:clamp(1.375rem,7vw,2.125rem);
+  position:fixed;inset:0;margin:0;padding:0;border:0;
+  width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+  background:transparent;color:#f8f3fa;
+}
+.simah-menu::backdrop {background:transparent}
+.simah-menu, .simah-menu::backdrop {cursor:default}
+.simah-menu :is(a,button) {cursor:pointer}
+.simah-menu-shade {
+  position:absolute;inset:0;background:#05030954;backdrop-filter:blur(4px);
+}
+.simah-menu-layer, .simah-menu-sheet {
+  position:absolute;inset:0 auto 0 0;width:var(--drawer);
+}
+.simah-menu-layer {background:linear-gradient(160deg,#972587,#4d194d);pointer-events:none}
+.simah-menu-sheet {
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  padding:0 var(--inset) max(1.25rem,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 0 0,#63245d66,transparent 58%),linear-gradient(165deg,#120e1be8,#0b0811fa);
+  border-right:1px solid #f6cf7836;box-shadow:8px 0 42px #05030840;
+}
+.simah-menu .simah-menu-close {
+  position:absolute;z-index:2;left:min(var(--menu-left,4vw),5rem);top:0;
+  display:flex;align-items:center;justify-content:center;width:44px;height:48px;
+  color:var(--link-gold);
+}
+.simah-menu .simah-menu-close svg {position:absolute}
+.simah-menu .menu-symbol {opacity:0}
+.simah-menu h2 {
+  margin:0;display:flex;align-items:center;gap:.8rem;color:var(--link-gold);font-weight:600;font-size:.875rem;
+  margin-bottom:clamp(.5rem,1.8dvh,1.25rem);
+}
+.simah-menu h2:first-child {height:48px;margin-bottom:clamp(.5rem,5dvh - 20px,2rem)}
+@media(max-height:570px) {
+  .simah-menu-sheet {scroll-padding-top:52px}
+  .simah-menu h2:first-child {
+    position:sticky;top:0;z-index:1;background:#1a1021;
+    margin-inline:calc(-1 * var(--inset));padding-inline:var(--inset);
+  }
+}
+.simah-menu h2::after {content:"";height:1px;width:2.6rem;background:#f6cf7866}
+.simah-menu nav {display:block}
+.simah-menu a {display:flex;align-items:center;min-height:44px;gap:1rem}
+.simah-menu .ar-subheading {font-size:clamp(1.45rem,3.8dvh,1.9rem);min-height:clamp(46px,6.8dvh,64px)}
+.simah-menu bdi {font-size:.875rem;font-weight:400;color:#d9ae60;font-variant-numeric:tabular-nums}
+.simah-menu nav:last-child a {
+  justify-content:space-between;font-size:1.04rem;min-height:clamp(44px,5.8dvh,54px);color:#d5cbdc;
+}
+.simah-menu nav:last-child svg {color:#b89fb8}
+.simah-menu-rule {
+  display:flex;justify-content:center;align-items:center;margin:clamp(1.1rem,3.6dvh,2.5rem) 0;
+  height:1px;background:linear-gradient(90deg,transparent,#f6cf7880,transparent);
+}
+.simah-menu-rule::after {content:"";width:6px;height:6px;rotate:45deg;background:#f6cf78;box-shadow:0 0 9px #f6cf7850}
+.simah-menu :is(a,button):focus-visible {outline:1px solid #f6cf78;outline-offset:2px}
+.simah-menu nav a:is(:hover,:focus-visible), .simah-menu nav a:hover svg, .simah-menu button:hover {
+  color:var(--link-highlight);text-shadow:0 0 14px #f6cf7859;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .simah-menu a {transition:color .2s,text-shadow .2s,translate .2s}
+  .simah-menu a:is(:hover,:focus-visible) {translate:-5px}
+}

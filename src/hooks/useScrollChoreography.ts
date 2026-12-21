@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useState } from 'react';
+import { exhibitionProgress } from '../config/selectedWorksData';
 import { SectionId } from '../config/siteContent';
 import { homeScrollStops, progressAtScroll, WORLD_ROUTE, type ScrollStop } from '../config/scrollChoreography';
 import { Locale } from '../config/universeData';
@@ -21,7 +22,9 @@ export function useScrollChoreography({
   galleryRefreshKey = 'all',
 }: UseScrollChoreographyOptions) {
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [agencyStage, setAgencyStage] = useState<number | null>(null);
   const [activeSection, setActiveSection] = useState<SectionId>('hero');
+  const [sceneDepth, setSceneDepth] = useState(0);
   const [galleryBlend, setGalleryBlend] = useState(0);
   const [galleryProgress, setGalleryProgress] = useState(0);
 
@@ -31,6 +34,7 @@ export function useScrollChoreography({
 
     setGalleryBlend(0);
     setGalleryProgress(0);
+    setSceneDepth(0);
     if (window.scrollY < 2) {
       setActiveSection('hero');
       setScrollProgress(0);
@@ -73,7 +77,7 @@ export function useScrollChoreography({
         const update = (trigger: ScrollTrigger) => {
           if (!stops.length) return;
           const p = progressAtScroll(stops, trigger.scroll());
-          setScrollProgress(prefersReducedMotion ? 0 : p);
+          setScrollProgress(prefersReducedMotion ? (p >= .72 ? .75 : 0) : p);
         };
         ScrollTrigger.create({
           start: 0,
@@ -88,65 +92,75 @@ export function useScrollChoreography({
           },
           onUpdate: update,
         });
-      } else if (heroEl && journeyEnd) {
+      } else if (heroEl) {
+        const updateHero = (trigger: ScrollTrigger) => setScrollProgress(trigger.progress);
         ScrollTrigger.create({
-          trigger: heroEl,
-          endTrigger: journeyEnd,
-          start: 'top top',
-          end: 'bottom 45%',
-          onUpdate: (self) => {
-            const next = Math.round(self.progress * 0.78 * 500) / 500;
-            setScrollProgress((prev) =>
-              Math.abs(prev - next) >= 0.002 ? next : prev,
-            );
-          },
+          trigger: heroEl, start: 'top top', end: 'bottom 40%',
+          onUpdate: updateHero, onRefresh: updateHero,
         });
+        if (!home && root.dataset.world !== 'agency') {
+          const trackDepth = (trigger: ScrollTrigger) => setSceneDepth(Math.round(trigger.progress * 500) / 500);
+          ScrollTrigger.create({ start: 0, end: 'max', onUpdate: trackDepth, onRefresh: trackDepth });
+        }
       }
 
-      // 2. Trailing universe return behind Typography Specimen & Let's Create
-      if (contactEl && !home) {
+      // Cross to the free column while the agency card enters, then fly the mark into the header as services approach.
+      if (root.dataset.world === 'agency' && about) {
+        const updateStage = (trigger: ScrollTrigger) => {
+          if (window.innerWidth < 1024) {
+            setAgencyStage(null);
+            return;
+          }
+          const height = window.innerHeight;
+          const distance = trigger.scroll() - trigger.start;
+          const span = trigger.end - trigger.start;
+          const dock = Math.min(height * .82, span * .52);
+          const dockStart = span - dock;
+          const crossing = Math.min(height * .72, dockStart * .86);
+          // Keep the sculpture beside the copy until the bottom of the card is visible.
+          const stage = .8 * gsap.utils.clamp(0, 1, distance / crossing)
+            + .2 * gsap.utils.clamp(0, 1, (distance - crossing) / (dockStart - crossing))
+            + gsap.utils.clamp(0, 1, (distance - dockStart) / dock);
+          setAgencyStage(Math.round(stage * 500) / 500);
+        };
         ScrollTrigger.create({
-          trigger: contactEl,
+          trigger: about,
           start: 'top 90%',
-          end: 'bottom bottom',
-          onUpdate: (self) => {
-            const next =
-              Math.round((0.84 + self.progress * 0.16) * 500) / 500;
-            setScrollProgress((prev) =>
-              Math.abs(prev - next) >= 0.002 ? next : prev,
-            );
-          },
+          end: 'bottom 25%',
+          onRefresh: updateStage,
+          onUpdate: updateStage,
         });
       }
 
-      // 3. Dedicated Selected Works dimension portal blend + corridor scroll walk
-      if (worksEl) {
+      // Keep entry, the pinned walk and exit independent of the next section.
+      const runwayEl = worksEl?.querySelector<HTMLElement>('[data-gallery-count]');
+      const stage = runwayEl?.querySelector<HTMLElement>('.gallery-stage');
+      const intro = worksEl?.querySelector<HTMLElement>('.gallery-intro');
+      if (runwayEl && stage && intro) {
+        let start = 0, runway = 0, height = 1, introHeight = 0;
+        const count = Number(runwayEl.dataset.galleryCount);
+        const update = (trigger: ScrollTrigger) => {
+          const y = trigger.scroll() - start;
+          const {blend, progress} = exhibitionProgress(y, runway, height, count);
+          // Move the title through the same approach as the camera, in both directions.
+          const travel = gsap.utils.clamp(-1, 1, (y + introHeight) / height);
+          intro.style.setProperty('--travel', String(travel));
+          setGalleryBlend(blend);
+          setGalleryProgress(progress);
+          const before = gsap.utils.clamp(0, 1, (y + start) / Math.max(1, start));
+          const after = gsap.utils.clamp(0, 1, (y - runway) / Math.max(1, trigger.end - start - runway));
+          setSceneDepth(before + after);
+        };
         ScrollTrigger.create({
-          trigger: worksEl,
-          start: 'top 72%',
-          end: 'bottom 8%',
-          onUpdate: (self) => {
-            // Reserve the first screen approach for the heading. The camera
-            // only starts walking once the sticky stage reaches the top.
-            const distance = self.end - self.start;
-            const enter = window.innerHeight * .72;
-            const exit = window.innerHeight * .52;
-            const travelled = self.progress * distance;
-            const blend = Math.min(1, travelled / enter, (distance - travelled) / exit);
-            setGalleryBlend(Math.round(blend * 500) / 500);
-
-            const walkSpan = Math.max(1, distance - enter - exit * .65);
-            const walkClamped = Math.max(0, Math.min(1, (travelled - enter) / walkSpan));
-            const roundedWalk = Math.round(walkClamped * 500) / 500;
-            setGalleryProgress((prev) =>
-              Math.abs(prev - roundedWalk) >= 0.002 ? roundedWalk : prev,
-            );
+          start: 0, end: 'max',
+          onRefresh: trigger => {
+            height = stage.offsetHeight;
+            introHeight = intro.offsetHeight;
+            runway = runwayEl.offsetHeight - height;
+            start = runwayEl.getBoundingClientRect().top + trigger.scroll();
+            update(trigger);
           },
-          onLeave: () => setGalleryBlend(0),
-          onLeaveBack: () => {
-            setGalleryBlend(0);
-            setGalleryProgress(0);
-          },
+          onUpdate: update,
         });
       }
 
@@ -169,14 +183,6 @@ export function useScrollChoreography({
 
       if (!prefersReducedMotion) {
         const isRtl = locale === 'ar';
-        for (const light of root.querySelectorAll<SVGPathElement>('[data-orbit-light]')) {
-          gsap.fromTo(light, { strokeDashoffset: 0.24 }, {
-            strokeDashoffset: -1,
-            ease: 'none',
-            scrollTrigger: { trigger: light.ownerSVGElement, start: 'top bottom', end: 'bottom top', scrub: true },
-          });
-        }
-
         // Existing SplitText blocks own their line animation. Reveal other
         // editorial blocks intact so Arabic shaping and reading order survive.
         if ('IntersectionObserver' in window) {
@@ -188,7 +194,7 @@ export function useScrollChoreography({
             }
           }, {rootMargin: '0px 0px -3% 0px'});
           const blocks = root.querySelectorAll(
-            'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p'
+            'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p, .world-journal article, .studio-strip > a'
           );
           for (const el of blocks) {
             if (el.closest('[data-reveal-lines], .simah-focus-in, [data-reveal-item]')) continue;
@@ -422,6 +428,39 @@ export function useScrollChoreography({
           );
         }
 
+        // Start each column once its heading is clear of the lower edge.
+        const footerLinks = contactEl?.querySelector<HTMLElement>('.footer-links');
+        if (footerLinks) {
+          const columns = Array.from(footerLinks.children);
+          const media = gsap.matchMedia();
+          media.add({ desktop: '(min-width: 1024px)', stacked: '(max-width: 1023px)' }, context => {
+            const timelines = columns.map((column, index) => {
+              const items = column.matches('nav')
+                ? column.querySelectorAll('h3, li')
+                : column.children;
+              // Small screens pair navigation with divisions on the same row.
+              const delay = context.conditions?.desktop ? index * 0.23 : index === columns.length - 1 ? 0.2 : 0;
+              return gsap.timeline({
+                scrollTrigger: {
+                  trigger: column,
+                  start: 'top 83%',
+                  toggleActions: 'play none none reverse',
+                },
+              }).fromTo(Array.from(items),
+                { y: 30, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.62, stagger: 0.11, ease: 'power2.out' },
+                delay,
+              );
+            });
+            const onFocus = (event: FocusEvent) => {
+              const index = columns.findIndex(column => column.contains(event.target as Node));
+              if (index >= 0) timelines[index].progress(1);
+            };
+            footerLinks.addEventListener('focusin', onFocus);
+            return () => footerLinks.removeEventListener('focusin', onFocus);
+          });
+        }
+
         // Secondary metadata & quiet footers
         const metas = gsap.utils.toArray<HTMLElement>(
           '[data-reveal="meta"]',
@@ -558,5 +597,5 @@ export function useScrollChoreography({
     };
   }, [rootRef, locale, inspectMode, galleryRefreshKey]);
 
-  return { scrollProgress, activeSection, galleryBlend, galleryProgress };
+  return { scrollProgress, agencyStage, sceneDepth, activeSection, galleryBlend, galleryProgress };
 }

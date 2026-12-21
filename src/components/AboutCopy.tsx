@@ -22,8 +22,9 @@ function stretch(text: string, target: number, measure: (s: string) => number, t
   const order = slots.map((_, i) => slots[i % 2 ? slots.length - 1 - (i >> 1) : i >> 1]);
   const counts = new Map<string, number>();
   let result = text;
-  for (let pass = 0; pass < (title ? 3 : 2); pass++) {
+  for (let pass = 0; pass < (title ? 1 : 2); pass++) {
     for (const [i, offset] of order) {
+      if (title && counts.size >= 2) return result;
       const previous = words[i];
       const at = offset + slots.filter(([n,k]) => n === i && k < offset)
         .reduce((sum, [,k]) => sum + (counts.get(i + ":" + k) ?? 0), 0);
@@ -98,7 +99,7 @@ export function AboutCopy({text, title = false}: {text: string; title?: boolean}
   },[text,title]);
   return (
     <Tag ref={root} dir="rtl" data-reveal={title ? 'headline' : 'body'}
-      className={title ? 'ar-heading mt-5 text-[#f5f2f4]' : 'ar-body mt-5 text-[0.96875rem] text-[#D4D4D8] sm:text-base'}
+      className={title ? 'ar-heading simah-card-title mt-5 text-[#f5f2f4]' : 'ar-body mt-5 text-[0.96875rem] text-[#D4D4D8] sm:text-base'}
       style={{wordSpacing:'normal', fontSize:title ? 'clamp(1.4375rem, 10cqi, 3.0625rem)' : undefined}}>
       <span className="sr-only select-none">{text}</span>
       <span aria-hidden="true">

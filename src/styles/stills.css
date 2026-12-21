@@ -70,11 +70,11 @@ body:has(.still-view[open]) {overflow:hidden}
 .photo-arc img {pointer-events:none;height:100%;width:auto;max-width:none}
 .photo-arc:active button {cursor:grabbing}
 .arc-nav {display:flex;justify-content:center;gap:12px}
-.arc-nav button,.space-back,.space-toggle {
+.arc-nav button,.space-toggle {
   display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
   color:#efd59b;background:#130e19dc;border:1px solid #efd59b50;
 }
-.arc-nav button:hover,.space-back:hover,.space-toggle:hover {background:#3d1b43}
+.arc-nav button:hover,.space-toggle:hover {background:#3d1b43}
 .photo-space {
   position:fixed;inset:0;isolation:isolate;color:white;overflow:hidden;
   background:radial-gradient(ellipse at 42% 48%,#29132e,#100b19 55%,#060509);
@@ -84,11 +84,12 @@ body:has(.still-view[open]) {overflow:hidden}
 .orbit-light {position:absolute;top:0;left:0;opacity:0;color:#ffdc9b}
 .orbit-light:nth-child(3n) {color:#ebaae2}
 .orbit-light::before {
-  content:"";display:block;width:3px;height:3px;border-radius:50%;
+  content:"";display:block;width:8px;height:8px;
+  clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
   background:currentColor;box-shadow:0 0 5px 1px currentColor,0 0 12px currentColor;
   animation:light-drift 7s ease-in-out infinite;animation-delay:inherit;
 }
-.orbit-light:nth-child(even)::before {width:2px;height:2px;animation-duration:9s;animation-direction:reverse}
+.orbit-light:nth-child(even)::before {width:5px;height:5px;animation-duration:9s;animation-direction:reverse}
 .orbit-lights[data-paused=true] .orbit-light::before {animation-play-state:paused}
 @keyframes light-drift {
   0%,100% {transform:translate(-12px,9px);opacity:.45}
@@ -96,9 +97,8 @@ body:has(.still-view[open]) {overflow:hidden}
   68% {transform:translate(15px,4px);opacity:.58}
 }
 @media(prefers-reduced-motion:reduce){.orbit-lights {display:none}}
-.space-back,.space-toggle {position:absolute;top:max(16px,env(safe-area-inset-top));z-index:3}
-.space-back {right:20px}
-.space-toggle {left:20px}
+.photo-space .world-header {position:absolute}
+.space-toggle {position:absolute;top:2px;left:calc(4vw + 52px);z-index:35}
 .space-options {
   position:absolute;z-index:3;top:calc(max(16px,env(safe-area-inset-top)) + 54px);left:20px;
   padding:1rem;width:min(345px,100% - 40px);max-height:70dvh;overflow:auto;

@@ -1,7 +1,7 @@
 import {siteUrl} from '../sitePath';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Armchair, ArrowLeft, Camera, Check, Download, Grid3X3, LampDesk, Layers, Lightbulb, Move, Orbit, Pipette, RotateCcw, Plus, UserRound, X } from 'lucide-react';
-import logo from '../assets/logos/simah-studio.svg?no-inline';
+import {StudioToolHeader} from '../components/SiteHeader';
 import { directorPage } from '../config/pages';
 import { seats, makeItem, maxLights, masks, type Item, backdrops, clamp, initial, lightNames, looks, planAngle, radians, startCamera, subjects, wrap, type Light, type Setup } from './setup';
 import { createStage } from './stage';
@@ -182,14 +182,15 @@ export default function Director() {
       dialog.current?.showModal();
     } catch { setError('تعذّر حفظ اللقطة. جرّب التصوير مجدداً.'); }
   }
-  return <main className="dc" dir="rtl">
+  return <><StudioToolHeader back={siteUrl('/photography/')}/>
+  <main className="dc" dir="rtl">
     <header>
-      <a href={siteUrl('/photography/')}><img src={logo} alt="استوديو سِمة"/></a>
+
       <h1 className="ar-heading">كرسي المخرج</h1>
       <button className="dc-reset" title="إعادة الضبط" aria-label="إعادة الضبط" onClick={()=>{set(initial);choose(0);notify("");setWide(false);setGrid(false);setTab(0);}}>
         <RotateCcw size={17}/><span>إعادة الضبط</span>
       </button>
-      <a className="dc-back" href={siteUrl('/photography/')}>تصويرنا <ArrowLeft size={18}/></a>
+
     </header>
     <div className="dc-workspace">
       <section className="dc-main" aria-label="معاينة المشهد">
@@ -320,5 +321,5 @@ export default function Director() {
         </div>
       </div>
     </dialog>
-  </main>;
+  </main></>;
 }

@@ -647,7 +647,7 @@ const InfiniteMenu = ({
             anchors.set(key, light);
           }
           visibleAnchors.add(key);
-          light.style.transform = `translate3d(${left}px,${top}px,0)`;
+          light.style.transform = `translate3d(${left}px,${top}px,0) scale(${.55 + (z - .68) * 2.5})`;
           light.style.opacity = String(state.reveal * clamp((z-.68)*3,0,.9));
         }
       }

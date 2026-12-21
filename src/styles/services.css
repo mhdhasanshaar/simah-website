@@ -36,7 +36,15 @@
 .stage-copy {padding: 1.25rem 8% 1.875rem;}
 .stage-copy h3 {font-size:clamp(1.375rem,2.1vw,2.1875rem);}
 .stage-copy p {margin-block:8px 0.9375rem;line-height:1.75;color:#cfc5d1;}
-.stage-copy a {display:inline-flex;gap:0.75rem;color:var(--champagne);align-items:center;min-height:2.75rem;border-bottom:1px solid currentColor;}
+.stage-copy .service-details {
+  padding:.55rem 1rem;min-height:2.75rem;
+  background:#f6cf7806;border-color:#f6cf7830;box-shadow:none;
+  font-weight:500;color:#e3cda9;
+}
+.stage-copy .service-details:is(:hover,:focus-visible) {
+  color:var(--link-highlight);border-color:#f6cf7870;
+  box-shadow:inset 0 0 16px #f6cf780d;
+}
 .mobile-stage {display:none;}
 @media (max-width:899px) {
   .showroom-layout,.mobile-stage,.service-picker {display:block;}
@@ -51,6 +59,9 @@
   .showroom-intro {margin-bottom:20px;}
 }
 @media (prefers-reduced-motion:no-preference) {
+ .service-details[data-reveal-state=waiting]:not(:focus-visible) {opacity:0}
+ .service-details[data-reveal-state=visible]:not(:focus-visible) {animation:details-arrive .48s cubic-bezier(.2,.7,.25,1) .08s backwards}
+ @keyframes details-arrive {from {opacity:0;translate:0 9px}}
  .service-art svg {animation:crest-arrive .75s ease-out;}
  .stage-copy :is(h3,p) {--focus-radius:2px;animation:simah-focus .42s ease-out;}
  .service-stack {animation:stack-arrive .45s ease-out;transition:transform .45s;}

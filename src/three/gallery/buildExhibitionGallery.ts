@@ -43,8 +43,6 @@ interface CanvasNode {
   layout: ExhibitionCanvasLayout;
   baseWidth: number;
   baseHeight: number;
-  captionWorldWidth: number;
-  captionWorldHeight: number;
   root: THREE.Group;
   pivot: THREE.Group;
   artworkMesh: THREE.Mesh;
@@ -52,10 +50,7 @@ interface CanvasNode {
   playMesh: THREE.Mesh | null;
   playMat: THREE.MeshBasicMaterial | null;
   sheenMat: THREE.MeshBasicMaterial;
-  captionMesh: THREE.Mesh;
-  captionMat: THREE.MeshBasicMaterial;
-  captionCanvas: HTMLCanvasElement;
-  captionTex: THREE.CanvasTexture;
+  reflection: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   haloMesh: THREE.Mesh;
   haloMat: THREE.MeshBasicMaterial;
   frameMat: THREE.MeshPhysicalMaterial;
@@ -117,26 +112,6 @@ function createGlassSheenTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createSpaceDustSpriteTexture(): THREE.CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const half = size * 0.5;
-  const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.28, 'rgba(255, 248, 236, 0.55)');
-  grad.addColorStop(0.62, 'rgba(220, 175, 225, 0.14)');
-  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 function createPlayBadgeTexture(): THREE.CanvasTexture {
   const size = 160;
   const canvas = document.createElement('canvas');
@@ -186,247 +161,6 @@ function createPlayBadgeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-interface SpaceDustLayer {
-  points: THREE.Points;
-  geometry: THREE.BufferGeometry;
-  material: THREE.PointsMaterial;
-  count: number;
-  basePositions: Float32Array;
-  phases: Float32Array;
-  speeds: Float32Array;
-  amplitudes: Float32Array;
-  baseOpacity: number;
-}
-
-function createExhibitionDustLayer(options: {
-  count: number;
-  spriteTex: THREE.CanvasTexture;
-  size: number;
-  baseOpacity: number;
-  seedOffset: number;
-  spreadX: number;
-  minY: number;
-  maxY: number;
-  zStart: number;
-  zEnd: number;
-}): SpaceDustLayer {
-  const {
-    count,
-    spriteTex,
-    size,
-    baseOpacity,
-    seedOffset,
-    spreadX,
-    minY,
-    maxY,
-    zStart,
-    zEnd,
-  } = options;
-
-  const positions = new Float32Array(count * 3);
-  const basePositions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  const phases = new Float32Array(count);
-  const speeds = new Float32Array(count);
-  const amplitudes = new Float32Array(count);
-
-  const palette = [
-    new THREE.Color('#E5C158'), // warm gold
-    new THREE.Color('#972587'), // exact brand purple
-    new THREE.Color('#972587'), // exact brand purple
-    new THREE.Color('#E5C158'), // warm gold
-  ];
-
-  const rand = (n: number) => {
-    const x = Math.sin(n * 127.1 + seedOffset * 311.7) * 43758.5453123;
-    return x - Math.floor(x);
-  };
-
-  for (let i = 0; i < count; i++) {
-    const r1 = rand(i * 5 + 1);
-    const r2 = rand(i * 5 + 2);
-    const r3 = rand(i * 5 + 3);
-    const r4 = rand(i * 5 + 4);
-    const r5 = rand(i * 5 + 5);
-
-    let x = (r1 * 2 - 1) * spreadX;
-    // Keep very tight center lens bore slightly lighter so dust frames rather than obscures center focus
-    if (Math.abs(x) < 0.45 && r4 > 0.35) {
-      x += x >= 0 ? 0.65 : -0.65;
-    }
-    const y = THREE.MathUtils.lerp(minY, maxY, r2);
-    const z = THREE.MathUtils.lerp(zStart, zEnd, r3);
-
-    const idx3 = i * 3;
-    positions[idx3] = x;
-    positions[idx3 + 1] = y;
-    positions[idx3 + 2] = z;
-
-    basePositions[idx3] = x;
-    basePositions[idx3 + 1] = y;
-    basePositions[idx3 + 2] = z;
-
-    const tint =
-      r4 < 0.4
-        ? palette[0]
-        : r4 < 0.72
-          ? palette[1]
-          : r4 < 0.88
-            ? palette[2]
-            : palette[3];
-    const lum = 0.72 + r5 * 0.28;
-    colors[idx3] = tint.r * lum;
-    colors[idx3 + 1] = tint.g * lum;
-    colors[idx3 + 2] = tint.b * lum;
-
-    phases[i] = r5 * Math.PI * 2;
-    speeds[i] = 0.24 + r1 * 0.34;
-    amplitudes[i] = 0.08 + r2 * 0.14;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const material = new THREE.PointsMaterial({
-    size,
-    map: spriteTex,
-    transparent: true,
-    opacity: baseOpacity,
-    vertexColors: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    sizeAttenuation: true,
-  });
-
-  const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false;
-
-  return {
-    points,
-    geometry,
-    material,
-    count,
-    basePositions,
-    phases,
-    speeds,
-    amplitudes,
-    baseOpacity,
-  };
-}
-
-function drawEllipsizedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): string {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let trimmed = text.trim();
-  while (trimmed.length > 4 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
-    trimmed = trimmed.slice(0, -1).trimEnd();
-  }
-  return `${trimmed}…`;
-}
-
-function renderCardCaptionCanvas(
-  canvas: HTMLCanvasElement,
-  item: SelectedWorkItem,
-  locale: Locale,
-  worldWidth: number,
-  worldHeight: number,
-): void {
-  const targetH = 144;
-  const targetW = Math.max(460, Math.round(targetH * (worldWidth / worldHeight)));
-  if (canvas.width !== targetW || canvas.height !== targetH) {
-    canvas.width = targetW;
-    canvas.height = targetH;
-  }
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.clearRect(0, 0, targetW, targetH);
-
-  // Soft translucent obsidian gradient lip integrating seamlessly with lower chassis
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, targetH);
-  bgGrad.addColorStop(0, 'rgba(13, 10, 20, 0.64)');
-  bgGrad.addColorStop(0.35, 'rgba(9, 7, 15, 0.88)');
-  bgGrad.addColorStop(1, 'rgba(6, 5, 10, 0.96)');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, targetW, targetH);
-
-  // Delicate ambient glow tint along the leading corner
-  const isArabic = locale === 'ar';
-  const accentX = isArabic ? targetW * 0.88 : targetW * 0.12;
-  const cornerGlow = ctx.createRadialGradient(
-    accentX,
-    targetH * 0.5,
-    4,
-    accentX,
-    targetH * 0.5,
-    targetW * 0.42,
-  );
-  cornerGlow.addColorStop(0, 'rgba(216, 162, 52, 0.12)');
-  cornerGlow.addColorStop(0.55, 'rgba(151, 37, 135, 0.06)');
-  cornerGlow.addColorStop(1, 'rgba(6, 5, 10, 0)');
-  ctx.fillStyle = cornerGlow;
-  ctx.fillRect(0, 0, targetW, targetH);
-
-  const isNarrowCard = targetW < 820;
-  const padX = isNarrowCard ? 28 : 38;
-  const midY = targetH * 0.52;
-  const formatTag = item.aspectPreset === 'portrait' ? '9:16' : '16:9';
-
-  // Subtle index marker + soft title anchored smoothly at bottom corner
-  ctx.textBaseline = 'middle';
-
-  if (isArabic) {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.font = `500 ${isNarrowCard ? 21 : 23}px "Outfit", sans-serif`;
-    ctx.fillStyle = 'rgba(215, 148, 193, 0.55)';
-    ctx.fillText(formatTag, padX, midY);
-
-    ctx.textAlign = 'right';
-    ctx.font = `600 ${isNarrowCard ? 24 : 27}px "Outfit", sans-serif`;
-    ctx.fillStyle = 'rgba(216, 162, 52, 0.9)';
-    ctx.fillText(item.index, targetW - padX, midY);
-
-    const indexW = ctx.measureText(item.index).width;
-    const tagW = ctx.measureText(formatTag).width;
-    const titleStartX = targetW - padX - indexW - 22;
-    const maxTitleW = Math.max(140, titleStartX - (padX + tagW + 24));
-
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    ctx.font = `500 ${isNarrowCard ? 33 : 38}px "Thmanyah Serif Display", "Setar VF", sans-serif`;
-    ctx.fillStyle = 'rgba(245, 242, 244, 0.92)';
-    const displayTitle = drawEllipsizedText(ctx, item.title.ar, maxTitleW);
-    ctx.fillText(displayTitle, titleStartX, midY - 1);
-  } else {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.font = `600 ${isNarrowCard ? 24 : 27}px "Outfit", sans-serif`;
-    ctx.fillStyle = 'rgba(216, 162, 52, 0.9)';
-    ctx.fillText(item.index, padX, midY);
-    const indexW = ctx.measureText(item.index).width;
-
-    ctx.textAlign = 'right';
-    ctx.font = `500 ${isNarrowCard ? 21 : 23}px "Outfit", sans-serif`;
-    ctx.fillStyle = 'rgba(215, 148, 193, 0.55)';
-    ctx.fillText(formatTag, targetW - padX, midY);
-    const tagW = ctx.measureText(formatTag).width;
-
-    const titleStartX = padX + indexW + 22;
-    const maxTitleW = Math.max(140, targetW - padX - tagW - 24 - titleStartX);
-
-    ctx.textAlign = 'left';
-    ctx.font = `500 ${isNarrowCard ? 28 : 33}px "Plus Jakarta Sans", "Outfit", sans-serif`;
-    ctx.fillStyle = 'rgba(245, 242, 244, 0.92)';
-    const displayTitle = drawEllipsizedText(ctx, item.title.en, maxTitleW);
-    ctx.fillText(displayTitle, titleStartX, midY);
-  }
-}
-
 export function buildExhibitionGallery(options: {
   initialItems: readonly SelectedWorkItem[];
   viewportAspect: number;
@@ -449,32 +183,40 @@ export function buildExhibitionGallery(options: {
   const shadowTex = createRadialShadowTexture();
   const haloTex = createRadialShadowTexture();
   const sheenTex = createGlassSheenTexture();
-  const spaceDustTex = createSpaceDustSpriteTexture();
   const playBadgeTex = createPlayBadgeTexture();
 
-  // Deep near-black gallery floor plane catching soft shadow pools across full corridor
-  const floorGeo = new THREE.PlaneGeometry(58, 150);
+  // The floor is stationary. Fade by distance so its far edge never meets the sky.
+  const floorGeo = new THREE.PlaneGeometry(90, 160);
   floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#040407'),
-    roughness: 0.68,
-    metalness: 0.28,
-    envMapIntensity: 0.28,
+  const floorMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: {blend: {value: 0}},
+    vertexShader: `
+      varying vec3 eye;
+      void main(){
+        eye = (modelViewMatrix * vec4(position,1.)).xyz;
+        gl_Position = projectionMatrix * vec4(eye,1.);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 eye;
+      uniform float blend;
+      void main(){
+        float fade = 1. - smoothstep(8., 26., length(eye));
+        float pool = exp(-.035 * eye.x * eye.x - .055 * pow(abs(eye.z + 10.),2.));
+        vec3 color = vec3(.047,.031,.067) + pool * vec3(.105,.058,.103);
+        gl_FragColor = vec4(color, fade * blend);
+      }
+    `,
   });
   const floorMesh = new THREE.Mesh(floorGeo, floorMat);
   floorMesh.position.set(0, -2.25, -42);
-  floorMesh.receiveShadow = !isSoftwareGl;
+  floorMesh.renderOrder = -5;
   group.add(floorMesh);
 
   const canvasesContainer = new THREE.Group();
   canvasesContainer.name = 'exhibition-canvases';
   group.add(canvasesContainer);
-
-  const dustContainer = new THREE.Group();
-  dustContainer.name = 'exhibition-space-particles';
-  group.add(dustContainer);
-
-  let dustLayers: SpaceDustLayer[] = [];
 
   let currentAspect = initAspect;
   let currentLocale: Locale = 'en';
@@ -488,33 +230,12 @@ export function buildExhibitionGallery(options: {
   const nodeGeometriesToDispose: THREE.BufferGeometry[] = [];
   const nodeMaterialsToDispose: THREE.Material[] = [];
 
-  const redrawAllCaptions = (locale: Locale) => {
-    for (const n of nodes) {
-      renderCardCaptionCanvas(
-        n.captionCanvas,
-        n.layout.item,
-        locale,
-        n.captionWorldWidth,
-        n.captionWorldHeight,
-      );
-      n.captionTex.needsUpdate = true;
-    }
-  };
-
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
-    document.fonts.ready.then(() => {
-      if (!disposed) {
-        redrawAllCaptions(currentLocale);
-      }
-    });
-  }
-
   const clearNodes = () => {
     for (const n of nodes) {
       if (n.loadedTexture) {
         n.loadedTexture.dispose();
       }
-      n.captionTex.dispose();
+      group.remove(n.shadowDisc, n.reflection);
       canvasesContainer.remove(n.root);
     }
     for (const g of nodeGeometriesToDispose) g.dispose();
@@ -525,63 +246,16 @@ export function buildExhibitionGallery(options: {
     hitProxies = [];
   };
 
-  const clearDustLayers = () => {
-    for (const layer of dustLayers) {
-      dustContainer.remove(layer.points);
-      layer.geometry.dispose();
-      layer.material.dispose();
-    }
-    dustLayers = [];
-  };
-
-  const rebuildDustLayers = (layout: ExhibitionLayoutResult) => {
-    clearDustLayers();
-    const lastCanvasZ =
-      layout.canvases.length > 0
-        ? layout.canvases[layout.canvases.length - 1].position.z
-        : -24;
-    const zStart = layout.corridorStartZ + 5;
-    const zEnd = lastCanvasZ - 16;
-
-    const nearLayer = createExhibitionDustLayer({
-      count: 85,
-      spriteTex: spaceDustTex,
-      size: 0.11,
-      baseOpacity: 0.4,
-      seedOffset: 11,
-      spreadX: 8.6,
-      minY: -1.65,
-      maxY: 3.6,
-      zStart,
-      zEnd,
-    });
-    const farLayer = createExhibitionDustLayer({
-      count: 55,
-      spriteTex: spaceDustTex,
-      size: 0.19,
-      baseOpacity: 0.34,
-      seedOffset: 29,
-      spreadX: 17.5,
-      minY: -2.8,
-      maxY: 5.8,
-      zStart: zStart + 4,
-      zEnd: zEnd - 8,
-    });
-
-    dustContainer.add(nearLayer.points, farLayer.points);
-    dustLayers = [nearLayer, farLayer];
-  };
-
   const buildNodes = (layout: ExhibitionLayoutResult) => {
     clearNodes();
-    rebuildDustLayers(layout);
+    const reflectionGeo = new THREE.PlaneGeometry(1, 1);
+    reflectionGeo.rotateX(-Math.PI / 2);
+    nodeGeometriesToDispose.push(reflectionGeo);
 
     const shadowGeo = new THREE.PlaneGeometry(3.8, 2.2);
     shadowGeo.rotateX(-Math.PI / 2);
     nodeGeometriesToDispose.push(shadowGeo);
 
-    const mediaOffsetY = 0.16;
-    const footerHeight = 0.34;
     const framePadX = 0.14;
     const framePadTop = 0.08;
     const framePadBottom = 0.06;
@@ -596,11 +270,11 @@ export function buildExhibitionGallery(options: {
       root.add(pivot);
 
       const frameW = c.width + framePadX;
-      const frameH = c.height + footerHeight + framePadTop + framePadBottom;
-      const mediaTop = mediaOffsetY + c.height * 0.5;
-      const mediaBottom = mediaOffsetY - c.height * 0.5;
+      const frameH = c.height + framePadTop + framePadBottom;
+      const mediaTop = c.height * 0.5;
+      const mediaBottom = -c.height * 0.5;
       const chassisCenterY =
-        (mediaTop + framePadTop + (mediaBottom - footerHeight - framePadBottom)) *
+        (mediaTop + framePadTop + (mediaBottom - framePadBottom)) *
         0.5;
 
       // 1. Sculpted beveled obsidian anodized chassis with chamfered corners
@@ -646,7 +320,7 @@ export function buildExhibitionGallery(options: {
       nodeGeometriesToDispose.push(insetGeo);
       nodeMaterialsToDispose.push(insetMat);
       const insetMesh = new THREE.Mesh(insetGeo, insetMat);
-      insetMesh.position.set(0, mediaOffsetY, 0.036);
+      insetMesh.position.set(0, 0, 0.036);
       pivot.add(insetMesh);
 
       // 3. Fine champagne-gold + division accent metallic architectural trim rules
@@ -663,7 +337,7 @@ export function buildExhibitionGallery(options: {
       });
       nodeMaterialsToDispose.push(trimMat);
 
-      // Hairline divider separating video frame from soft lower title lip
+      // Thin metallic lower edge
       const dividerGeo = new THREE.BoxGeometry(c.width + 0.02, 0.009, 0.008);
       nodeGeometriesToDispose.push(dividerGeo);
       const dividerMesh = new THREE.Mesh(dividerGeo, trimMat);
@@ -683,13 +357,13 @@ export function buildExhibitionGallery(options: {
       const leftPin = new THREE.Mesh(cornerPinGeo, trimMat);
       leftPin.position.set(
         -c.width * 0.5 + 0.045,
-        mediaBottom - footerHeight - 0.024,
+        mediaBottom - 0.024,
         0.044,
       );
       const rightPin = new THREE.Mesh(cornerPinGeo, trimMat);
       rightPin.position.set(
         c.width * 0.5 - 0.045,
-        mediaBottom - footerHeight - 0.024,
+        mediaBottom - 0.024,
         0.044,
       );
       pivot.add(leftPin, rightPin);
@@ -705,7 +379,7 @@ export function buildExhibitionGallery(options: {
       nodeGeometriesToDispose.push(artGeo);
       nodeMaterialsToDispose.push(artworkMat);
       const artworkMesh = new THREE.Mesh(artGeo, artworkMat);
-      artworkMesh.position.set(0, mediaOffsetY, 0.046);
+      artworkMesh.position.set(0, 0, 0.046);
       pivot.add(artworkMesh);
 
       // 5. Restrained diagonal anti-reflective glass sheen overlay
@@ -718,7 +392,7 @@ export function buildExhibitionGallery(options: {
       });
       nodeMaterialsToDispose.push(sheenMat);
       const sheenMesh = new THREE.Mesh(artGeo, sheenMat);
-      sheenMesh.position.set(0, mediaOffsetY, 0.05);
+      sheenMesh.position.set(0, 0, 0.05);
       pivot.add(sheenMesh);
 
       // 5b. Subtle centered Play badge so thumbnails read cleanly as playable videos
@@ -736,45 +410,40 @@ export function buildExhibitionGallery(options: {
         nodeGeometriesToDispose.push(playGeo);
         nodeMaterialsToDispose.push(playMat);
         playMesh = new THREE.Mesh(playGeo, playMat);
-        playMesh.position.set(0, mediaOffsetY, 0.055);
+        playMesh.position.set(0, 0, 0.055);
         pivot.add(playMesh);
       }
 
-      // 6. Soft translucent lower edge title plate ("بطرف البطاقة تحت")
-      const captionW = c.width;
-      const captionH = footerHeight - 0.035;
-      const captionCanvas = document.createElement('canvas');
-      renderCardCaptionCanvas(
-        captionCanvas,
-        c.item,
-        currentLocale,
-        captionW,
-        captionH,
-      );
-      const captionTex = new THREE.CanvasTexture(captionCanvas);
-      captionTex.colorSpace = THREE.SRGBColorSpace;
-      captionTex.anisotropy = maxAnisotropy;
-      captionTex.minFilter = THREE.LinearFilter;
-      captionTex.magFilter = THREE.LinearFilter;
-
-      const captionGeo = new THREE.PlaneGeometry(captionW, captionH);
-      const captionMat = new THREE.MeshBasicMaterial({
-        map: captionTex,
-        transparent: true,
-        opacity: 1,
-        depthWrite: false,
+      // Project a soft, short echo of the cover onto the floor, fading towards the viewer.
+      const reflectionMat = new THREE.ShaderMaterial({
+        uniforms: {cover: {value: null}, strength: {value: 0}},
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main(){
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D cover;
+          uniform float strength;
+          varying vec2 vUv;
+          void main(){
+            vec2 uv = vec2(vUv.x, 1.-vUv.y);
+            float edge = smoothstep(0.,.16,min(uv.x,1.-uv.x));
+            float fade = smoothstep(0.,.14,uv.y) * (1.-smoothstep(.14,.96,uv.y));
+            vec3 tint = textureLod(cover,uv,5.5).rgb;
+            gl_FragColor = vec4(sqrt(tint) + vec3(.17,.05,.14), strength * edge * fade);
+          }
+        `,
       });
-      nodeGeometriesToDispose.push(captionGeo);
-      nodeMaterialsToDispose.push(captionMat);
-      const captionMesh = new THREE.Mesh(captionGeo, captionMat);
-      captionMesh.position.set(
-        0,
-        mediaBottom - 0.025 - captionH * 0.5,
-        0.047,
-      );
-      pivot.add(captionMesh);
+      nodeMaterialsToDispose.push(reflectionMat);
+      const reflection = new THREE.Mesh(reflectionGeo, reflectionMat);
+      reflection.renderOrder = -3;
+      group.add(reflection);
 
-      // 7. Ambient exhibition halo behind the sculpted frame
+      // Ambient exhibition halo behind the sculpted frame
       const haloGeo = new THREE.PlaneGeometry(frameW * 1.42, frameH * 1.42);
       const haloMat = new THREE.MeshBasicMaterial({
         map: haloTex,
@@ -789,7 +458,7 @@ export function buildExhibitionGallery(options: {
       haloMesh.position.set(0, chassisCenterY, -0.055);
       pivot.add(haloMesh);
 
-      // 8. Grounded soft radial floor shadow beneath floating card
+      // Grounded soft radial floor shadow beneath floating card
       const shadowMat = new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
@@ -801,11 +470,9 @@ export function buildExhibitionGallery(options: {
       });
       nodeMaterialsToDispose.push(shadowMat);
       const shadowDisc = new THREE.Mesh(shadowGeo, shadowMat);
-      shadowDisc.position.set(0, -2.23 - c.position.y, 0);
-      shadowDisc.scale.set(frameW * 0.34, 1, 1);
-      root.add(shadowDisc);
+      shadowDisc.renderOrder = -4;
+      group.add(shadowDisc);
 
-      // 9. Generous invisible raycast target covering entire sculpted card + title lip
       const hitGeo = new THREE.BoxGeometry(frameW + 0.2, frameH + 0.2, 0.28);
       const hitMat = new THREE.MeshBasicMaterial({ visible: false });
       nodeGeometriesToDispose.push(hitGeo);
@@ -813,6 +480,7 @@ export function buildExhibitionGallery(options: {
       const hitProxy = new THREE.Mesh(hitGeo, hitMat);
       hitProxy.position.set(0, chassisCenterY, 0);
       hitProxy.userData.workId = c.item.id;
+      hitProxy.name = formatExhibitionAriaName(c.item, currentLocale);
       pivot.add(hitProxy);
 
       canvasesContainer.add(root);
@@ -821,8 +489,6 @@ export function buildExhibitionGallery(options: {
         layout: c,
         baseWidth: c.width,
         baseHeight: c.height,
-        captionWorldWidth: captionW,
-        captionWorldHeight: captionH,
         root,
         pivot,
         artworkMesh,
@@ -830,10 +496,7 @@ export function buildExhibitionGallery(options: {
         playMesh,
         playMat,
         sheenMat,
-        captionMesh,
-        captionMat,
-        captionCanvas,
-        captionTex,
+        reflection,
         haloMesh,
         haloMat,
         frameMat,
@@ -874,6 +537,7 @@ export function buildExhibitionGallery(options: {
         tex.needsUpdate = true;
 
         node.loadedTexture = tex;
+        node.reflection.material.uniforms.cover.value = tex;
         node.artworkMat.map = tex;
         node.artworkMat.emissiveMap = tex;
         node.artworkMat.emissive.set('#ffffff');
@@ -896,6 +560,7 @@ export function buildExhibitionGallery(options: {
       node.loadedTexture.dispose();
       node.loadedTexture = null;
     }
+    node.reflection.material.uniforms.cover.value = null;
     node.artworkMat.map = null;
     node.artworkMat.emissiveMap = null;
     node.artworkMat.emissiveIntensity = 0;
@@ -927,8 +592,6 @@ export function buildExhibitionGallery(options: {
         c.height / nodes[i].baseHeight,
         1,
       );
-      nodes[i].shadowDisc.position.set(0, -2.23 - c.position.y, 0);
-      nodes[i].shadowDisc.scale.set((c.width + 0.14) * 0.34, 1, 1);
     }
   };
 
@@ -965,7 +628,7 @@ export function buildExhibitionGallery(options: {
     setLocale: (locale) => {
       if (currentLocale === locale) return;
       currentLocale = locale;
-      redrawAllCaptions(locale);
+      for (const n of nodes) n.hitProxy.name = formatExhibitionAriaName(n.layout.item, locale);
     },
     update: (
       elapsed,
@@ -984,7 +647,8 @@ export function buildExhibitionGallery(options: {
         camera.position.z,
       );
 
-      if (galleryBlend > 0.15) {
+      floorMat.uniforms.blend.value = galleryBlend;
+      if (galleryBlend > 0) {
         for (const n of nodes) {
           if (activeIds.has(n.layout.item.id)) {
             loadNodeMedia(n);
@@ -1005,29 +669,24 @@ export function buildExhibitionGallery(options: {
 
         // Distance ahead of camera along corridor (-Z)
         const distAhead = camera.position.z - c.position.z;
-        // Foreground dissolve before a passed card slices the viewport edges
-        const nearFadeRaw = Math.max(0, Math.min(1, (distAhead - 4.1) / (6.4 - 4.1)));
-        const nearFade = nearFadeRaw * nearFadeRaw * (3 - 2 * nearFadeRaw);
-        // Gradual far-corridor depth emergence as incoming canvases glide forward
-        const farFadeRaw = Math.max(0, Math.min(1, (27.0 - distAhead) / (27.0 - 19.2)));
-        const farFade = farFadeRaw * farFadeRaw * (3 - 2 * farFadeRaw);
-        const targetFade = nearFade * farFade * cardReveal;
-        n.fadeAlpha = targetFade;
-        if (n.fadeAlpha <= 0.02) {
-          n.root.visible = false;
-          if (hoveredWorkId === c.item.id) {
-            hoveredWorkId = null;
-          }
+        const distance = distAhead - currentLayout.corridorStartZ;
+        const nearFade = THREE.MathUtils.smoothstep(distance, -4.65, -1.4);
+        const farFade = 1 - THREE.MathUtils.smoothstep(distance, 1.15, 6.35);
+        const attention = 1 - THREE.MathUtils.smoothstep(Math.abs(distance), .2, 4.7);
+        n.fadeAlpha = nearFade * farFade * cardReveal;
+        const visible = n.fadeAlpha > .015;
+        n.root.visible = n.shadowDisc.visible = visible;
+        n.reflection.visible = visible && n.textureState === 'loaded';
+        if (!visible) {
+          if (hoveredWorkId === c.item.id) hoveredWorkId = null;
           continue;
         }
-        n.root.visible = true;
-
-        const isHovered = hoveredWorkId === c.item.id && n.fadeAlpha > 0.65;
-        const lateralTuck =
-          (1 - nearFade) * (c.side === 'left' ? -0.95 : 0.95);
-        const depthRiseY = (1 - farFade) * -0.34;
-        const targetScale = 0.94 + 0.06 * farFade;
-
+        const isHovered = hoveredWorkId === c.item.id && n.fadeAlpha > .65;
+        // Ease the outgoing cover away before its corners can cross the caption.
+        const compact = currentAspect < .85;
+        const edgeScale = compact ? .65 : .8;
+        const targetScale = THREE.MathUtils.lerp(edgeScale, 1, attention)
+          * Math.min(1, distAhead / currentLayout.corridorStartZ);
         const idleFloatY = motionEnabled
           ? Math.sin(elapsed * 0.62 + i * 1.15) * 0.048
           : 0;
@@ -1035,10 +694,10 @@ export function buildExhibitionGallery(options: {
           ? Math.cos(elapsed * 0.42 + i * 0.85) * 0.018
           : 0;
 
-        const targetX = c.position.x + lateralTuck;
+        const targetX = c.position.x * (compact ? .72 + .28 * attention : 1);
         const targetY =
-          c.position.y + depthRiseY + idleFloatY + (isHovered ? 0.08 : 0);
-        const targetZ = c.position.z + (isHovered ? 0.58 : 0);
+          c.position.y + idleFloatY + (isHovered ? 0.08 : 0);
+        const targetZ = c.position.z + (isHovered ? .22 : 0);
 
         const targetRotX = isHovered ? c.rotation.x * 0.25 : c.rotation.x;
         const targetRotY = isHovered
@@ -1046,12 +705,7 @@ export function buildExhibitionGallery(options: {
           : c.rotation.y + idleSwayY;
         const targetRotZ = isHovered ? 0 : c.rotation.z;
 
-        n.root.position.x = THREE.MathUtils.damp(
-          n.root.position.x,
-          targetX,
-          lambda,
-          step,
-        );
+        n.root.position.x = targetX;
         n.root.position.y = THREE.MathUtils.damp(
           n.root.position.y,
           targetY,
@@ -1064,13 +718,7 @@ export function buildExhibitionGallery(options: {
           lambda,
           step,
         );
-        const dampedScale = THREE.MathUtils.damp(
-          n.root.scale.x,
-          targetScale,
-          lambda,
-          step,
-        );
-        n.root.scale.setScalar(dampedScale);
+        n.root.scale.setScalar(targetScale);
 
         n.root.rotation.x = THREE.MathUtils.damp(
           n.root.rotation.x,
@@ -1115,7 +763,6 @@ export function buildExhibitionGallery(options: {
         n.frameMat.opacity = n.fadeAlpha;
         n.insetMat.opacity = n.fadeAlpha;
         n.trimMat.opacity = n.fadeAlpha;
-        n.captionMat.opacity = (isHovered ? 1.0 : anyHovered ? 0.72 : 0.95) * n.fadeAlpha;
         n.sheenMat.opacity = (isHovered ? 0.22 : 0.12) * n.fadeAlpha;
         if (n.playMat && n.playMesh) {
           n.playMat.opacity =
@@ -1129,7 +776,13 @@ export function buildExhibitionGallery(options: {
           );
           n.playMesh.scale.setScalar(nextPlayScale);
         }
-        n.shadowMat.opacity = 0.62 * n.fadeAlpha;
+        // Both belong to the floor, independent of the card's pitch and idle float.
+        n.shadowDisc.position.set(n.root.position.x, -2.24, n.root.position.z);
+        n.shadowDisc.scale.set(c.width * .42 * targetScale, 1, 1);
+        n.shadowMat.opacity = .68 * n.fadeAlpha;
+        n.reflection.position.set(n.root.position.x, -2.23, n.root.position.z + 1.35);
+        n.reflection.scale.set(c.width * targetScale * 1.14, 1, 2.7);
+        n.reflection.material.uniforms.strength.value = .16 * n.fadeAlpha;
 
         // Subtle metallic trim glow response when hovered
         n.trimMat.emissiveIntensity = isHovered ? 0.56 : anyHovered ? 0.09 : 0.18;
@@ -1174,45 +827,16 @@ export function buildExhibitionGallery(options: {
         }
       }
 
-      // Drift gentle space-dust particles between & around floating artworks
-      for (let l = 0; l < dustLayers.length; l++) {
-        const layer = dustLayers[l];
-        layer.material.opacity = layer.baseOpacity * galleryBlend;
-        if (motionEnabled && galleryBlend > 0.05) {
-          const posAttr = layer.geometry.getAttribute(
-            'position',
-          ) as THREE.BufferAttribute;
-          const arr = posAttr.array as Float32Array;
-          for (let i = 0; i < layer.count; i++) {
-            const idx3 = i * 3;
-            const phase = layer.phases[i];
-            const spd = layer.speeds[i];
-            const amp = layer.amplitudes[i];
-            arr[idx3] =
-              layer.basePositions[idx3] + Math.sin(elapsed * spd + phase) * amp;
-            arr[idx3 + 1] =
-              layer.basePositions[idx3 + 1] +
-              Math.cos(elapsed * (spd * 0.85) + phase * 1.3) * (amp * 0.85);
-            arr[idx3 + 2] =
-              layer.basePositions[idx3 + 2] +
-              Math.sin(elapsed * (spd * 0.6) + phase * 0.7) * (amp * 0.65);
-          }
-          posAttr.needsUpdate = true;
-        }
-      }
-
       return hoveredProjection;
     },
     dispose: () => {
       disposed = true;
       clearNodes();
-      clearDustLayers();
       floorGeo.dispose();
       floorMat.dispose();
       shadowTex.dispose();
       haloTex.dispose();
       sheenTex.dispose();
-      spaceDustTex.dispose();
       playBadgeTex.dispose();
     },
   };

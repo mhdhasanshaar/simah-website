@@ -1,0 +1,8 @@
+.orbit-link {
+  position:relative; height:0; z-index:1; pointer-events:none;
+}
+.orbit-link svg {
+  position:absolute; left:0; width:100%; height:calc(1.7 * var(--chapter-space, 5rem)); top:0; transform:translateY(-50%);
+  mask-image:linear-gradient(90deg,transparent 1%,black 31%,black 69%,transparent 99%);
+}
+.orbit-link.reverse {transform:scaleX(-1)}

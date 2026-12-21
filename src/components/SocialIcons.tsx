@@ -2,7 +2,8 @@ import {
   SIMAH_SOCIAL_LINKS,
   SocialGlyphId,
 } from '../config/siteContent';
-import { Locale } from '../config/universeData';
+import { accounts } from '../config/portfolio';
+import { DivisionId, Locale } from '../config/universeData';
 
 interface BrandGlyphProps {
   id: SocialGlyphId;
@@ -65,27 +66,31 @@ export function BrandGlyph({ id, className = 'h-4 w-4' }: BrandGlyphProps) {
 }
 
 interface SocialMediaRowProps {
+  world: DivisionId | null;
   locale: Locale;
   size?: 'md' | 'sm';
 }
 
 export function SocialMediaRow({
   locale,
-  size = 'md',
+  world, size = 'md',
 }: SocialMediaRowProps) {
   const isArabic = locale === 'ar';
+  const links = world && world !== 'agency' ? [
+    {id:'instagram', glyph:'instagram', label:{ar:'إنستغرام', en:'Instagram'}, url:accounts[world]['إنستغرام']},
+    {id:'facebook', glyph:'facebook', label:{ar:'فيسبوك', en:'Facebook'}, url:accounts[world]['فيسبوك']},
+  ] as const : SIMAH_SOCIAL_LINKS;
   const dimClass = size === 'sm' ? 'h-9 w-9' : 'h-10 w-10';
 
   return (
     <div
       className="flex flex-wrap items-center gap-2.5"
-      role="list"
+      role="group"
       aria-label={isArabic ? 'منصات التواصل الاجتماعي' : 'Social media platforms'}
     >
-      {SIMAH_SOCIAL_LINKS.map((item) => (
+      {links.map((item) => (
         <a
           key={item.id}
-          role="listitem"
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"

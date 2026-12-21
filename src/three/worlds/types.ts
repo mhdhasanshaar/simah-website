@@ -32,6 +32,7 @@ export interface WorldSculptureHandle {
     delta: number,
     motionEnabled: boolean,
     camera?: THREE.Camera,
+    dock?: number,
   ) => void;
   dispose: () => void;
 }

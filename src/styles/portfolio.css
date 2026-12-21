@@ -1,7 +1,12 @@
 .portfolio-page,.studio-preview {min-height:100%;background:radial-gradient(ellipse 75vw 38rem at 85% 0%,#38172c69,transparent),#08070c;color:#f6f2f4}
-.studio-preview {padding:6rem 6%;scroll-margin-top:3rem;background:linear-gradient(145deg,#160f1e,#08070c)}
+.studio-preview {padding:0 6% 6rem;scroll-margin-top:3rem;background:linear-gradient(145deg,#160f1e88,#08070c88)}
+.studio-preview .gallery-intro {min-height:65svh}
+.studio-strip>a:first-child {grid-column:1/-1;width:min(100%,58rem);justify-self:center}
+.portfolio-grid .media-frame:hover,.studio-strip .media-frame:hover {box-shadow:0 0 24px #f6cf7826}
+.world-journal .portfolio-page {background:transparent}
 .portfolio-page h1 {font-size:clamp(2.4rem,5vw,4.7rem);margin-block:1.25rem;line-height:1.35;text-wrap:balance}
-.portfolio-grid,.studio-strip,.case-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5rem 1.6rem;margin-top:2rem}
+.portfolio-grid,.studio-strip,.case-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5rem 1.6rem;margin-top:2rem}
+.case-links {grid-template-columns:repeat(3,minmax(0,1fr))}
 .media-frame {display:block;position:relative;width:100%;overflow:hidden;aspect-ratio:16/9;background:#17121b;border-radius:.9rem .15rem}
 .media-frame img {width:100%;height:100%;object-fit:cover;transition:transform .55s}
 .media-frame:hover img {transform:scale(1.04)}

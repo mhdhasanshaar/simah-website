@@ -5,6 +5,8 @@
 :root {
   /* SIMAH Brand Identity Tokens */
   --simah-purple: #972587;
+  --link-gold: #f6cf78;
+  --link-highlight: #fff1cd;
   --simah-gold: #d8a234;
   --simah-light-gray: #dfdcdd;
   --simah-dark-green: #223d20;
@@ -161,8 +163,9 @@ textarea:focus-visible {
 
 /* Custom 3D Crystal Cursor native-cursor suppression on fine-pointer desktops */
 @media (hover: hover) and (pointer: fine) {
-  html.simah-custom-cursor-active,
-  html.simah-custom-cursor-active * {
+  /* The modal menu lives above the crystal cursor in the browser's top layer. */
+  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.inquiry-select select:open))),
+  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.inquiry-select select:open))) * {
     cursor: none !important;
   }
 }
@@ -180,10 +183,17 @@ textarea:focus-visible {
   animation: simahOrbitSpin 6.5s linear infinite;
 }
 
+:root { --simah-blur-height: clamp(54px,11svh,112px); }
+.contact-link {color:var(--link-gold)}
+.contact-link:is(:hover,:focus-visible) {color:var(--link-highlight)}
+.simah-footer {
+  --footer-ink:#cfc5d1;
+  padding-bottom: calc(var(--simah-blur-height) + 8px + env(safe-area-inset-bottom, 0px));
+}
 .simah-bottom-progressive-blur {
   position:fixed;
   inset:auto 0 0;
-  height:clamp(54px,11svh,112px);
+  height:var(--simah-blur-height);
   z-index:49;
   pointer-events:none;
   user-select:none;
@@ -200,7 +210,7 @@ textarea:focus-visible {
 .simah-bottom-progressive-blur[data-hidden=true],
 body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur {display:none}
 @media(max-width:720px),(pointer:coarse) {
-  .simah-bottom-progressive-blur {height:min(8svh,64px)}
+  :root { --simah-blur-height: min(8svh,64px); }
   .simah-bottom-progressive-blur .blur-wide {display:none}
   .simah-bottom-progressive-blur .blur-small {display:block}
 }
@@ -278,6 +288,7 @@ body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur
 /* One accessible button per brand. Each wraps only after leaving the viewport. */
 .client-loop {
   --slot-width: clamp(7rem, 13vw, 10.5rem);
+  --client-step: 3.6s;
   display: flex;
   overflow-x: auto;
   padding-block: 2rem;
@@ -285,6 +296,15 @@ body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur
   scrollbar-width: thin;
   scrollbar-color: #d8a23466 transparent;
 }
+.clients-double {padding-top:clamp(4.5rem, 30svh - 6.5rem, 8rem)}
+.client-rows {margin-block:1rem}
+@media (max-height:660px) {
+  .client-rows {margin-block:.5rem}
+  .client-rows .client-loop {--slot-width:clamp(7rem,12vw,9rem)}
+}
+.client-rows .client-loop {margin-top:0;padding-block:1rem .5rem}
+.client-rows .client-logo-caption {display:none}
+.client-loop[data-reverse] {--client-step:4.1s}
 .client-loop > div {
   flex: none;
   width: var(--slot-width);
@@ -305,9 +325,10 @@ body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur
   }
   .client-loop:not(:has(:focus-visible)) > div {
     grid-area: 1 / 1;
-    animation: client-glide calc(var(--count) * 3.6s) linear infinite;
-    animation-delay: calc((var(--slot) + 1) * -3.6s);
+    animation: client-glide calc(var(--count) * var(--client-step)) linear infinite;
+    animation-delay: calc((var(--slot) + 1) * -1 * var(--client-step));
   }
+  .client-loop[data-reverse]:not(:has(:focus-visible)) > div {animation-direction:reverse}
   [dir=rtl] .client-loop > div { direction: rtl; }
   .client-loop[data-paused=true]:not(:has(:focus-visible)) > div {
     animation-play-state: paused;

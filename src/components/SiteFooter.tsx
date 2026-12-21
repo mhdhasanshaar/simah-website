@@ -32,19 +32,17 @@ export function SiteFooter({
 
   return (
     <footer
-      data-reveal="meta"
-      data-reveal-delay="0.1"
       className="simah-footer mt-16 border-t border-white/12 pt-12 pb-8 sm:mt-20"
     >
       <div className="footer-links grid gap-10 lg:grid-cols-12">
-        {/* Column 1: Agency identity, description & 4 official social platforms */}
+        {/* Column 1: Agency identity, description & social platforms */}
         <div className="flex flex-col gap-6 lg:col-span-4">
           <div className="flex items-center gap-3">
             <span className="ar-heading text-3xl text-[#f4dbab]">سِمة</span>
           </div>
 
           <p
-            className={`text-[#cfc5d1] ${
+            className={`text-[var(--footer-ink)] ${
               isArabic
                 ? 'ar-body max-w-[36ch] text-[0.90625rem] leading-[1.85]'
                 : 'max-w-sm text-sm leading-relaxed'
@@ -54,7 +52,7 @@ export function SiteFooter({
           </p>
 
           <div className="pt-1">
-            <SocialMediaRow locale={locale} size="sm" />
+            <SocialMediaRow world={world} locale={locale} size="sm" />
           </div>
         </div>
 
@@ -64,7 +62,7 @@ export function SiteFooter({
           className={catalog ? 'lg:col-span-2' : 'lg:col-span-5'}
         >
           <h3
-            className={`text-xs font-semibold text-[#d8a234] ${
+            className={`text-xs font-semibold text-[var(--simah-gold)] ${
               isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
             }`}
           >
@@ -86,7 +84,7 @@ export function SiteFooter({
                         onNavigateSection(target.sectionId);
                       }
                     }}
-                    className={`inline-flex items-center text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                    className={`inline-flex items-center text-[var(--footer-ink)] transition-colors hover:text-[var(--link-gold)] ${
                       isArabic ? 'ar-meta' : ''
                     }`}
                   >
@@ -101,11 +99,12 @@ export function SiteFooter({
 
         {catalog &&
         <nav
+          data-footer-catalog
           aria-label={catalogTitle}
           className="lg:col-span-3"
         >
           <h3
-            className={`text-xs font-semibold text-[#d8a234] ${
+            className={`text-xs font-semibold text-[var(--simah-gold)] ${
               isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
             }`}
           >
@@ -119,6 +118,7 @@ export function SiteFooter({
                   <a
                     href={siteUrl(href)}
                     onClick={(e) => {
+                      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
                       if (srv.routePath) {
                         onOpenServiceRoute(srv.routePath);
@@ -126,7 +126,7 @@ export function SiteFooter({
                         onNavigateSection('our-services');
                       }
                     }}
-                    className={`group inline-flex items-center gap-1.5 text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                    className={`group inline-flex items-center gap-1.5 text-[var(--footer-ink)] transition-colors hover:text-[var(--link-gold)] ${
                       isArabic ? 'ar-meta' : ''
                     }`}
                   >
@@ -148,7 +148,7 @@ export function SiteFooter({
           className="lg:col-span-3"
         >
           <h3
-            className={`text-xs font-semibold text-[#d8a234] ${
+            className={`text-xs font-semibold text-[var(--simah-gold)] ${
               isArabic ? 'ar-meta' : 'tracking-[0.16em] uppercase'
             }`}
           >
@@ -164,7 +164,7 @@ export function SiteFooter({
                     e.preventDefault();
                     onNavigateDivision(division.id);
                   }}
-                  className={`group inline-flex items-center gap-1.5 text-[#cfc5d1] transition-colors hover:text-[#f6cf78] ${
+                  className={`group inline-flex items-center gap-1.5 text-[var(--footer-ink)] transition-colors hover:text-[var(--link-gold)] ${
                     isArabic ? 'ar-meta' : ''
                   }`}
                 >
@@ -181,7 +181,11 @@ export function SiteFooter({
       </div>
 
       {/* Bottom Copyright & Professional Charter Row */}
-      <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center">
+      <div
+        data-reveal="meta"
+        data-reveal-delay="0.24"
+        className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center"
+      >
         <p className={isArabic ? 'ar-meta' : undefined}>
           {FOOTER_CONTENT.copyright[locale]}
         </p>
@@ -193,7 +197,7 @@ export function SiteFooter({
             e.preventDefault();
             onOpenInfoPage('charter');
           }}
-          className={`transition-colors hover:text-[#f6cf78] ${
+          className={`transition-colors hover:text-[var(--link-gold)] ${
             isArabic ? 'ar-meta' : ''
           }`}
         >

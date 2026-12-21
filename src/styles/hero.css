@@ -70,7 +70,7 @@
 [data-static-scene="true"] [data-inspect] {display:none;}
 [data-static-scene="true"] .simah-hero::before {
   content: ''; position: absolute; left: 4%; top: 16%; width: 49%; height: 68%;
-  background: url('../assets/logos/simah-agency.svg') center / 64% auto no-repeat,
+  background: var(--world-logo) center / 64% auto no-repeat,
     radial-gradient(ellipse, #81377d36, transparent 68%);
   filter: drop-shadow(0 10px 24px #dca4d231);
 }

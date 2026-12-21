@@ -1,179 +1,30 @@
-.site-header {
-  --side: max(6vw, (100vw - 81.25rem)/2);
-  --header-height: 2.875rem;
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 40;
-  color: #f9f4f6;
-  pointer-events: auto;
-  background: linear-gradient(#08060e94, #08060d12);
-  transition: background-color .32s;
+.world-header{pointer-events:auto;position:fixed;inset:0 0 auto;z-index:42;display:flex;align-items:center;padding:0 4vw;background:#09070ee8;border-bottom:1px solid #fff1;color:#dfd7e1;font-size:14px}
+.world-header>a,.world-header>button{display:flex;align-items:center;gap:10px;min-height:48px}
+.world-header .simah-menu-trigger{margin-inline-start:auto}
+.world-name {position:relative;justify-content:center;min-width:4rem}
+.world-name[data-docked=true] {--dock:1}
+.world-name[data-docked=false] {pointer-events:none}
+.world-name .world-mark {
+  pointer-events:none;position:absolute;width:3rem;height:1.875rem;
+  background:#fff;opacity:clamp(0, var(--dock,0) * 5 - 2.9, 1);
+  transition:filter .25s;
 }
-.site-header::after {
-  content: '';
-  position: absolute;
-  height: 1px;
-  inset: auto var(--side) 0;
-  background: linear-gradient(90deg, transparent, #f8d78e22 25%, #f6d7941c 64%, transparent);
+/* Keep the padded agency SVG width-driven throughout the 3D handoff. */
+.world-name .world-mark[data-logo=agency] {
+  height:auto;aspect-ratio:1208.5 / 1237.3;
+  opacity:clamp(0, (var(--dock,0) - .5) / .18, 1);
 }
-.site-header[data-compact=true] {
-  --header-height: 2.75rem;
-  background-color: #09070ed9;
+.world-name:hover .world-mark {filter:drop-shadow(0 0 6px #f6cf7880)}
+.world-header.inner-header {position:sticky;z-index:30;direction:rtl}
+.world-mark {
+  display:block;
+  mask:var(--world-logo) center / contain no-repeat;
 }
-.inner-header {position: sticky; z-index: 30;}
-.header-row, .menu-row {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 1.25rem;
-  height: var(--header-height);
-  margin-inline: var(--side);
-  transition: height .32s;
-}
-.header-return, .header-brand, .header-contact, .menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 2.75rem;
-  white-space: nowrap;
-}
-.header-return {justify-self: start;}
-.agency-mark {
-  display: block;
-  width: 3.25rem;
-  aspect-ratio: 1.84;
-  background: linear-gradient(115deg,#fff1ce,#fffbf6 60%,#efcc86);
-  mask: url('../assets/logos/simah-agency.svg') center / 100% auto no-repeat;
-  transition: width .32s, filter .3s;
-}
-[data-compact=true] .agency-mark {width: 2.625rem;}
-.header-links {
-  grid-column: 2;
-  display: flex;
-  align-items: center;
-  gap: clamp(1.25rem, 2.3vw, 2.375rem);
-  font-size: clamp(0.8125rem, 1vw, 0.875rem);
-}
-.header-links a {
-  display: grid;
-  place-items: center;
-  position: relative;
-  min-height: 2.75rem;
-  color: #a69faa;
-  white-space: nowrap;
-  transition: color .24s;
-}
-.header-links a:is(:hover, :focus-visible, [aria-current]), .header-return:hover, .menu-links [aria-current] {color: #cdbb9a;}
-.header-contact {
-  justify-self: end;
-  position: relative;
-  min-height: 1.75rem;
-  font-size: 0.75rem;
-  gap: 5px;
-  padding-inline: 0.6875rem;
-  color: #b1a9b3;
-  border: 1px solid #e8d8dc24;
-  background: transparent;
-  border-radius: 2.5rem;
-  transition: background-color .25s, color .25s, box-shadow .25s;
-}
-/* Extend the touch area beyond the slim visible outline. */
-.header-contact::after {content:""; position:absolute; inset:-8px 0;}
-.header-return, .header-division {font-size:0.875rem;color:#c4bac8;}
-.header-contact svg, .header-return svg {width:0.8125rem;height:0.8125rem;transition: transform .25s;}
-.header-contact:is(:hover,:focus-visible,[aria-current]) {
-  color: #ead4ab;
-  background-color: #efca8010;
-  border-color: #efca8055;
-}
-.header-contact:hover svg {transform: translate(-2px,-2px);}
-.header-return:hover svg {transform: translateX(3px);}
-.header-division {color:var(--champagne); padding-inline-start: 0.875rem; border-inline-start: 1px solid var(--hairline);}
-.menu-trigger {display: none;}
-body:has(.site-menu[open]) {overflow: hidden;}
-.site-menu {
-  margin: 0;
-  inset: 0 0 auto;
-  width: 100%;
-  max-width: none;
-  max-height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  color: inherit;
-  background: #0b0810;
-  border: none;
-  padding: 0;
-}
-.site-menu::backdrop {background: #030207ac; backdrop-filter: blur(8px);}
-.menu-surface {
-  background: radial-gradient(ellipse at left top,#5d204955,transparent 70%);
-  padding-bottom: max(22px,env(safe-area-inset-bottom));
-  border-bottom: 1px solid var(--hairline);
-}
-.menu-links {margin-inline:var(--side);}
-.menu-contact {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:12px;
-  min-height:46px;
-  margin:12px var(--side) 0;
-  border-radius:30px;
-  border:1px solid #dfbf803d;
-  background:#eac48308;
-  color:#e4cda6;
-}
-.menu-links a {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  height: clamp(48px,7dvh,62px);
-  font: 500 20px/1.5 var(--font-ar-display);
-  border-top: 1px solid #fff2;
-}
-.menu-links svg {margin-inline-start:auto; color:#e4c4a0;}
-@media (prefers-reduced-motion:no-preference) {
-  .site-menu[open] {animation: menu-enter .3s ease-out both;}
-  @keyframes menu-enter {from {transform:translateY(-18px); opacity:0;}}
-}
-@media (max-width:959px) {
-  .site-header, .site-header[data-compact=true] {--side:5vw; --header-height:44px;}
-  .header-links, .header-row > .header-contact {display: none;}
-  .header-row, .menu-row {grid-template-columns:1fr auto;gap:6px;}
-  .agency-mark, [data-compact=true] .agency-mark {width:44px;}
-  .header-row > .menu-trigger {grid-column:2;justify-self:end;}
-  .menu-trigger {
-    display:inline-flex;
-    width:44px;
-    color: #aca4b1;
-    position:relative;
-  }
-  .menu-trigger::before {
-    content:"";
-    position:absolute;
-    inset:6px;
-    border:1px solid #ffffff14;
-    border-radius:50%;
-  }
-  .menu-trigger svg {transform:scale(.8);}
-  .site-header:not(.inner-header) {background-color: #09070e80;}
-  .menu-trigger:hover {color:#edd9b5;}
-  .inner-header .header-row {grid-template-columns:1fr auto 1fr;}
-  .header-return {gap:6px; font-size:14px;}
-}
-@media (max-width:639px) {
-  .header-division {display:none;}
-  .inner-header .header-row {gap:4px;}
-  .inner-header .header-brand {justify-self:center;}
-
-}
-@media (max-width:389px) {
-  .inner-header .header-return {font-size:13px;}
-}
-
-
-.site-header[data-compact=false] .menu-row .agency-mark {visibility:hidden;opacity:0;}
-.site-header[data-compact=false]::after {opacity:0;}
-.header-return {width:2.75rem;min-height:2.75rem;color:#beb6c2;}
-.header-return svg {width:1.25rem;height:1.25rem;stroke-width:1.55;}
+[data-world],.world-mark {--world-logo:url('../assets/logos/simah-agency.svg')}
+[data-world=studio],.world-mark[data-logo=studio] {--world-logo:url('../assets/logos/simah-studio.svg')}
+[data-world=training],.world-mark[data-logo=training] {--world-logo:url('../assets/logos/simah-training.svg')}
+[data-world=podcast],.world-mark[data-logo=podcast] {--world-logo:url('../assets/logos/simah-podcast.svg')}
+.header-return {display:inline-flex;align-items:center;justify-content:center;width:2.75rem;min-height:2.75rem;color:#beb6c2}
+.header-return:hover {color:var(--link-gold)}
+.menu-back {min-height:44px;color:var(--link-gold);cursor:pointer}
+.menu-back:is(:hover,:focus-visible) {color:var(--link-highlight)}

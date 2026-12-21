@@ -1,3 +1,4 @@
+import { offices, inquiryOffice } from '../config/worldContact';
 import { SimahCard } from './SimahCard';
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
@@ -79,8 +80,7 @@ export function LetsCreateSection({
 
   const record = submittedRecord;
   const divisionLabel = LETS_CREATE_COPY.divisionOptions.find(option => option.id === record?.division)?.label[locale];
-  const whatsapp = record?.division === 'studio'
-    ? SIMAH_AGENCY_CONTACT.studioWhatsappUrl : SIMAH_AGENCY_CONTACT.whatsappUrl;
+  const whatsapp = inquiryOffice(record?.division).url;
   const message = record ? [
     'مرحباً سِمة، أنا ' + record.name.trim(),
     record.organization.trim() && 'الجهة — ' + record.organization.trim(),
@@ -137,10 +137,7 @@ export function LetsCreateSection({
   const copy = LETS_CREATE_COPY;
   const contact = SIMAH_AGENCY_CONTACT;
   const labels = copy.formLabels;
-  const offices = [
-    {label: copy.labels.agencyWhatsapp.ar, url: contact.whatsappUrl, number: contact.phoneDisplay, phone: contact.phoneHref},
-    {label: copy.labels.studioWhatsapp.ar, url: contact.studioWhatsappUrl, number: contact.studioPhoneDisplay, phone: contact.studioPhoneHref},
-  ];
+  const directContacts = world ? [offices[world]] : [offices.agency, offices.studio, offices.training];
 
   const briefHint: Record<string, string> = {
     studio: 'شو حابب تصوّر؟ وإذا عندك موعد مناسب، اذكره هون.',
@@ -173,11 +170,10 @@ export function LetsCreateSection({
           <h2 className="ar-heading">{world ? {agency:'لنناقش مشروعك',studio:'احجز جلسة تصوير',training:'استفسر عن التدريب',podcast:'شاركنا اقتراحك'}[world] : 'تواصل مع سِمة'}</h2>
           <p>{world ? {agency:'حدّثنا عن علامتك وما ترغب بتحقيقه.', studio:'أخبرنا بما تريد تصويره والموعد المناسب لك.',training:'اذكر البرنامج الذي يهمّك لنسهّل عليك الاستفسار عن التسجيل.',podcast:'اقترح ضيفاً أو موضوعاً تحبّ أن نناقشه في حلقة قادمة.'}[world] : 'اختر القسم الأقرب إلى فكرتك، واكتب لنا ما تحتاجه.'}</p>
           <address className="direct-list">
-            {offices.filter((_, i) => !world || i === (world === 'studio' ? 1 : 0)).map(office => <div key={office.url} className="direct-line">
+            {directContacts.map(office => <div key={office.url} className="direct-line">
               <a href={office.url} target="_blank" rel="noopener noreferrer">
                 <BrandGlyph id="whatsapp" className="size-6"/>
-                <span>{office.label}<bdi dir="ltr">{office.number}</bdi></span>
-                <ArrowUpLeft size={17} aria-hidden="true"/>
+                <span>{office.label[locale]}<bdi dir="ltr">{office.number}</bdi></span>
               </a>
               <a href={office.phone} aria-label={'اتصال هاتفي على ' + office.number}><Phone size={17}/></a>
             </div>)}

@@ -324,3 +324,63 @@ export function buildUniverseParticles(
     },
   };
 }
+
+
+/** One continuous volume shared by all worlds and the exhibition.
+ * The view and projection matrices provide parallax, occlusion and lens shift.
+ */
+export function buildSceneStars() {
+  const count = 1450;
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    positions[i * 3] = 68 * seededNoise(i, 71) - 34;
+    positions[i * 3 + 1] = 24 * seededNoise(i, 72) - 2.15;
+    positions[i * 3 + 2] = 92 * seededNoise(i, 73) - 72;
+    seeds[i] = seededNoise(i, 74);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));
+  const material = new THREE.ShaderMaterial({
+    uniforms: {time: {value: 0}, pixelRatio: {value: 1}},
+    transparent: true, depthTest: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: `
+      attribute float seed;
+      uniform float time, pixelRatio;
+      varying vec3 tint;
+      varying float strength;
+      void main() {
+        vec3 p = position;
+        float phase = time * (.12 + seed * .12) + seed * 181.;
+        p.xy += vec2(sin(phase), cos(phase * .8)) * .095;
+        vec4 eye = modelViewMatrix * vec4(p,1.);
+        gl_Position = projectionMatrix * eye;
+        float depth = -eye.z;
+        float size = (5. + 16. * pow(seed, 5.)) * 20. / max(4.,depth);
+        gl_PointSize = pixelRatio * clamp(size, 2.5, 28.);
+        float colorSeed = fract(seed * 41.);
+        tint = colorSeed < .4 ? vec3(1.,.79,.4) : colorSeed < .75 ? vec3(.87,.39,.79) : vec3(.98,.94,1.);
+        float lens = clamp(projectionMatrix[1][1] * .46, .32, 1.);
+        vec2 ndc = gl_Position.xy / max(.1, depth);
+        float falloff = mix(.36, .86, smoothstep(.18, .88, length(ndc)));
+        strength = falloff * lens * smoothstep(2.,7.,depth) * (1.-smoothstep(24.,49.,depth))
+          * (.48 + .32 * seed + .12 * sin(phase * 2.));
+      }
+    `,
+    fragmentShader: `
+      varying vec3 tint;
+      varying float strength;
+      void main() {
+        vec2 d = abs(gl_PointCoord - .5) * 2.;
+        float star = pow(sqrt(d.x) + sqrt(d.y), 2.);
+        float light = 1. - smoothstep(.3,1.,star) + .36 * exp(-6. * dot(d,d));
+        gl_FragColor = vec4(tint, light * strength);
+      }
+    `,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'scene-stars';
+  return points;
+}

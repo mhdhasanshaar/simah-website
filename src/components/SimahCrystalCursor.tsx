@@ -97,7 +97,7 @@ export function SimahCrystalCursor({
   })();
 
   const shouldShowCustom =
-    finePointerSupported && visible && domState !== 'iframe';
+    finePointerSupported && visible && domState !== 'iframe' && resolvedMode !== 'view';
 
   // Suppress native cursor only while custom cursor is actively engaged
   useEffect(() => {
@@ -133,7 +133,7 @@ export function SimahCrystalCursor({
         setDomState('text');
         return;
       }
-      if (target.closest('[data-cursor="view"]')) {
+      if (target.closest('[data-cursor="view"], .studio-strip, .portfolio-page, .gallery-stage')) {
         setDomState('view');
         return;
       }
@@ -355,23 +355,6 @@ export function SimahCrystalCursor({
               : 'scale-50 opacity-0'
           }`}
         />
-
-        {/* Circular "VIEW" optical indicator for portfolio projects */}
-        <div
-          className={`pointer-events-none absolute -top-[27px] -left-[27px] flex h-[54px] w-[54px] items-center justify-center rounded-full border border-[#d8a234]/68 transition-all duration-250 ${
-            isViewMode ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
-          }`}
-          style={{
-            background:
-              'radial-gradient(circle at 32% 28%, rgba(151,37,135,0.46) 0%, rgba(15,10,22,0.9) 62%, rgba(8,6,13,0.95) 100%)',
-            boxShadow:
-              '0 0 20px rgba(151, 37, 135, 0.34), inset 0 1px 0 rgba(246, 207, 120, 0.32)',
-          }}
-        >
-          <span className="font-display text-[0.59375rem] font-semibold tracking-[0.22em] text-[#f5f2f4]">
-            VIEW
-          </span>
-        </div>
 
         {/* Crystalline hairline I-beam indicator for text inputs */}
         <div

@@ -173,7 +173,7 @@ export function ClientLogoMedallion({
 
         {/* Quiet unboxed brand title caption below prism */}
         <span
-          className={`mt-2 block max-w-full text-balance text-[11px] leading-[1.55] [overflow-wrap:anywhere] sm:text-xs transition-colors duration-300 ${
+          className={`client-logo-caption mt-2 block max-w-full text-balance text-[11px] leading-[1.55] [overflow-wrap:anywhere] sm:text-xs transition-colors duration-300 ${
             isArabic ? 'ar-meta' : 'tracking-[0.02em]'
           } ${isRevealed ? 'text-[#f6cf78]' : 'text-[#b5abb7]'}`}
         >

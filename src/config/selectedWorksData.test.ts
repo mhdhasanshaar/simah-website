@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import {
   SELECTED_WORKS_CATALOG,
+  AGENCY_FILMS,
+  exhibitionProgress,
   SELECTED_WORKS_EXHIBITION_COPY,
   buildYouTubeEmbedUrl,
   computeExhibitionLayout,
@@ -84,37 +87,35 @@ test('exhibition layout alternates sides asymmetrically with comfortable Z depth
   }
 });
 
-test('all exhibition canvases remain cleanly framed on both desktop and mobile viewports', () => {
-  const viewports = [
-    { name: 'desktop-1440x900', aspect: 1440 / 900 },
-    { name: 'tablet-768x1024', aspect: 768 / 1024 },
-    { name: 'mobile-390x844', aspect: 390 / 844 },
-  ];
+test('gallery frames fit between navigation and caption and use the available space', () => {
+  for (const [width, height] of [[1440,900], [1136,678], [900,900], [768,1024], [390,844], [844,390]]) {
+    const aspect = width / height;
+    const frameFraction = 1 - (height < 540 ? 108 : 148) / height;
+    const layout = computeExhibitionLayout(SELECTED_WORKS_CATALOG, aspect);
 
-  for (const vp of viewports) {
-    const layout = computeExhibitionLayout(SELECTED_WORKS_CATALOG, vp.aspect);
-    const fovDeg = computeGalleryCameraFov(vp.aspect);
-    const halfFovRad = ((fovDeg / 2) * Math.PI) / 180;
+    for (const [index, canvas] of layout.canvases.entries()) {
+      const p = index / (layout.canvases.length - 1);
+      const fov = computeGalleryCameraFov(aspect, frameFraction, layout, p);
+      const rig = computeGalleryCameraRig(p, layout, aspect);
+      const camera = new PerspectiveCamera(fov, aspect, .1, 100);
+      camera.position.copy(rig.position);
+      camera.lookAt(new Vector3().copy(rig.target));
+      camera.updateMatrixWorld();
 
-    for (let i = 0; i < layout.canvases.length; i++) {
-      const canvas = layout.canvases[i];
-      const p =
-        layout.canvases.length > 1 ? i / (layout.canvases.length - 1) : 0;
-      const camRig = computeGalleryCameraRig(p, layout, vp.aspect);
-      const dist = Math.abs(camRig.position.z - canvas.position.z);
-      const halfVisHeight = dist * Math.tan(halfFovRad);
-      const halfVisWidth = halfVisHeight * vp.aspect;
-
-      const outerEdgeX =
-        Math.abs(canvas.position.x - camRig.position.x) + canvas.width * 0.48;
-      assert.ok(
-        outerEdgeX <= halfVisWidth * 1.04,
-        `${vp.name} canvas ${canvas.item.id} outerEdgeX=${outerEdgeX.toFixed(2)} exceeds halfVisWidth=${halfVisWidth.toFixed(2)}`,
-      );
-      assert.ok(
-        dist >= 9.5 && dist <= 12.5,
-        `${vp.name} canvas ${canvas.item.id} hero distance=${dist.toFixed(2)} outside ideal range`,
-      );
+      // Include the bevel and project all four tilted corners into the actual lens.
+      const rotation = new Euler(canvas.rotation.x, canvas.rotation.y, canvas.rotation.z);
+      let coverage = 0;
+      for (const x of [-1, 1]) {
+        for (const y of [-1, 1]) {
+          const point = new Vector3(x * (canvas.width / 2 + .09), y * (canvas.height / 2 + .1), .06)
+            .applyEuler(rotation).add(canvas.position).project(camera);
+          coverage = Math.max(coverage, Math.abs(point.x), Math.abs(point.y) / frameFraction);
+        }
+      }
+      assert.ok(coverage <= 1 && coverage >= .72,
+        `${width}x${height} ${canvas.item.id} frame coverage ${coverage}`);
+      const distance = Math.abs(rig.position.z - canvas.position.z);
+      assert.ok(distance >= 9.5 && distance <= 12.5);
     }
   }
 });
@@ -136,4 +137,36 @@ test('windowed lazy loader activates only nearby canvases and marks distant ones
       SELECTED_WORKS_CATALOG[SELECTED_WORKS_CATALOG.length - 1].id,
     ),
   );
+});
+
+test('the first and last films have a full stop before the gallery unpins', () => {
+  for (const height of [678, 844]) {
+    const count = AGENCY_FILMS.length;
+    const slot = .82 * height;
+    const runway = count * slot;
+    const frame = (y: number) => exhibitionProgress(y, runway, height, count);
+    assert.deepEqual(frame(0), {blend: 1, progress: 0});
+    assert.deepEqual(frame(runway), {blend: 1, progress: 1});
+    for (let i = 0; i < count; i++) {
+      for (const offset of [.4, .5, .6]) {
+        assert.deepEqual(frame((i + offset) * slot), {blend: 1, progress: i / (count - 1)});
+      }
+    }
+    assert.deepEqual(frame(-height), {blend: 0, progress: 0});
+    assert.deepEqual(frame(runway + height), {blend: 0, progress: 1});
+  }
+});
+
+test('exhibition camera aim stays continuous across adjacent works in either direction', () => {
+  for (const aspect of [390 / 844, 1136 / 678]) {
+    const layout = computeExhibitionLayout(AGENCY_FILMS, aspect);
+    for (let i = 1; i < AGENCY_FILMS.length; i++) {
+      const halfway = (i - .5) / (AGENCY_FILMS.length - 1);
+      const a = computeGalleryCameraRig(halfway - .0001, layout, aspect);
+      const b = computeGalleryCameraRig(halfway + .0001, layout, aspect);
+      assert.ok(Math.abs(a.target.x - b.target.x) < .01);
+      assert.ok(Math.abs(a.position.x - b.position.x) < .01);
+      assert.ok(a.position.z > b.position.z);
+    }
+  }
 });

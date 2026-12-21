@@ -1,7 +1,6 @@
+import { InnerHeader } from './SiteHeader';
 import gsap from 'gsap';
 import {
-  ArrowLeft,
-  ArrowRight,
   ArrowUpLeft,
   ArrowUpRight,
   Mail,
@@ -28,7 +27,7 @@ export function PrivacyPolicyView({
   onToggleLocale,
 }: PrivacyPolicyViewProps) {
   const isArabic = locale === 'ar';
-  const BackArrow = isArabic ? ArrowRight : ArrowLeft;
+
   const CtaArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
   const viewRef = useRef<HTMLDivElement | null>(null);
 
@@ -81,25 +80,7 @@ export function PrivacyPolicyView({
       dir={isArabic ? 'rtl' : 'ltr'}
       className="min-h-screen w-full bg-[#060509] text-[#f5f2f4]"
     >
-      {/* Top Return Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#060509]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <button
-            type="button"
-            onClick={onBackToSite} aria-label="العودة للموقع" className="header-return pointer-events-auto">
-                <ArrowRight aria-hidden="true" />
-              </button>
-
-          <bdi
-            dir="ltr"
-            className="brand-wordmark hidden text-sm font-semibold tracking-[0.22em] text-[#f5f2f4] uppercase sm:block"
-          >
-            SIMAH AGENCY
-          </bdi>
-
-          
-        </div>
-      </header>
+      <InnerHeader onBack={onBackToSite} onContact={onNavigateContact}/>
 
       <main className="mx-auto max-w-4xl px-5 pt-14 pb-32 sm:px-8 sm:pt-20">
         <div className="border-b border-white/10 pb-10">

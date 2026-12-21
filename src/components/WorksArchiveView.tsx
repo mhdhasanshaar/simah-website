@@ -2,6 +2,7 @@ import {siteUrl} from '../sitePath';
 import {StudioPhotos} from './StudioPhotos';
 import {photoGalleryPage} from '../config/pages';
 import {ProjectStory} from './ProjectStory';
+import { GalleryIntro } from './GalleryIntro';
 import { SectionLabel } from './SectionLabel';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {ArrowUpLeft, Play, X} from 'lucide-react';
@@ -44,13 +45,11 @@ export function DirectorLink() {
 export function StudioSection({open}:{open:()=>void}) {
   return <section id="photography" data-section="photography" className="studio-preview pointer-events-auto">
     <div className="mx-auto max-w-7xl">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div><SectionLabel index="06" label="استوديو سِمة" /><h2 className="ar-heading mt-3 text-5xl">معرض أعمالنا</h2></div>
-        <div className="flex flex-wrap items-center gap-5">
-
-          <a href={siteUrl(photoGalleryPage.path)} className="py-3 text-[#efd59b]">كل الصور ←</a>
-        </div>
-      </div>
+      <GalleryIntro index="06" label="استوديو سِمة" title="معرض أعمالنا">
+        <a href={siteUrl(photoGalleryPage.path)} className="simah-card-cta mt-3">
+          كل الصور <ArrowUpLeft size={16} aria-hidden="true"/>
+        </a>
+      </GalleryIntro>
       <StudioPhotos preview/>
       <div className="mt-16 flex items-center justify-between gap-4">
         <h3 className="ar-heading text-3xl">أفلام وتغطيات</h3>

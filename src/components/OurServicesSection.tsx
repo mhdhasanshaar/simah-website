@@ -1,7 +1,7 @@
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ChevronLeft } from 'lucide-react';
-import { useState, useLayoutEffect } from 'react';
+import { useState, useLayoutEffect, useRef } from 'react';
 import { ServiceMark } from './ServiceMark';
 import { ServiceCoverCrest } from './ServiceCoverCrest';
 import { CatalogServiceItem, getServicesByDivision, SERVICES_SECTION_COPY } from '../config/siteContent';
@@ -21,6 +21,18 @@ const featuredVideos: Record<string, string> = {
 };
 
 function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: CatalogServiceItem}) {
+  const details = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    const link = details.current;
+    if (!link || !('IntersectionObserver' in window)) return;
+    link.dataset.revealState = 'waiting';
+    const observer = new IntersectionObserver(([entry]) => {
+      link.dataset.revealState = entry.isIntersecting ? 'visible' : 'waiting';
+    });
+    observer.observe(link);
+    return () => observer.disconnect();
+  }, [service.id]);
+
   const examples = serviceExamples(service);
   const featured = examples.find(item => item.video && item.video === featuredVideos[service.crestVariant]) ?? examples[0];
   const behind = examples.filter(item => item !== featured).slice(0, 2);
@@ -36,7 +48,7 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
       <div className="stage-copy">
         <h3 className="ar-subheading">{service.name[locale]}</h3>
         <p>{service.summary[locale]}</p>
-        <a href={siteUrl(service.routePath)} onClick={event => {
+        <a ref={details} className="simah-card-cta service-details" href={siteUrl(service.routePath)} onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           onOpenServiceRoute(service.routePath);

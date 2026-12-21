@@ -832,15 +832,21 @@ export function getGalleryAspectDimensions(preset: WorkAspectPreset): {
   }
 }
 
-/**
- * Dynamically adapts vertical FOV on portrait mobile viewports so asymmetrical
- * left/right canvases remain cleanly framed inside the viewport without clipping.
- */
-export function computeGalleryCameraFov(viewportAspect: number): number {
-  const safeAspect = Math.max(viewportAspect, 0.42);
-  if (safeAspect >= 1.05) return 38;
-  const t = Math.max(0, Math.min(1, (1.05 - safeAspect) / (1.05 - 0.45)));
-  return 38 + t * 18;
+/** Fit the available stage, letting the lens follow a change of format continuously. */
+export function computeGalleryCameraFov(
+  viewportAspect: number,
+  frameFraction: number,
+  layout: ExhibitionLayoutResult,
+  progress: number,
+): number {
+  const {canvases, corridorStartZ} = layout;
+  const cursor = Math.max(0, Math.min(1, progress)) * Math.max(0, canvases.length - 1);
+  const from = canvases[Math.floor(cursor)]?.width ?? 0;
+  const to = canvases[Math.ceil(cursor)]?.width ?? 0;
+  const width = lerp(from, to, cursor % 1) + .68;
+  const height = (viewportAspect < .85 ? 4.65 : 3.95) / Math.max(.1, frameFraction);
+  const span = Math.max(height, width / Math.max(.32, viewportAspect));
+  return Math.min(95, 360 / Math.PI * Math.atan(span / (2 * corridorStartZ)));
 }
 
 /**
@@ -855,13 +861,7 @@ export function computeExhibitionLayout(
   const spacingZ = 6.8;
   const safeAspect = Math.max(viewportAspect, 0.42);
   const isCompact = safeAspect < 0.85;
-  const spreadScale =
-    safeAspect >= 1.15
-      ? 1.0
-      : Math.max(0.24, (safeAspect - 0.34) / (1.15 - 0.34));
-  const canvasSizeScale = isCompact
-    ? Math.max(0.76, 0.76 + ((safeAspect - 0.42) / (0.85 - 0.42)) * 0.24)
-    : 1.0;
+  const spreadScale = Math.min(1, Math.max(.68, safeAspect / 1.15));
 
   // Subtle deterministic harmonic variations so layout feels curated rather than grid-locked
   const xVariations = [1.72, 1.92, 1.54, 1.88, 1.62, 1.96, 1.56];
@@ -872,6 +872,10 @@ export function computeExhibitionLayout(
 
   const canvases: ExhibitionCanvasLayout[] = items.map((item, idx) => {
     const dims = getGalleryAspectDimensions(item.aspectPreset);
+    // Keep the bottom edge above the floor, with space for the bevel and idle float.
+    const canvasSizeScale = isCompact
+      ? (item.aspectPreset === 'portrait' ? 1.3 : 1.08)
+      : 3.32 / dims.height;
     const isLeft = idx % 2 === 0;
     const xBase = xVariations[idx % xVariations.length];
     const x = (isLeft ? -xBase : xBase) * spreadScale;
@@ -928,37 +932,30 @@ export function computeGalleryCameraRig(
 
   const safeAspect = Math.max(viewportAspect, 0.42);
   const isCompact = safeAspect < 0.85;
-  const driftScale = isCompact ? 0.3 : 1;
   const idealDist = isCompact ? 11.8 : 10.2;
 
-  let nearest = layout.canvases[0] ?? null;
-  let bestScore = Number.POSITIVE_INFINITY;
-  for (const c of layout.canvases) {
-    const score = Math.abs(camZ - c.position.z - idealDist);
-    if (score < bestScore) {
-      bestScore = score;
-      nearest = c;
-    }
-  }
-
-  const targetX = nearest ? nearest.position.x * 0.24 * driftScale : 0;
-  const targetY =
-    (nearest ? nearest.position.y * 0.55 : 0.1) + (isCompact ? 0.34 : 0.28);
-  const camX = (nearest ? nearest.position.x * 0.12 : 0) * driftScale;
-  const camY = (isCompact ? 0.56 : 0.52) + Math.sin(p * Math.PI * 2) * 0.1;
-
+  // Follow adjacent viewing positions continuously, including at the midpoint.
+  const cursor = p * Math.max(0, layout.canvases.length - 1);
+  const from = layout.canvases[Math.floor(cursor)];
+  const to = layout.canvases[Math.ceil(cursor)];
+  const x = from && to ? lerp(from.position.x, to.position.x, cursor % 1) : 0;
+  const y = from && to ? lerp(from.position.y, to.position.y, cursor % 1) : 0;
   return {
-    position: {
-      x: camX,
-      y: camY,
-      z: camZ,
-    },
-    target: {
-      x: targetX,
-      y: targetY,
-      z: camZ - idealDist,
-    },
+    position: { x: x * (isCompact ? .74 : .26), y: .52 + .14 * Math.sin(p * Math.PI * 2), z: camZ },
+    target: { x: x * .93, y, z: camZ - idealDist },
   };
+}
+
+/** Only walk while pinned. Reserve the same reading time for both endpoints. */
+export function exhibitionProgress(scroll: number, runway: number, height: number, count: number) {
+  const clamp = (x: number) => Math.min(1, Math.max(0, x));
+  const blend = Math.min(clamp(1 + scroll / (.9 * height)), clamp(1 - (scroll - runway) / (.55 * height)));
+  const last = Math.max(0, count - 1);
+  const cursor = clamp(scroll / Math.max(1, runway)) * count - .5;
+  const index = Math.floor(cursor);
+  const t = clamp((cursor - index - .12) / .76);
+  const progress = last ? clamp((index + t * t * (3 - 2 * t)) / last) : 0;
+  return { blend, progress };
 }
 
 /**

@@ -154,6 +154,9 @@ export interface InterpolatedScrollRig extends CameraPreset {
   world?: import('./universeData').DivisionId;
   heroBlend?: number;
   chapterBlend?: number;
+  agencyShift?: number;
+  sceneDock?: number;
+  sceneDepth?: number;
   stackedTarget?: Vec3Tuple;
   veilOpacity: number;
   focusWorld: Exclude<FocusTargetId, 'universe'> | null;

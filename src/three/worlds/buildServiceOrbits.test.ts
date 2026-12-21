@@ -32,3 +32,20 @@ test('all services follow their rendered ring for a full revolution and pause on
     orbit.dispose();
   }
 });
+
+test('agency badges and orbit fade together and recover on reverse scroll', () => {
+  const agency = WORLD_SPECS.find(w => w.id === 'agency')!;
+  const orbit = buildServiceOrbitSystem(agency, () => new THREE.Texture());
+  const plane = orbit.group.children[0];
+  const track = plane.children[0] as THREE.Mesh<THREE.RingGeometry, THREE.ShaderMaterial>;
+  const initial = track.material.uniforms.uOpacity.value;
+  for (const visibility of [1, .5, 0, .5, 1]) {
+    orbit.update(0, 0, false, undefined, visibility);
+    assert.equal(track.material.uniforms.uOpacity.value, initial * visibility);
+    for (const hit of orbit.hitProxies) {
+      const badge = hit.parent!.children.find(child => child instanceof THREE.Sprite) as THREE.Sprite;
+      assert.equal(badge.material.opacity, visibility);
+    }
+  }
+  orbit.dispose();
+});

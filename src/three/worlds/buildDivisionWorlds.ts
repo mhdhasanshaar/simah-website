@@ -43,6 +43,8 @@ function disposeLogoMeshes(group: THREE.Object3D): void {
   });
 }
 
+export const AGENCY_LOGO_WIDTH = 2.38;
+
 function createDivisionSculpture(options: {
   id: DivisionId;
   svgSource: string;
@@ -155,12 +157,16 @@ function createDivisionSculpture(options: {
       delta: number,
       motionEnabled: boolean,
       camera?: THREE.Camera,
+      dock = 0,
     ) => {
+      const orbitOpacity = 1 - THREE.MathUtils.smoothstep(dock, .04, .5);
+      // Retire the beveled edges once the agency header mask is fully opaque.
+      sculpturePivot.visible = id !== 'agency' || dock < .68 - Number.EPSILON;
       if (motionEnabled) {
-        sculpturePivot.position.y = Math.sin(elapsed * 0.18 + phaseOffset) * 0.075;
-        sculpturePivot.rotation.y = Math.sin(elapsed * 0.09 + phaseOffset) * 0.085;
+        sculpturePivot.position.y = Math.sin(elapsed * 0.18 + phaseOffset) * 0.075 * orbitOpacity;
+        sculpturePivot.rotation.y = Math.sin(elapsed * 0.09 + phaseOffset) * 0.085 * orbitOpacity;
       }
-      serviceOrbits.update(elapsed, delta, motionEnabled, camera);
+      serviceOrbits.update(elapsed, delta, motionEnabled, camera, orbitOpacity);
     },
     dispose: () => {
       disposeLogoMeshes(logoGroup);
@@ -183,7 +189,7 @@ export function buildAllDivisionWorlds(
   const agency = createDivisionSculpture({
     id: 'agency',
     svgSource: agencySvgRaw,
-    targetWidth: 2.38,
+    targetWidth: AGENCY_LOGO_WIDTH,
     phaseOffset: 0.7,
     hitSize: [2.75, 2.75, 1.1],
     layers: {

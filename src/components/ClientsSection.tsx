@@ -3,6 +3,7 @@ import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { type CSSProperties, useMemo, useState } from 'react';
 import {
+  type ClientBrandItem,
   CLIENTS_SECTION_COPY,
   SIMAH_CLIENTS_CATALOG,
   getFeaturedClients,
@@ -12,17 +13,14 @@ import { ClientLogoMedallion } from './ClientLogoMedallion';
 
 interface ClientsSectionProps {
   locale: Locale;
-  loop?: boolean;
   onOpenClientsPage: () => void;
 }
 
 export function ClientsSection({
   locale,
-  loop = false,
   onOpenClientsPage,
 }: ClientsSectionProps) {
   const isArabic = locale === 'ar';
-  const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
 
   const featuredClients = useMemo(() => [
@@ -30,15 +28,13 @@ export function ClientsSection({
     ...SIMAH_CLIENTS_CATALOG.filter(client => !client.featured),
   ].slice(0, 20), []);
 
-  const handleToggleClient = (clientId: string) => {
-    setActiveClientId((prev) => (prev === clientId ? null : clientId));
-  };
+  const midpoint = Math.ceil(featuredClients.length / 2);
 
   return (
     <section
       id="our-clients" data-section="our-clients"
       aria-labelledby="our-clients-heading"
-      className="pointer-events-auto relative scroll-mt-20 overflow-hidden border-t border-white/10 bg-[#060509]/92 py-24 backdrop-blur-[3px] sm:py-32"
+      className={`pointer-events-auto relative overflow-hidden border-t border-white/10 bg-[#060509]/92 py-24 backdrop-blur-[3px] sm:py-32 clients-double`}
     >
       {/* Subtle orbital universe geometry connecting this showcase to SIMAH's 3D world */}
       <div
@@ -103,7 +99,7 @@ export function ClientsSection({
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
         {/* Editorial Header Row */}
-        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end">
+        <div className={`flex flex-col justify-between gap-6 border-b border-white/10 md:flex-row md:items-end pb-4`}>
           <div className="max-w-2xl">
             <SectionLabel index="07" label={isArabic ? CLIENTS_SECTION_COPY.eyebrowAr : CLIENTS_SECTION_COPY.eyebrowEn} />
 
@@ -139,27 +135,13 @@ export function ClientsSection({
           </div>
         </div>
 
-        <div
-          className={loop ? 'client-loop' : 'mt-10 grid grid-cols-4 gap-x-2 gap-y-6 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-10 lg:gap-x-3'}
-          data-paused={activeClientId !== null}
-          style={loop ? { '--count': featuredClients.length } as CSSProperties : undefined}
-        >
-          {featuredClients.map((client, index) => (
-            <div key={client.id} className="min-w-0" style={loop ? { '--slot': index } as CSSProperties : undefined}>
-                <ClientLogoMedallion
-                  client={client}
-                  locale={locale}
-                  isActive={activeClientId === client.id}
-                  onToggleActive={handleToggleClient}
-                  floatVariant={null}
-                  size="featured"
-                />
-            </div>
-          ))}
-        </div>
+          <div className="client-rows">
+            <ClientRow clients={featuredClients.slice(0, midpoint)} locale={locale} />
+            <ClientRow clients={featuredClients.slice(midpoint)} locale={locale} reverse />
+          </div>
 
         {/* Quiet Editorial Footnote & Secondary Discovery Anchor */}
-        <div className={`${loop ? 'mt-2' : 'mt-14'} flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#a99fae] sm:flex-row sm:items-center`}>
+        <div className={`mt-2 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#a99fae] sm:flex-row sm:items-center`}>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span className="latin-meta font-display text-[#d8a234] tabular-nums">
               {String(featuredClients.length).padStart(2, '0')} /{' '}
@@ -176,6 +158,7 @@ export function ClientsSection({
           <a
             href={siteUrl('/clients')}
             onClick={(e) => {
+              if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
               e.preventDefault();
               onOpenClientsPage();
             }}
@@ -192,5 +175,38 @@ export function ClientsSection({
         </div>
       </div>
     </section>
+  );
+}
+
+function ClientRow({clients, locale, reverse = false}: {
+  clients: readonly ClientBrandItem[];
+  locale: Locale;
+  reverse?: boolean;
+}) {
+  const [activeClientId, setActiveClientId] = useState<string | null>(null);
+  const handleToggleClient = (clientId: string) => {
+    setActiveClientId((prev) => (prev === clientId ? null : clientId));
+  };
+
+  return (
+    <div
+      className="client-loop"
+      data-reverse={reverse || undefined}
+      data-paused={activeClientId !== null}
+      style={{ '--count': clients.length } as CSSProperties}
+    >
+      {clients.map((client, index) => (
+        <div key={client.id} className="min-w-0" style={{ '--slot': index } as CSSProperties}>
+          <ClientLogoMedallion
+            client={client}
+            locale={locale}
+            isActive={activeClientId === client.id}
+            onToggleActive={handleToggleClient}
+            floatVariant={null}
+            size="featured"
+          />
+        </div>
+      ))}
+    </div>
   );
 }

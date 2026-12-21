@@ -1,4 +1,6 @@
+import { OrbitLink } from './components/OrbitLink';
 import {sitePath, siteUrl} from './sitePath';
+import gsap from 'gsap';
 import { directorPage, divisionPages, homePage, pageFor, stories } from './config/pages';
 import { Suspense, lazy, useCallback, useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -8,7 +10,7 @@ import { ClientsSection } from './components/ClientsSection';
 import { ClientTestimonialsSection } from './components/ClientTestimonialsSection';
 import { FaqSection } from './components/FaqSection';
 import './styles/hero.css';
-import { WorldHero, WorldHeader, WorldAbout, DirectorSection, Method } from './components/WorldPage';
+import { WorldHero, WorldAbout, DirectorSection, Method } from './components/WorldPage';
 import { worlds, worldAt } from './config/pages';
 import { SectionOrder } from './components/SectionLabel';
 import { InspectionHud } from './components/InspectionHud';
@@ -25,7 +27,8 @@ import {
   SimahDiamondSweepHandle,
 } from './components/SimahDiamondSweep';
 import { SimahInNumbersSection } from './components/SimahInNumbersSection';
-import { SiteHeader, InnerNavigation } from './components/SiteHeader';
+import { SiteHeader } from './components/SiteHeader';
+import { MenuNavigation } from './components/SiteMenu';
 const UniverseViewport = lazy(() => import('./components/UniverseViewport').then(module => ({ default: module.UniverseViewport })));
 import { WhoWeAreSection } from './components/WhoWeAreSection';
 import { StudioSection, WorksArchiveView } from './components/WorksArchiveView';
@@ -46,7 +49,6 @@ import {
   Locale,
 } from './config/universeData';
 import { useScrollChoreography } from './hooks/useScrollChoreography';
-import { HoveredWorkProjection } from './three/gallery/buildExhibitionGallery';
 
 const VALID_TARGETS: FocusTargetId[] = [
   'universe',
@@ -112,20 +114,6 @@ export default function App() {
   return <Site />;
 }
 
-// The orbit fades across section boundaries without taking up layout space.
-function OrbitLink({ reverse = false }: { reverse?: boolean }) {
-  const curve = 'M0 109 C235 109 293 18 564 62 S889 77 1000 0';
-  return (
-    <div aria-hidden="true" className={reverse ? 'orbit-link reverse' : 'orbit-link'}>
-      <svg viewBox="0 0 1000 120" preserveAspectRatio="none" fill="none">
-        <path d={curve} stroke="#d794c1" strokeOpacity=".24" vectorEffect="non-scaling-stroke" />
-        <path data-orbit-light="" d={curve} pathLength={1} strokeDasharray=".24 1"
-          strokeDashoffset="-.38" stroke="#f6cf78" strokeOpacity=".68" />
-      </svg>
-    </div>
-  );
-}
-
 function Site() {
   const [world,setWorld] = useState<DivisionId|null>(() => {
     const path = pageFor(sitePath()).path;
@@ -139,7 +127,21 @@ function Site() {
   useLayoutEffect(()=>{
     const section = document.getElementById(landing.hash.slice(1));
     if(landing.y!==undefined) window.scrollTo({top:landing.y,behavior:'instant'});
-    else if(section) section.scrollIntoView({behavior:'instant'});
+    else if (section) {
+      section.scrollIntoView({behavior:'instant'});
+      // Arabic font metrics can shift deep links after the initial layout.
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      for (const event of ['wheel','touchstart','pointerdown','keydown','hashchange']) {
+        window.addEventListener(event, cancel, {signal:controller.signal, passive:true});
+      }
+      document.fonts.ready.then(() => {
+        if (!controller.signal.aborted && section.isConnected && location.hash === landing.hash)
+          section.scrollIntoView({behavior:'instant'});
+        cancel();
+      });
+      return cancel;
+    }
     else if(!landing.hash) window.scrollTo({top:0,behavior:'instant'});
   },[landing]);
   const initialState = useMemo(() => readInitialTarget(), []);
@@ -197,8 +199,7 @@ function Site() {
     if (typeof window === 'undefined') return null;
     return getCatalogServiceByRoutePath(sitePath())?.routePath ?? null;
   });
-  const [hoveredWorkProjection, setHoveredWorkProjection] =
-    useState<HoveredWorkProjection | null>(null);
+  const [isHoveringWork, setIsHoveringWork] = useState(false);
   const [activeModalWork, setActiveModalWork] =
     useState<SelectedWorkItem | null>(null);
 
@@ -245,19 +246,34 @@ function Site() {
 
   const visibleWorks = AGENCY_FILMS;
 
-  const { scrollProgress, activeSection, galleryBlend, galleryProgress } =
+  const { scrollProgress, agencyStage, sceneDepth, activeSection, galleryBlend, galleryProgress } =
     useScrollChoreography({
       rootRef: siteRootRef,
       locale,
       inspectMode,
-      galleryRefreshKey: base + (flatGallery ? 'flat' : '3d'),
+      galleryRefreshKey: base + (flatGallery || !motionEnabled ? 'flat' : '3d'),
     });
 
+  const useNativeGalleryCursor = worksArchiveOpen || (!inspectMode && (activeSection === 'selected-works' || activeSection === 'photography' || galleryBlend > 0 || isHoveringWork));
+
   const scrollRig = useMemo(
-    () =>
-      world ? {...evaluateScrollCameraRig(0, locale, null), world, focusWorld:world,
-        veilOpacity: Math.min(.82, scrollProgress * 3.8)} : evaluateScrollCameraRig(scrollProgress, locale),
-    [scrollProgress, locale, world],
+    () => {
+      if (!world) {
+        const rig = evaluateScrollCameraRig(scrollProgress, locale);
+        // Keep the core in the scene until the final world has passed.
+        return {...rig, sceneDock: Math.max(0, Math.min(1, (scrollProgress - .68) / .045))};
+      }
+      const rig = {...evaluateScrollCameraRig(0, locale, null), world, focusWorld:world};
+      if (world === 'agency') {
+        if (agencyStage === null) return {...rig, sceneDepth, sceneDock: scrollProgress, veilOpacity: .38 * scrollProgress};
+        const shift = Math.min(1, agencyStage);
+        const sceneDock = Math.max(0, agencyStage - 1);
+        return {...rig, sceneDepth, sceneDock, agencyShift: motionEnabled ? shift : Number(shift >= .4),
+          veilOpacity: .25 * sceneDock};
+      }
+      return {...rig, sceneDock: scrollProgress, sceneDepth: sceneDepth * .38, veilOpacity: .38 * scrollProgress};
+    },
+    [scrollProgress, agencyStage, sceneDepth, locale, world, motionEnabled],
   );
 
   const navigateWithSweep = useCallback(
@@ -424,9 +440,44 @@ function Site() {
     });
   }, [world,goWorld]);
 
-  const navigateFromInnerHeader = useCallback((sectionId:SectionId) => {
-    goWorld(sectionId==='lets-create'?world:null,sectionId);
-  },[goWorld,world]);
+  const menuScroll = useRef<gsap.core.Tween | null>(null);
+  useEffect(() => () => { menuScroll.current?.kill(); }, [world, isOverlayOpen]);
+  const navigateFromMenu = useCallback((destination: DivisionId | null, anchor = 'hero') => {
+    menuScroll.current?.kill();
+    if (destination !== world || isOverlayOpen) {
+      goWorld(destination, anchor);
+      return;
+    }
+    const target = document.getElementById(anchor);
+    if (!target) return;
+    history.replaceState({...history.state, worldScroll: undefined}, '', siteUrl(base + '#' + anchor));
+    if (prefersReducedMotionNow(motionEnabled)) {
+      focusSection(target, 'start', 'instant');
+      return;
+    }
+
+    // Section reveals and ScrollTrigger refreshes can interrupt a native smooth scroll.
+    // Follow the live anchor, yielding immediately to any new navigation or user input.
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
+    const start = window.scrollY;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const travel = {progress:0};
+    const listeners = new AbortController();
+    const cleanup = () => listeners.abort();
+    const tween = gsap.to(travel, {
+      progress:1, duration:.85, ease:'power2.inOut',
+      onUpdate: () => {
+        const end = window.scrollY + target.getBoundingClientRect().top - margin;
+        window.scrollTo({top:start + (end - start) * travel.progress, behavior:'instant'});
+      },
+      onComplete:cleanup, onInterrupt:cleanup,
+    });
+    menuScroll.current = tween;
+    for (const event of ['wheel','touchstart','pointerdown','keydown','popstate','hashchange']) {
+      window.addEventListener(event, () => tween.kill(), {signal:listeners.signal, passive:true});
+    }
+  }, [world, isOverlayOpen, goWorld, base, motionEnabled]);
 
   const handleStartBriefForDivision = useCallback(
     (divisionId: DivisionId) => {
@@ -746,7 +797,7 @@ function Site() {
         onSelectService={handleSelectServiceFromAnywhere}
         onHoverService={setHoveredServiceId}
         onSelectWork={handleSelectWorkById}
-        onHoverWorkProjection={setHoveredWorkProjection}
+        onHoverWorkProjection={projection => setIsHoveringWork(Boolean(projection?.visible))}
       />
       </Suspense>
 
@@ -771,6 +822,7 @@ function Site() {
         />
       )}
 
+      <MenuNavigation.Provider value={{world, navigate:navigateFromMenu}}>
       {/* Connected Multi-Section Editorial Website Flow (pointer-events pass through open 3D zones) */}
       <div
         className={`pointer-events-none relative z-10 transition-opacity duration-300 ${
@@ -779,8 +831,7 @@ function Site() {
         data-site-content=""
         inert={inspectMode || isOverlayOpen}
       >
-        {world ? <WorldHeader key={world} id={world} go={goWorld}/> :
-          <SiteHeader activeSection={activeSection} onNavigateSection={handleNavigateSection} />}
+        <SiteHeader key={world ?? 'home'} world={world} docked={(scrollRig.sceneDock ?? 0) >= .6}/>
         <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
         <main key={world??'home'} className="pointer-events-none">
           <WorldHero id={world} go={goWorld}/>
@@ -793,12 +844,15 @@ function Site() {
             <OurWorldsSection locale={locale} activeDivision={scrollRig.focusWorld === 'core' ? null : scrollRig.focusWorld}
               onServices={goWorld}/>
           </>}
+          {world === 'agency' && <OrbitLink reverse />}
           {(world==='agency'||world==='studio') &&
             <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>}
           {world==='agency' && <>
           <Method/>
+          <OrbitLink />
           <SelectedWorksSection
-            flatGallery={flatGallery}
+            flatGallery={flatGallery || !motionEnabled}
+            galleryProgress={galleryProgress}
             locale={locale}
             visibleWorks={visibleWorks}
             galleryBlend={galleryBlend}
@@ -829,7 +883,6 @@ function Site() {
 
           {!world && <OrbitLink reverse />}
           <ClientsSection
-            loop={!world}
             locale={locale}
             onOpenClientsPage={handleOpenClientsPage}
           />
@@ -845,7 +898,7 @@ function Site() {
             onNavigateContact={() => handleNavigateSection('lets-create')}
           />
 
-          {!world && <OrbitLink reverse />}
+          {(!world || world === 'agency') && <OrbitLink reverse />}
           <LetsCreateSection world={world}
             referenceWork={referenceWork}
             onClearReference={() => setReferenceWork('')}
@@ -863,7 +916,11 @@ function Site() {
         </SectionOrder.Provider>
       </div>
 
-      <InnerNavigation.Provider value={navigateFromInnerHeader}>
+      </MenuNavigation.Provider>
+      <MenuNavigation.Provider value={{
+        world: activeRouteService?.divisionId ?? (worksArchiveOpen ? archiveDivision : world),
+        navigate:navigateFromMenu,
+      }}>
       {worksArchiveOpen && (
         <div key={archivePath} data-active-view className="pointer-events-auto fixed inset-0 z-[48] overflow-y-auto bg-[#060509]">
           <WorksArchiveView
@@ -923,37 +980,38 @@ function Site() {
         </div>
       )}
 
-      </InnerNavigation.Provider>
+      </MenuNavigation.Provider>
 
       {/* SIMAH Diamond Sweep Page Transition */}
       <SimahDiamondSweep ref={sweepRef} onSweepingChange={setIsSweeping} />
 
       <BottomProgressiveBlur
         compact={!isOverlayOpen && activeSection === 'hero'}
-        isHidden={(!isOverlayOpen && activeSection === 'lets-create') || inspectMode || Boolean(activeModalWork) || isSweeping}
+        isHidden={(!isOverlayOpen && (activeSection === 'lets-create' || galleryBlend > .5)) || inspectMode || Boolean(activeModalWork) || isSweeping}
       />
 
-      <SimahCrystalCursor
-        isHoveringSculpture={
-          !isOverlayOpen &&
-          !isSweeping &&
-          !activeModalWork &&
-          (hoveredWorld !== null || hoveredServiceId !== null)
-        }
-        isHoveringProject={
-          !isOverlayOpen &&
-          !isSweeping &&
-          !activeModalWork &&
-          !inspectMode &&
-          galleryBlend >= 0.52 &&
-          hoveredWorkProjection !== null &&
-          hoveredWorkProjection.visible
-        }
-        isOrbitableSpace={
-          !isOverlayOpen && !isSweeping && !activeModalWork && inspectMode
-        }
-        motionEnabled={motionEnabled}
-      />
+      {!useNativeGalleryCursor && (
+        <SimahCrystalCursor
+          isHoveringSculpture={
+            !isOverlayOpen &&
+            !isSweeping &&
+            !activeModalWork &&
+            (hoveredWorld !== null || hoveredServiceId !== null)
+          }
+          isHoveringProject={
+            !isOverlayOpen &&
+            !isSweeping &&
+            !activeModalWork &&
+            !inspectMode &&
+            galleryBlend >= 0.52 &&
+            isHoveringWork
+          }
+          isOrbitableSpace={
+            !isOverlayOpen && !isSweeping && !activeModalWork && inspectMode
+          }
+          motionEnabled={motionEnabled}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import {siteUrl} from '../sitePath';
 import {projectForVideo} from '../config/projects';
-import { SectionLabel } from './SectionLabel';
+import { GalleryIntro } from './GalleryIntro';
 import {
   ArrowUpLeft,
   ArrowUpRight,
@@ -14,13 +14,13 @@ import {
   buildYouTubeEmbedUrl,
 } from '../config/selectedWorksData';
 import { DivisionId, Locale } from '../config/universeData';
-import { RevealText } from './RevealText';
 
 interface SelectedWorksSectionProps {
   locale: Locale;
   flatGallery: boolean;
   visibleWorks: readonly SelectedWorkItem[];
   galleryBlend: number;
+  galleryProgress: number;
   activeModalWork: SelectedWorkItem | null;
   onProject: (path:string)=>void;
   onOpenWorksArchive: () => void;
@@ -114,7 +114,7 @@ function PresentationMedia({
 export function SelectedWorksSection({
   locale,
   visibleWorks, flatGallery,
-  galleryBlend,
+  galleryBlend, galleryProgress,
   activeModalWork,
   onProject,
   onOpenWorksArchive,
@@ -157,74 +157,40 @@ export function SelectedWorksSection({
     </a>
   };
 
-  // Runway scales cleanly with project count so each floating canvas breathes without dead space
-  const runwayHeightVh = Math.max(185, visibleWorks.length * 26 + 65);
+  const current = Math.round(galleryProgress * (visibleWorks.length - 1));
+  const work = visibleWorks[current];
 
   return (
     <section
       id="selected-works"
       data-section="selected-works"
-      data-gallery-active={galleryBlend >= 0.45 ? 'true' : 'false'}
-      style={{ minHeight: flatGallery ? undefined : `${runwayHeightVh}vh` }}
+      data-gallery-active={galleryBlend >= 0.64 ? 'true' : 'false'}
       className={flatGallery ? 'pointer-events-none relative scroll-mt-16' : 'pointer-events-none relative'}
     >
-      {/* Sticky full-viewport exhibition stage allowing pointer hover & clicks straight onto the 3D canvases */}
-      <div className={flatGallery ? 'px-5 pt-20 pb-5' : 'sticky top-0 flex h-[100dvh] flex-col justify-between overflow-hidden px-5 pt-20 pb-5 sm:px-8 sm:pt-24 sm:pb-7'}>
-        {/* Top Minimal Header & Subtle Archive Link */}
-        <div
-          className={`pointer-events-auto mx-auto flex w-full max-w-7xl flex-col justify-between gap-4 border-b border-white/10 pb-4 transition-opacity duration-300 lg:flex-row lg:items-end ${
-            flatGallery || galleryBlend >= 0.2 ? 'opacity-100' : 'opacity-65'
-          }`}
-        >
-          <div className="max-w-2xl">
-            <SectionLabel index={SELECTED_WORKS_EXHIBITION_COPY.index} label={SELECTED_WORKS_EXHIBITION_COPY.kicker[locale]} />
-
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <RevealText
-                key={`works-h2-${locale}`}
-                as="h2"
-                variant="headline"
-                delay={0.12}
-                className={`text-[#f5f2f4] text-balance ${
-                  isArabic
-                    ? 'ar-heading text-[clamp(1.7rem,2.9vw,2.45rem)]'
-                    : 'font-display text-[clamp(1.6rem,2.7vw,2.35rem)] leading-[1.12] font-semibold tracking-tight'
-                }`}
-              >
-                {SELECTED_WORKS_EXHIBITION_COPY.headline[locale]}
-              </RevealText>
-              <RevealText
-                key={`works-disclaimer-${locale}`}
-                as="p"
-                variant="caption"
-                delay={0.24}
-                className={`text-[#a99fae] ${
-                  isArabic
-                    ? 'ar-body text-[0.84375rem] leading-[1.7]'
-                    : 'text-xs sm:text-[0.8125rem]'
-                }`}
-              >
-                {SELECTED_WORKS_EXHIBITION_COPY.disclaimer[locale]}
-              </RevealText>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            data-reveal="controls"
-            data-reveal-delay="0.36"
-            onClick={onOpenWorksArchive}
-            className="inline-flex items-center gap-2 self-start border border-white/14 bg-[#07060b]/82 px-3.5 py-2 text-xs font-medium text-[#d8ced9] transition-colors hover:border-[#d8a234]/65 hover:text-[#f6cf78] lg:self-auto whitespace-nowrap shrink-0"
-          >
+      <GalleryIntro flat={flatGallery} arabic={isArabic} index={SELECTED_WORKS_EXHIBITION_COPY.index}
+        label={SELECTED_WORKS_EXHIBITION_COPY.kicker[locale]}
+        title={SELECTED_WORKS_EXHIBITION_COPY.headline[locale]}
+        description={SELECTED_WORKS_EXHIBITION_COPY.disclaimer[locale]}>
+          <button type="button" onClick={onOpenWorksArchive} className="simah-card-cta pointer-events-auto mt-3">
             <span>{SELECTED_WORKS_EXHIBITION_COPY.viewAllArchive[locale]}</span>
             <DirectionArrow className="h-3.5 w-3.5 text-[#d8a234]" aria-hidden="true" />
           </button>
+      </GalleryIntro>
+
+      {!flatGallery && work && (
+        <div data-gallery-count={visibleWorks.length} style={{height: `calc(100dvh + ${visibleWorks.length * 82}svh)`}}>
+          <div className="gallery-stage sticky top-0 flex h-[100dvh] flex-col overflow-hidden">
+            <div className="relative flex-1" data-gallery-frame />
+            <div className="gallery-caption" data-visible={galleryBlend > .7}>
+              <button type="button" onClick={() => onOpenWorkModal(work)}
+                aria-label={(isArabic ? 'تشغيل ' : 'Play ') + work.title[locale]}>
+                <bdi dir="ltr" className="font-display tabular-nums">{String(current + 1).padStart(2,'0')} / {String(visibleWorks.length).padStart(2,'0')}</bdi>
+                <span className="ar-subheading">{work.title[locale]}</span>
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* Center Unobstructed 3D Exhibition Stage */}
-        <div className="pointer-events-none relative flex-1" />
-
-      </div>
+      )}
 
       {flatGallery && (
         <div className="pointer-events-auto mx-auto grid max-w-7xl gap-6 px-5 pb-12 sm:grid-cols-2 lg:grid-cols-3">

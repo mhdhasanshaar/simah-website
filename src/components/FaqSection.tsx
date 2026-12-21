@@ -1,6 +1,6 @@
 import { SimahCard } from './SimahCard';
 import { SectionLabel } from './SectionLabel';
-import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
+import { MessageCircleMore } from 'lucide-react';
 import { KeyboardEvent, useRef, useState } from 'react';
 import { FAQ_SECTION_CONTENT } from '../config/siteContent';
 import { Locale } from '../config/universeData';
@@ -41,7 +41,8 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
     items[0]?.id ?? null,
   );
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const DirectionArrow = isArabic ? ArrowUpLeft : ArrowUpRight;
+
+
 
   const handleToggle = (id: string) => {
     setOpenId((curr) => (curr === id ? null : id));
@@ -247,10 +248,10 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
               <button
                 type="button"
                 onClick={onNavigateContact}
-                className="simah-card-cta"
+                className="contact-link inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 text-[0.95rem] font-semibold transition-colors focus-visible:outline-offset-4"
               >
                 <span>{FAQ_SECTION_CONTENT.closingCta[locale]}</span>
-                <DirectionArrow className="h-4 w-4" aria-hidden="true" />
+                <MessageCircleMore size={20} aria-hidden="true" />
               </button>
             </div>
           </div>
