@@ -42,6 +42,10 @@ test('selected works catalog includes all 12 YouTube films & vertical shorts', (
     });
     assert.equal(clickPlayUrl.includes('autoplay=1'), true);
     assert.equal(clickPlayUrl.includes('mute=1'), false);
+    assert.equal(new URL(clickPlayUrl).searchParams.has('controls'), false);
+    const story = new URL(buildYouTubeEmbedUrl(work.youtubeId, { controls: false, muted: false }));
+    assert.equal(story.searchParams.get('controls'), '0');
+    assert.equal(story.searchParams.has('mute'), false);
   }
 
   assert.equal(SELECTED_WORKS_EXHIBITION_COPY.viewDetails.ar, 'تفاصيل العمل');

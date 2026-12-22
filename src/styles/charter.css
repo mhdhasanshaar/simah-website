@@ -80,3 +80,26 @@
 @media (prefers-reduced-motion: reduce) {
   .charter-page .charter-target-pulse {animation:none;background:#d8b57612}
 }
+.charter-copy .scroll-mt-28:not([role=row]), .charter-copy [role=cell]:first-child {
+  position:relative;
+  padding-inline-end:2.55rem;
+}
+.charter-copy .scroll-mt-28 {scroll-margin-top:8.5rem}
+.charter-link {
+  position:absolute;
+  inset-inline-end:0;
+  top:.25rem;
+  display:grid;
+  place-items:center;
+  width:2.25rem;
+  height:2.25rem;
+  border-radius:50%;
+  color:#c4a878;
+}
+.charter-link:is(:hover,:focus-visible) {background:#d8b57615;color:var(--gold)}
+.charter-link:focus-visible {outline:1px solid currentColor}
+.charter-link[data-copied=true] {color:#9ed39a;background:#9ed39a14}
+.charter-copy [role=cell] .charter-link {top:.65rem;inset-inline-end:.25rem}
+@media (max-width:767px) {
+  .charter-copy [role=cell] .charter-link {top:0;inset-inline-end:0}
+}

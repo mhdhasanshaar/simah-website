@@ -51,17 +51,16 @@ export function SimahCrystalCursor({
   const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const tiltRef = useRef<HTMLDivElement | null>(null);
+  const arrowRef = useRef<SVGGElement>(null);
   const isOrbitableSpaceRef = useRef(isOrbitableSpace);
   isOrbitableSpaceRef.current = isOrbitableSpace;
 
   const pointerPos = useRef({ x: -100, y: -100 });
-  const smoothPos = useRef({ x: -100, y: -100 });
-  const smoothTilt = useRef({ x: 0, y: 0, z: 0 });
+  const facing = useRef(-1);
   const downOrigin = useRef<{ x: number; y: number; onCanvas: boolean } | null>(
     null,
   );
-  const hasMovedRef = useRef(false);
+
 
   // Detect real mouse / fine pointer & reduced-motion media queries
   useEffect(() => {
@@ -97,7 +96,7 @@ export function SimahCrystalCursor({
   })();
 
   const shouldShowCustom =
-    finePointerSupported && visible && domState !== 'iframe' && resolvedMode !== 'view';
+    finePointerSupported && visible && domState !== 'iframe' && resolvedMode !== 'text';
 
   // Suppress native cursor only while custom cursor is actively engaged
   useEffect(() => {
@@ -157,12 +156,6 @@ export function SimahCrystalCursor({
       pointerPos.current.x = e.clientX;
       pointerPos.current.y = e.clientY;
 
-      if (!hasMovedRef.current) {
-        hasMovedRef.current = true;
-        smoothPos.current.x = e.clientX;
-        smoothPos.current.y = e.clientY;
-      }
-
       setVisible(true);
       classifyTarget(e.target);
 
@@ -216,6 +209,11 @@ export function SimahCrystalCursor({
       setIsDraggingCanvas(false);
     };
 
+    const onScroll = () => {
+      const { x, y } = pointerPos.current;
+      if (x >= 0 && y >= 0) classifyTarget(document.elementFromPoint(x, y));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -224,6 +222,7 @@ export function SimahCrystalCursor({
     window.addEventListener('blur', onBlur);
 
     return () => {
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
@@ -233,230 +232,103 @@ export function SimahCrystalCursor({
     };
   }, [finePointerSupported]);
 
-  // Lightweight GPU-accelerated inertia & directional 3D crystal tilt loop
   useEffect(() => {
-    if (!shouldShowCustom) return;
-
-    let rafId = 0;
-    let lastMs = performance.now();
+    const root = rootRef.current;
+    const arrow = arrowRef.current;
+    if (!shouldShowCustom || !root || !arrow) return;
     const animated = motionEnabled && !prefersReducedMotion;
+    const faces = Array.from(arrow.querySelectorAll('polygon'));
+    let frame = 0, last = performance.now();
+    let { x, y } = pointerPos.current;
+    let bank = 0, pitch = 0, sweep = 0, spin = 0, direction = 0;
+    let cooldown = 0;
+    let heading = facing.current;
+    let turnOrigin = x;
 
-    const tick = (now: number) => {
-      const dt = Math.min(Math.max((now - lastMs) / 1000, 0.001), 0.05);
-      lastMs = now;
-
-      const targetX = pointerPos.current.x;
-      const targetY = pointerPos.current.y;
-
-      if (animated) {
-        // High-responsiveness exponential inertia — smooth yet snappy
-        const alpha = 1 - Math.exp(-34 * dt);
-        smoothPos.current.x += (targetX - smoothPos.current.x) * alpha;
-        smoothPos.current.y += (targetY - smoothPos.current.y) * alpha;
-
-        const vx = targetX - smoothPos.current.x;
-        const vy = targetY - smoothPos.current.y;
-        const clampedRx = Math.max(-15, Math.min(15, -vy * 0.55));
-        const clampedRy = Math.max(-15, Math.min(15, vx * 0.55));
-        const clampedRz = Math.max(-9, Math.min(9, vx * 0.28));
-
-        const tiltAlpha = 1 - Math.exp(-18 * dt);
-        smoothTilt.current.x += (clampedRx - smoothTilt.current.x) * tiltAlpha;
-        smoothTilt.current.y += (clampedRy - smoothTilt.current.y) * tiltAlpha;
-        smoothTilt.current.z += (clampedRz - smoothTilt.current.z) * tiltAlpha;
-      } else {
-        smoothPos.current.x = targetX;
-        smoothPos.current.y = targetY;
-        smoothTilt.current.x = 0;
-        smoothTilt.current.y = 0;
-        smoothTilt.current.z = 0;
+    function draw(now: number) {
+      frame = 0;
+      const dt = Math.min(50, Math.max(1, now - last));
+      last = now;
+      const dx = pointerPos.current.x - x;
+      const dy = pointerPos.current.y - y;
+      ({ x, y } = pointerPos.current);
+      root!.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+      const follow = 1 - Math.exp(-dt / 65);
+      bank += (Math.tanh(dx / dt) * 0.72 - bank) * follow;
+      pitch += (Math.tanh(dy / dt) * 0.32 - pitch) * follow;
+      if (sweep * dx < 0) sweep = 0;
+      sweep = sweep * Math.exp(-dt / 120) + dx;
+      if (animated && now > cooldown && Math.abs(sweep) > 105 && Math.abs(dx) > dt) {
+        spin = now;
+        direction = Math.sign(dx);
+        cooldown = now + 760;
+        sweep = 0;
       }
-
-      if (rootRef.current) {
-        rootRef.current.style.transform = `translate3d(${smoothPos.current.x.toFixed(2)}px, ${smoothPos.current.y.toFixed(2)}px, 0)`;
-      }
-      if (tiltRef.current) {
-        tiltRef.current.style.transform = animated
-          ? `perspective(240px) rotateX(${smoothTilt.current.x.toFixed(2)}deg) rotateY(${smoothTilt.current.y.toFixed(2)}deg) rotateZ(${smoothTilt.current.z.toFixed(2)}deg)`
-          : 'none';
-      }
-
-      rafId = window.requestAnimationFrame(tick);
+      const t = direction ? Math.min(1, (now - spin) / 420) : 1;
+      const roll = animated ? bank + direction * 2 * Math.PI * t*t*(3-2*t) : 0;
+      // Require six pixels of reversal before changing direction.
+      if ((x - turnOrigin) * facing.current < -6) facing.current *= -1;
+      if ((x - turnOrigin) * facing.current > 0) turnOrigin = x;
+      heading += (facing.current - heading) * follow;
+      const angle = Math.PI / 2 + (animated ? heading * 1.05 + pitch : -1.05);
+      // Keep the midpoint of the 26px shaft on the click position.
+      arrow!.setAttribute('transform', 'rotate(' + angle * 180 / Math.PI + ') translate(-13 0)');
+      const c = Math.cos(roll), s = Math.sin(roll);
+      const points = [[26,-11,0],[18,0,4],[26,11,0],[18,0,-4]].map(([u,v,w]) => {
+        const lateral = v*c - w*s;
+        return {
+          xy: [u, lateral].join(','),
+          z: v*s + w*c,
+        };
+      });
+      const order = [0,1,2,3].sort((a,b) =>
+        points[a].z + points[(a+1)%4].z - points[b].z - points[(b+1)%4].z);
+      order.forEach((i, layer) => {
+        const face = faces[layer];
+        face.setAttribute('points', '0,0 ' + points[i].xy + ' ' + points[(i+1)%4].xy);
+        face.setAttribute('fill', i % 2 ? 'url(#arrowPlum)' : 'url(#arrowPearl)');
+      });
+      if (animated && (t < 1 || Math.abs(heading-facing.current)+Math.abs(bank)+Math.abs(pitch) > 0.001)) wake();
+    }
+    function wake() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+    draw(last);
+    window.addEventListener('pointermove', wake, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', wake);
+      cancelAnimationFrame(frame);
     };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
   }, [shouldShowCustom, motionEnabled, prefersReducedMotion]);
 
   if (!finePointerSupported) return null;
-
-  const isViewMode = resolvedMode === 'view';
-  const isTextMode = resolvedMode === 'text';
-  const isDragging = resolvedMode === 'dragging';
-  const showOrbitRing =
-    resolvedMode === 'sculpture' || resolvedMode === 'dragging';
-  const isInteractive = resolvedMode === 'interactive';
-  const isPressed = isPointerDown && !isViewMode && !isTextMode;
-
+  const active = resolvedMode === 'interactive' || resolvedMode === 'sculpture' || resolvedMode === 'view';
+  const animated = motionEnabled && !prefersReducedMotion;
   return (
-    <div
-      ref={rootRef}
-      data-testid="simah-crystal-cursor"
-      data-cursor-mode={resolvedMode}
-      aria-hidden="true"
-      className={`pointer-events-none fixed top-0 left-0 z-[120] select-none will-change-transform transition-opacity duration-150 ${
-        shouldShowCustom ? 'opacity-100' : 'opacity-0'
-      }`}
-    >
-      <div ref={tiltRef} className="relative will-change-transform">
-        {/* Soft restrained royal-plum + champagne aura centered near crystal body */}
-        <div
-          className={`pointer-events-none absolute -top-3.5 -left-3.5 h-12 w-12 rounded-full transition-all duration-300 ${
-            isInteractive
-              ? 'scale-125 opacity-80'
-              : showOrbitRing
-                ? 'scale-150 opacity-85'
-                : isViewMode || isTextMode
-                  ? 'scale-50 opacity-0'
-                  : 'scale-100 opacity-50'
-          }`}
-          style={{
-            background:
-              'radial-gradient(circle, rgba(151,37,135,0.42) 0%, rgba(216,162,52,0.12) 48%, rgba(6,5,9,0) 72%)',
-          }}
-        />
-
-        {/* Thin Orbital Ring centered around crystal centroid for 3D sculptures & spatial dragging */}
-        <div
-          className={`pointer-events-none absolute -top-[11px] -left-[12px] flex h-10 w-10 items-center justify-center transition-all duration-300 ${
-            isDragging
-              ? 'scale-[0.9] opacity-100'
-              : showOrbitRing
-                ? 'scale-100 opacity-100'
-                : 'scale-50 opacity-0'
-          }`}
-        >
-          <div
-            className={`relative h-full w-full rounded-full border ${
-              isDragging ? 'border-[#d8a234]/75' : 'border-[#d794c1]/55'
-            } ${motionEnabled && !prefersReducedMotion ? 'simah-cursor-orbit-spin' : ''}`}
-          >
-            {/* Restrained orbital node accents */}
-            <span className="absolute -top-[2.5px] left-1/2 h-[4px] w-[4px] -translate-x-1/2 rotate-45 bg-[#d8a234]" />
-            <span className="absolute -bottom-[2px] left-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full bg-[#972587]" />
-          </div>
-        </div>
-
-        {/* Subtle interactive focus halo centered at crystal apex for buttons & links */}
-        <div
-          className={`pointer-events-none absolute -top-[12px] -left-[12px] h-7 w-7 rounded-full border border-[#d8a234]/48 transition-all duration-200 ${
-            isInteractive && !isPressed
-              ? 'scale-100 opacity-100'
-              : 'scale-50 opacity-0'
-          }`}
-        />
-
-        {/* Crystalline hairline I-beam indicator for text inputs */}
-        <div
-          className={`pointer-events-none absolute -top-2.5 -left-[1px] h-5 w-[2px] transition-all duration-150 ${
-            isTextMode ? 'scale-y-100 opacity-100' : 'scale-y-50 opacity-0'
-          }`}
-          style={{
-            background:
-              'linear-gradient(180deg, #d8a234 0%, #f5f2f4 50%, #972587 100%)',
-          }}
-        />
-
-        {/* Faceted 3D Glass Crystal Pointer (apex hotspot pinned exactly at 0,0) */}
-        <svg
-          width="24"
-          height="28"
-          viewBox="0 0 24 28"
-          fill="none"
-          className={`pointer-events-none origin-top-left transition-all duration-200 ${
-            isViewMode || isTextMode
-              ? 'scale-50 opacity-0'
-              : isDragging
-                ? 'scale-[0.88] opacity-95'
-                : isPressed
-                  ? 'scale-[0.84] opacity-95'
-                  : isInteractive
-                    ? 'scale-[1.16] opacity-100'
-                    : resolvedMode === 'sculpture'
-                      ? 'scale-[1.06] opacity-100'
-                      : 'scale-100 opacity-100'
-          }`}
-        >
-          <defs>
-            <linearGradient
-              id="simah-crystal-left"
-              x1="1.5"
-              y1="1.5"
-              x2="13"
-              y2="24"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#f5f2f4" stopOpacity="0.92" />
-              <stop offset="28%" stopColor="#d794c1" stopOpacity="0.52" />
-              <stop offset="72%" stopColor="#972587" stopOpacity="0.62" />
-              <stop offset="100%" stopColor="#26102b" stopOpacity="0.88" />
-            </linearGradient>
-            <linearGradient
-              id="simah-crystal-right"
-              x1="2"
-              y1="2"
-              x2="20"
-              y2="19"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#f6cf78" stopOpacity="0.65" />
-              <stop offset="38%" stopColor="#972587" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#160c1d" stopOpacity="0.82" />
-            </linearGradient>
-            <linearGradient
-              id="simah-crystal-rim"
-              x1="1"
-              y1="1"
-              x2="21"
-              y2="22"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#f6cf78" stopOpacity="0.95" />
-              <stop offset="45%" stopColor="#e5b8d9" stopOpacity="0.72" />
-              <stop offset="100%" stopColor="#972587" stopOpacity="0.8" />
-            </linearGradient>
-          </defs>
-
-          {/* Left primary faceted glass plane */}
-          <polygon
-            points="1.5,1.5 9.2,24.2 11.4,15.6"
-            fill="url(#simah-crystal-left)"
-          />
-          {/* Right counter-refractive glass plane */}
-          <polygon
-            points="1.5,1.5 11.4,15.6 20.6,12.8"
-            fill="url(#simah-crystal-right)"
-          />
-          {/* Inner spine refraction bevel */}
-          <line
-            x1="1.5"
-            y1="1.5"
-            x2="11.4"
-            y2="15.6"
-            stroke="rgba(246, 207, 120, 0.55)"
-            strokeWidth="0.75"
-          />
-          {/* Crisp perimeter crystal edge */}
-          <polygon
-            points="1.5,1.5 9.2,24.2 11.4,15.6 20.6,12.8"
-            stroke="url(#simah-crystal-rim)"
-            strokeWidth="1.05"
-            strokeLinejoin="round"
-          />
-          {/* Subtle gold apex sparkle */}
-          <circle cx="1.8" cy="1.8" r="1.15" fill="#f6cf78" />
-        </svg>
-      </div>
+    <div ref={rootRef} data-testid="simah-crystal-cursor" data-cursor-mode={resolvedMode}
+      aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-[120] select-none"
+      style={{ visibility: shouldShowCustom ? 'visible' : 'hidden' }}>
+      <svg width="32" height="32" overflow="visible" style={{
+        overflow: 'visible', transformOrigin: '0 0',
+        transform: 'scale(' + (animated && isPointerDown ? 0.82 : animated && active ? 1.13 : 1) + ')',
+        transition: animated ? 'transform 135ms ease-out' : 'none',
+        filter: active ? 'drop-shadow(0 1px 4px #d8a234aa)' : 'drop-shadow(0 2px 2px #200629aa)',
+      }}>
+        <defs>
+          <linearGradient id="arrowPearl" x2="0.8" y2="1">
+            <stop stopColor="white"/><stop offset=".54" stopColor="#f6dafa"/>
+            <stop offset="1" stopColor={active ? '#ffcb65' : '#be69c8'}/>
+          </linearGradient>
+          <linearGradient id="arrowPlum" x2=".35" y2="1">
+            <stop stopColor="#fff4e1"/><stop offset=".46" stopColor={active ? '#df9836' : '#ac369e'}/>
+            <stop offset="1" stopColor="#421550"/>
+          </linearGradient>
+        </defs>
+        <g ref={arrowRef} stroke={active ? '#fff1c8' : '#fff6ff'} strokeWidth=".95" strokeLinejoin="round">
+          {[0,1,2,3].map(i => <polygon key={i}/>)}
+        </g>
+        <circle cx="0" cy="0" r="1.55" fill="white" stroke="#481345" strokeWidth=".85"/>
+      </svg>
     </div>
   );
 }

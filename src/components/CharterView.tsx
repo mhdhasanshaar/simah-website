@@ -1,4 +1,5 @@
 import '../styles/charter.css';
+import { siteUrl } from '../sitePath';
 import { InnerHeader } from './SiteHeader';
 import {
   ArrowUpLeft,
@@ -7,6 +8,8 @@ import {
   AudioLines,
   CalendarCheck,
   Camera,
+  Check,
+  Link2,
   CircleCheck,
   CircleX,
   Clapperboard,
@@ -90,6 +93,36 @@ const readingGuide = [
   {icon: KeyRound, section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
   {icon: CalendarCheck, section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
 ];
+
+function CopyClauseLink({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copyLink() {
+    const url = new URL(siteUrl('/charter/'), window.location.origin);
+    url.hash = id;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopied(true);
+    } catch {
+      window.prompt('تعذّر النسخ التلقائي. انسخ رابط البند من هنا', url.href);
+    }
+  }
+
+  const Icon = copied ? Check : Link2;
+  const label = copied ? 'تم نسخ الرابط' : 'نسخ رابط البند';
+  return (
+    <button type="button" className="charter-link" data-copied={copied}
+      onClick={copyLink} title={label} aria-label={label}>
+      <Icon size={17} strokeWidth={1.65} aria-hidden="true" />
+      <span className="sr-only" role="status">{copied && label}</span>
+    </button>
+  );
+}
 
 interface CharterViewProps {
   locale: Locale;
@@ -331,19 +364,19 @@ export function CharterView({
   }, []);
 
   const scrollToDestination = useCallback(
-    (targetId: string, block: ScrollLogicalPosition) => {
+    (targetId: string, block: ScrollLogicalPosition, instant = false) => {
       const reducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches;
-      const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+      const behavior: ScrollBehavior = instant || reducedMotion ? 'instant' : 'smooth';
 
       // Wait two animation frames so newly expanded accordion panels have final layout height
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           const targetEl = document.getElementById(targetId);
           if (!targetEl) return;
-        targetEl.tabIndex = -1;
-        targetEl.focus({ preventScroll: true });
+          targetEl.tabIndex = -1;
+          targetEl.focus({ preventScroll: true });
           targetEl.scrollIntoView({ behavior, block });
           triggerDestinationHighlight(targetId);
         });
@@ -371,6 +404,31 @@ export function CharterView({
     },
     [scrollToDestination],
   );
+
+  useEffect(() => {
+    let active = true;
+    function openLinkedClause() {
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      const section = charterDoc.sections.find(s => s.blocks.some(block =>
+        block.type === 'table' ? block.rows.some(row => row.id === id) : block.id === id,
+      ));
+      if (!section) return;
+      setTocOpen(false);
+      setOpenSections(prev => new Set(prev).add(section.id));
+      document.fonts.ready.then(() => {
+        if (active && window.location.hash.slice(1) === id) {
+          scrollToDestination(id, 'start', true);
+        }
+      });
+    }
+    openLinkedClause();
+    window.addEventListener('hashchange', openLinkedClause);
+    return () => {
+      active = false;
+      window.removeEventListener('hashchange', openLinkedClause);
+    };
+  }, [charterDoc, scrollToDestination]);
 
   const handleResetSearch = useCallback(() => {
     setSearchQuery('');
@@ -414,6 +472,7 @@ export function CharterView({
               enableCrossReferences={false}
             />
           </h3>
+          <CopyClauseLink id={block.id} />
         </div>
       );
     }
@@ -430,6 +489,7 @@ export function CharterView({
             searchQuery={activeQuery}
             onJumpToReference={handleJumpToSectionOrTarget}
           />
+          <CopyClauseLink id={block.id} />
         </p>
       );
     }
@@ -454,6 +514,7 @@ export function CharterView({
               onJumpToReference={handleJumpToSectionOrTarget}
             />
           </p>
+          <CopyClauseLink id={block.id} />
         </div>
       );
     }
@@ -486,6 +547,7 @@ export function CharterView({
               onJumpToReference={handleJumpToSectionOrTarget}
             />
           </p>
+          <CopyClauseLink id={block.id} />
         </div>
       );
     }
@@ -552,6 +614,7 @@ export function CharterView({
                       className="md:border-l md:border-white/[0.07] md:px-4 md:py-3.5 md:last:border-l-0"
                     >
                       {/* Mobile column caption */}
+                      {isFirstCol && <CopyClauseLink id={row.id} />}
                       <span className="ar-meta mb-1 block text-[0.71875rem] font-semibold text-[#d8a234]/85 md:hidden">
                         {headerLabel}
                       </span>

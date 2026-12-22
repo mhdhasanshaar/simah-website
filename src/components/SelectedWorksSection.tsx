@@ -177,9 +177,10 @@ export function SelectedWorksSection({
           </button>
       </GalleryIntro>
 
+      {/* Keep the scroll distance stable and the caption above mobile browser controls. */}
       {!flatGallery && work && (
-        <div data-gallery-count={visibleWorks.length} style={{height: `calc(100dvh + ${visibleWorks.length * 82}svh)`}}>
-          <div className="gallery-stage sticky top-0 flex h-[100dvh] flex-col overflow-hidden">
+        <div data-gallery-count={visibleWorks.length} style={{height: `${100 + visibleWorks.length * 82}svh`}}>
+          <div className="gallery-stage sticky top-0 flex h-svh flex-col overflow-hidden">
             <div className="relative flex-1" data-gallery-frame />
             <div className="gallery-caption" data-visible={galleryBlend > .7}>
               <button type="button" onClick={() => onOpenWorkModal(work)}

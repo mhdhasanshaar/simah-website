@@ -1,4 +1,5 @@
 import {siteUrl} from '../sitePath';
+import { useLayoutEffect, useRef } from 'react';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import {
   AGENCY_CATALOG_SERVICES, STUDIO_CATALOG_SERVICES,
@@ -7,6 +8,48 @@ import {
 } from '../config/siteContent';
 import { DivisionId, Locale } from '../config/universeData';
 import { SocialMediaRow } from './SocialIcons';
+
+// Keep the original label for accessibility and measure it in the loaded Arabic font.
+function FooterLabel({ text, arabic }: { text: string; arabic: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!arabic || !box) return;
+    const original = box.children[0] as HTMLElement;
+    const visual = box.children[1] as HTMLElement;
+    const measure = document.createElement('canvas').getContext('2d');
+    if (!measure) return;
+    const update = () => {
+      const style = getComputedStyle(original);
+      measure.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      const width = (value: string) => measure.measureText(value).width;
+      const target = box.getBoundingClientRect().width;
+      const natural = width(text);
+      if (!target || !natural) return;
+      const parts = text.split(/(?<=[بتثجحخسشصضطظعغفقكمنهي])(?=[اأإبتثجحخدذرزسشصضطظعغفقكلمنهويية])/u);
+      let label = text;
+      for (let i = 0; parts.length > 1 && i < 32; i++) {
+        const index = i % (parts.length - 1);
+        parts[index] += 'ـ';
+        const next = parts.join('');
+        if (Math.abs(width(next) - target) >= Math.abs(width(label) - target)) break;
+        label = next;
+      }
+      visual.textContent = label;
+      visual.style.transform = 'scaleX(' + target / width(label) + ')';
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    observer.observe(original);
+    return () => observer.disconnect();
+  }, [text, arabic]);
+  return arabic ? (
+    <span ref={ref} className="footer-label">
+      <span>{text}</span>
+      <span aria-hidden="true">{text}</span>
+    </span>
+  ) : <span>{text}</span>;
+}
 
 interface SiteFooterProps {
   world: DivisionId | null;
@@ -88,7 +131,7 @@ export function SiteFooter({
                       isArabic ? 'ar-meta' : ''
                     }`}
                   >
-                    <span className={target.type === 'careers' ? 'text-[#f1d398]' : undefined}>{item.label[locale]}</span>
+                    <FooterLabel text={item.label[locale]} arabic={isArabic} />
                     {target.type === 'careers' && <DirectionArrow className="ms-2 text-[#e9c78b]" size={15} aria-hidden="true"/>}
                   </a>
                 </li>
@@ -168,7 +211,7 @@ export function SiteFooter({
                     isArabic ? 'ar-meta' : ''
                   }`}
                 >
-                  <span>{division.label[locale]}</span>
+                  <FooterLabel text={division.label[locale]} arabic={isArabic} />
                   <DirectionArrow
                     className="h-3.5 w-3.5 shrink-0 opacity-45 transition-opacity group-hover:opacity-100"
                     aria-hidden="true"
@@ -184,7 +227,7 @@ export function SiteFooter({
       <div
         data-reveal="meta"
         data-reveal-delay="0.24"
-        className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-7 text-xs text-[#9c92a0] sm:flex-row sm:items-center"
+        className="mt-10 flex flex-col items-center text-center justify-between gap-3 border-t border-white/10 pt-7 text-xs text-[#9c92a0] md:flex-row md:text-start"
       >
         <p className={isArabic ? 'ar-meta' : undefined}>
           {FOOTER_CONTENT.copyright[locale]}

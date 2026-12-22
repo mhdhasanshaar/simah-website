@@ -294,12 +294,35 @@ main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method) :is(a,button,a
 .numbers-list p {line-height:1.65;text-wrap:pretty}
 .numbers-list[dir=ltr] .method-arc {scale:-1 1}
 @media(max-width:540px){
-  .numbers-list .method-card {padding:1.2rem}
-  .numbers-list .method-card bdi[data-digits] {
-    font-size:min(30cqi,5.75rem);
-    justify-content:flex-end;
-    margin-bottom:.12em;
+  /* Keep the alternating horizontal composition on the two landing pages. */
+  :is(.numbers-list, #method .method-list) {
+    --step-gap:clamp(2rem,10vw,3rem);
+    margin-top:2rem;
   }
-  .numbers-list li:nth-child(even) .method-card bdi {justify-content:flex-start}
-  .numbers-list li:nth-child(even) .simah-card-heading {text-align:left}
+  :is(.numbers-list, #method .method-list) .method-step {
+    width:clamp(16rem,78%,22rem);
+    max-width:100%;
+  }
+  :is(.numbers-list, #method .method-list) .method-arc {left:32%;width:36%}
+  :is(.numbers-list, #method .method-list) .method-card {
+    display:flex;
+    container-type:inline-size;
+    padding:clamp(.75rem,3.5vw,1.1rem);
+    gap:clamp(.5rem,2.4vw,.85rem);
+  }
+  :is(.numbers-list, #method .method-list) .method-card bdi {
+    display:flex;justify-content:center;margin:0;
+    font-size:min(19cqi,3.75rem);
+  }
+  .numbers-list .method-card bdi[data-digits] {flex-basis:29%;font-size:min(21cqi,4rem)}
+  .numbers-list .method-card bdi[data-digits="3"] {flex-basis:36%;font-size:min(17cqi,3.5rem)}
+  .numbers-list .method-card bdi[data-digits="4"] {flex-basis:40%;font-size:min(14cqi,3rem)}
+  :is(.numbers-list, #method .method-list) .method-card h3 {
+    flex-direction:row;gap:.32em;font-size:clamp(1rem,7cqi,1.3rem);
+    line-height:1.35;margin-bottom:.3rem;
+  }
+  :is(.numbers-list, #method .method-list) .method-card p {
+    text-align:start;font-size:clamp(.8125rem,5.3cqi,.94rem);line-height:1.6;
+  }
+  .numbers-list .method-card button {font-size:.8125rem}
 }

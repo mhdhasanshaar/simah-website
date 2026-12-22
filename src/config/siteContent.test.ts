@@ -154,8 +154,9 @@ test('every Arabic mention of SIMAH uses kasra (سِمة) and About SIMAH matche
   );
   assert.equal(
     FAQ_SECTION_CONTENT.closingPrompt.ar,
-    'عندك سؤال آخر؟ خلينا نحكي',
+    'عندك سؤال آخر؟',
   );
+  assert.equal(FAQ_SECTION_CONTENT.closingCta.ar, 'خلينا نحكي');
 
   const serialized = JSON.stringify({
     SITE_NAV_ITEMS,

@@ -80,11 +80,17 @@ export function SocialMediaRow({
     {id:'instagram', glyph:'instagram', label:{ar:'إنستغرام', en:'Instagram'}, url:accounts[world]['إنستغرام']},
     {id:'facebook', glyph:'facebook', label:{ar:'فيسبوك', en:'Facebook'}, url:accounts[world]['فيسبوك']},
   ] as const : SIMAH_SOCIAL_LINKS;
-  const dimClass = size === 'sm' ? 'h-9 w-9' : 'h-10 w-10';
+  const captions: Record<string, string> = {
+    'instagram-agency': isArabic ? 'الوكالة' : 'Agency',
+    'instagram-studio': isArabic ? 'الاستوديو' : 'Studio',
+    instagram: isArabic ? 'إنستغرام' : 'Instagram',
+    facebook: isArabic ? 'فيسبوك' : 'Facebook',
+    youtube: isArabic ? 'يوتيوب' : 'YouTube',
+  };
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2.5"
+      className="footer-socials"
       role="group"
       aria-label={isArabic ? 'منصات التواصل الاجتماعي' : 'Social media platforms'}
     >
@@ -96,9 +102,10 @@ export function SocialMediaRow({
           rel="noopener noreferrer"
           aria-label={item.label[locale]}
           title={item.label[locale]}
-          className={`inline-flex ${dimClass} items-center justify-center border border-white/18 bg-[#0c0913]/90 text-[#f5f2f4] transition-colors duration-200 hover:border-[#d8a234] hover:bg-[#d8a234]/14 hover:text-[#f6cf78]`}
+          className="group"
         >
-          <BrandGlyph id={item.glyph} className="h-4 w-4" />
+          <span><BrandGlyph id={item.glyph} className={size === 'sm' ? 'size-6' : 'size-7'} /></span>
+          <small aria-hidden="true">{captions[item.id]}</small>
         </a>
       ))}
     </div>

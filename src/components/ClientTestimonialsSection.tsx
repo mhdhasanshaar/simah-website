@@ -188,6 +188,7 @@ export function ClientTestimonialsSection({
                               src={buildYouTubeEmbedUrl(item.youtubeId, {
                                 autoplay: true,
                                 muted: false,
+                                controls: false,
                               })}
                               title={item.title[locale]}
                               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

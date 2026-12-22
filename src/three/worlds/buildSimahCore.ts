@@ -10,6 +10,9 @@ import {
 } from './neuralCoreGeometry';
 import { WorldSculptureHandle } from './types';
 
+// Swap the flattened emblem and the header mask on the same frame.
+export const CORE_MARK_HANDOFF = 0.68;
+
 interface NeuralFilamentRuntime {
   spec: NeuralStreamSpec;
   pivot: THREE.Group;
@@ -470,10 +473,13 @@ export function buildSimahCore(
     setFocusState: () => {},
     setServiceInteraction: () => {},
     setLocale: () => {},
-    update: (elapsed: number, delta: number, motionEnabled: boolean) => {
+    update: (elapsed, delta, motionEnabled, _camera, dock = 0) => {
+      const drift = 1 - THREE.MathUtils.smoothstep(dock, .25, .6);
+      emblemGroup.visible = dock < CORE_MARK_HANDOFF;
+      emblemGroup.position.y = .06 * drift;
+      floatGroup.position.y = motionEnabled ? Math.sin(elapsed * .18) * .07 * drift : 0;
+      emblemGroup.rotation.y = motionEnabled ? Math.sin(elapsed * .09) * .11 * drift : 0;
       if (!motionEnabled) return;
-      floatGroup.position.y = Math.sin(elapsed * 0.18) * 0.07;
-      emblemGroup.rotation.y = Math.sin(elapsed * 0.09) * 0.11;
       facetsGroup.rotation.y -= delta * 0.011;
       meridianGroup.rotation.z += delta * 0.015;
       materials.coreFresnelGlass.uniforms.uTime.value = elapsed;

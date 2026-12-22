@@ -10,9 +10,14 @@
   transition:filter .25s;
 }
 /* Keep the padded agency SVG width-driven throughout the 3D handoff. */
-.world-name .world-mark[data-logo=agency] {
+.world-name .world-mark:is([data-logo=agency],[data-logo=home]) {
   height:auto;aspect-ratio:1208.5 / 1237.3;
+}
+.world-name .world-mark[data-logo=agency] {
   opacity:clamp(0, (var(--dock,0) - .5) / .18, 1);
+}
+.world-name .world-mark[data-logo=home] {
+  opacity:var(--home-mark-visible,var(--dock,0));
 }
 .world-name:hover .world-mark {filter:drop-shadow(0 0 6px #f6cf7880)}
 .world-header.inner-header {position:sticky;z-index:30;direction:rtl}

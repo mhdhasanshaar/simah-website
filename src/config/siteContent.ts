@@ -551,12 +551,12 @@ export const FAQ_SECTION_CONTENT = {
     },
   ] satisfies readonly FaqItem[],
   closingPrompt: {
-    en: 'Have another question? Let’s talk',
-    ar: 'عندك سؤال آخر؟ خلينا نحكي',
+    en: 'Have another question?',
+    ar: 'عندك سؤال آخر؟',
   },
   closingCta: {
-    en: 'Start a Conversation',
-    ar: 'تواصل معنا',
+    en: 'Let’s talk',
+    ar: 'خلينا نحكي',
   },
 } as const;
 

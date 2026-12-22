@@ -82,7 +82,7 @@ export function extractYouTubeVideoId(url: string): string | null {
 
 export function buildYouTubeEmbedUrl(
   youtubeId: string,
-  options?: { autoplay?: boolean; muted?: boolean; loop?: boolean },
+  options?: { autoplay?: boolean; muted?: boolean; loop?: boolean; controls?: boolean },
 ): string {
   const encodedId = encodeURIComponent(youtubeId);
   const autoplay = options?.autoplay ?? true;
@@ -91,9 +91,9 @@ export function buildYouTubeEmbedUrl(
 
   const params = new URLSearchParams({
     rel: '0',
-    modestbranding: '1',
     playsinline: '1',
   });
+  if (options?.controls === false) params.set('controls', '0');
   if (autoplay) params.set('autoplay', '1');
   if (muted) params.set('mute', '1');
   if (loop) {

@@ -207,7 +207,8 @@ export function UniverseViewport({
   return (
     <>
       <div
-        className={`fixed inset-0 h-full w-full overflow-hidden bg-[#060509] ${
+        // Cover the largest viewport without reallocating WebGL as browser bars slide.
+        className={`fixed inset-x-0 top-0 h-lvh w-full overflow-hidden bg-[#060509] ${
           inspectMode ? 'z-30' : 'z-0'
         }`}
         style={{ transform: 'translateZ(0)', isolation: 'isolate' }}

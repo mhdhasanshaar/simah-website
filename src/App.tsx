@@ -254,8 +254,6 @@ function Site() {
       galleryRefreshKey: base + (flatGallery || !motionEnabled ? 'flat' : '3d'),
     });
 
-  const useNativeGalleryCursor = worksArchiveOpen || (!inspectMode && (activeSection === 'selected-works' || activeSection === 'photography' || galleryBlend > 0 || isHoveringWork));
-
   const scrollRig = useMemo(
     () => {
       if (!world) {
@@ -990,8 +988,7 @@ function Site() {
         isHidden={(!isOverlayOpen && (activeSection === 'lets-create' || galleryBlend > .5)) || inspectMode || Boolean(activeModalWork) || isSweeping}
       />
 
-      {!useNativeGalleryCursor && (
-        <SimahCrystalCursor
+      <SimahCrystalCursor
           isHoveringSculpture={
             !isOverlayOpen &&
             !isSweeping &&
@@ -1010,8 +1007,7 @@ function Site() {
             !isOverlayOpen && !isSweeping && !activeModalWork && inspectMode
           }
           motionEnabled={motionEnabled}
-        />
-      )}
+      />
     </div>
   );
 }

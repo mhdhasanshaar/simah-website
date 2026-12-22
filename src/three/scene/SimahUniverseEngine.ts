@@ -32,7 +32,7 @@ import {
   buildAllDivisionWorlds,
   buildEnergyConduits,
 } from '../worlds/buildDivisionWorlds';
-import { buildSimahCore } from '../worlds/buildSimahCore';
+import { buildSimahCore, CORE_MARK_HANDOFF } from '../worlds/buildSimahCore';
 import { buildSceneStars } from '../worlds/buildUniverseParticles';
 import {
   EnergyConduitHandle,
@@ -1048,6 +1048,12 @@ export class SimahUniverseEngine {
     const group = world.group;
     group.rotation.set(0, rotationY, 0);
     if (!link || !mark) return;
+    if (world.id === 'core') {
+      const visible = t >= CORE_MARK_HANDOFF ? '1' : '0';
+      if (mark.style.getPropertyValue('--home-mark-visible') !== visible) {
+        mark.style.setProperty('--home-mark-visible', visible);
+      }
+    }
     if (t <= 0 || t >= 1) {
       if (link.style.getPropertyValue('--dock') !== String(t)) {
         link.style.setProperty('--dock', String(t));
@@ -1286,7 +1292,8 @@ export class SimahUniverseEngine {
     if (this.universeGroup.visible) {
       for (const w of this.worlds) {
         w.lightLogo?.(this.hoveredWorldId === w.id);
-        w.update(this.elapsedSeconds, delta, this.motionEnabled, this.camera, w.id === this.latestScrollRig?.world ? this.sceneDock : 0);
+        const activeWorld = this.latestScrollRig?.world ?? 'core';
+        w.update(this.elapsedSeconds, delta, this.motionEnabled, this.camera, w.id === activeWorld ? this.sceneDock : 0);
       }
       this.conduits.update(this.elapsedSeconds, this.motionEnabled);
       // Project hovered diamond badge bottom vertex into 2D screen space for the frosted-glass pill

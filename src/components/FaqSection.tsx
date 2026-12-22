@@ -233,22 +233,18 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
             <div
               data-reveal="controls"
               data-reveal-delay="0.08"
-              className="mt-12 flex flex-col items-start justify-between gap-5 border-t border-white/12 pt-8 sm:flex-row sm:items-center"
-            >
-              <p
-                className={`text-[#dfdcdd] ${
+              className={`mt-12 flex flex-wrap items-center gap-x-2 gap-y-0 border-t border-white/12 pt-8 text-[#dfdcdd] ${
                   isArabic
-                    ? 'ar-subheading text-[1.1875rem] sm:text-[1.3125rem]'
+                    ? 'ar-subheading text-[clamp(1rem,5vw,1.1875rem)] sm:text-[1.3125rem]'
                     : 'font-display text-lg font-medium sm:text-xl'
                 }`}
               >
-                {FAQ_SECTION_CONTENT.closingPrompt[locale]}
-              </p>
+              <span>{FAQ_SECTION_CONTENT.closingPrompt[locale]}</span>
 
               <button
                 type="button"
                 onClick={onNavigateContact}
-                className="contact-link inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 text-[0.95rem] font-semibold transition-colors focus-visible:outline-offset-4"
+                className="contact-link inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-offset-4"
               >
                 <span>{FAQ_SECTION_CONTENT.closingCta[locale]}</span>
                 <MessageCircleMore size={20} aria-hidden="true" />
