@@ -147,12 +147,6 @@ export function ClientsSection({
               {String(featuredClients.length).padStart(2, '0')} /{' '}
               {String(SIMAH_CLIENTS_CATALOG.length).padStart(2, '0')}
             </span>
-            <span aria-hidden="true" className="text-white/25">
-              ·
-            </span>
-            <span className={isArabic ? 'ar-meta' : ''}>
-              {CLIENTS_SECTION_COPY.touchHint[locale]}
-            </span>
           </div>
 
           <a

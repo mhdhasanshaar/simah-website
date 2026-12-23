@@ -1,12 +1,16 @@
 import { SimahCard } from './SimahCard';
 import { SectionLabel } from './SectionLabel';
-import { MessageCircleMore } from 'lucide-react';
+import { CornerDownLeft, MessageCircleMore } from 'lucide-react';
 import { KeyboardEvent, useRef, useState } from 'react';
 import { FAQ_SECTION_CONTENT } from '../config/siteContent';
 import { Locale } from '../config/universeData';
 import { RevealText } from './RevealText';
 
 interface FaqSectionProps {
+  charter?: {
+    questions: {title: string; detail: string; target: string; section: number}[];
+    onJump: (section: string, target: string) => void;
+  };
   world?: 'agency'|'studio'|'training'|'podcast'|null;
   locale: Locale;
   onNavigateContact: () => void;
@@ -32,8 +36,12 @@ const questions={
  ['كيف أقترح ضيفاً؟','أرسل اسم الضيف والموضوع الذي تودّ سماعه والسؤال الذي ترغب في طرحه.']
  ]
 };
-export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps) {
-  const items=world==='agency'?FAQ_SECTION_CONTENT.items:questions[world??'home'].map(([q,a],i)=>({
+export function FaqSection({ locale, onNavigateContact, world, charter }: FaqSectionProps) {
+  const prefix = charter ? 'charter-faq' : 'faq';
+  const items = charter ? charter.questions.map(({title, detail, target}, i) => ({
+    id: 'faq-' + target, index: String(i+1).padStart(2,'0'),
+    question: {ar:title,en:title}, answer: {ar:detail,en:detail},
+  })) : world==='agency'?FAQ_SECTION_CONTENT.items:questions[world??'home'].map(([q,a],i)=>({
     id:'faq-'+i,index:String(i+1).padStart(2,'0'),question:{ar:q,en:q},answer:{ar:a,en:a}
   }));
   const isArabic = locale === 'ar';
@@ -73,9 +81,9 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
 
   return (
     <section
-      id="faq"
-      aria-labelledby="faq-heading"
-      className="pointer-events-auto relative scroll-mt-20 overflow-x-clip border-t border-white/10 bg-[#060509]/84 py-24 pb-28 sm:py-32 sm:pb-36"
+      id={prefix}
+      aria-labelledby={prefix + "-heading"}
+      className={charter ? "relative mt-16 overflow-x-clip border-t border-white/10 py-14" : "pointer-events-auto relative scroll-mt-20 overflow-x-clip border-t border-white/10 bg-[#060509]/84 py-24 pb-28 sm:py-32 sm:pb-36"}
     >
       {/* Subtle SIMAH atmospheric depth (#3D1B63, #972587, #D8A234) */}
       <div
@@ -90,6 +98,10 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
         <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-14">
           {/* Editorial Sticky Title Column */}
           <div className="lg:sticky lg:top-28 lg:col-span-4">
+            {charter ? <>
+              <SectionLabel index="FAQ" label="ميثاق سِمة" />
+              <h2 id="charter-faq-heading" className="ar-heading mt-4 text-[clamp(2rem,3.3vw,2.95rem)] text-[#f5f2f4]">أسئلة شائعة</h2>
+            </> : <>
             <SectionLabel index={FAQ_SECTION_CONTENT.index} label={FAQ_SECTION_CONTENT.kickerLabel} />
 
             <RevealText
@@ -106,6 +118,7 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
             >
               {FAQ_SECTION_CONTENT.headline[locale]}
             </RevealText>
+            </>}
 
             <div
               aria-hidden="true"
@@ -121,6 +134,7 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
           <div className="lg:col-span-8">
             <div className="space-y-3">
               {items.map((item, idx) => {
+                const clause = charter?.questions[idx];
                 const isOpen = openId === item.id;
                 const buttonId = `${item.id}-trigger`;
                 const panelId = `${item.id}-panel`;
@@ -219,6 +233,12 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
                               >
                                 {item.answer[locale]}
                               </p>
+                              {charter && clause && isOpen && (
+                                <button type="button" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-[#f6cf78] hover:underline"
+                                  onClick={() => charter.onJump('section-' + clause.section, clause.target)}>
+                                  قراءة البند كاملًا <CornerDownLeft size={16} aria-hidden="true" />
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -229,7 +249,9 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
               })}
             </div>
 
-            {/* Subtle Closing Prompt & Direct Contact CTA */}
+            {charter ? (
+              <p className="ar-body mt-8 border-t border-white/12 pt-6 text-sm text-[#bfb5c5]">عند التعارض، يُقدَّم النص الخاص في الاتفاق المكتوب بين الطرفين.</p>
+            ) : (
             <div
               data-reveal="controls"
               data-reveal-delay="0.08"
@@ -250,6 +272,7 @@ export function FaqSection({ locale, onNavigateContact, world }: FaqSectionProps
                 <MessageCircleMore size={20} aria-hidden="true" />
               </button>
             </div>
+            )}
           </div>
         </div>
       </div>

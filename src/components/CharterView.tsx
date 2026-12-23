@@ -1,5 +1,6 @@
 import '../styles/charter.css';
 import { siteUrl } from '../sitePath';
+import { FaqSection } from './FaqSection';
 import { InnerHeader } from './SiteHeader';
 import {
   ArrowUpLeft,
@@ -19,14 +20,11 @@ import {
   FileSearch,
   FileSignature,
   FileText,
-  Flag,
   GraduationCap,
   Handshake,
-  KeyRound,
   ListChecks,
   Megaphone,
   MicVocal,
-  RefreshCw,
   ScrollText,
   ShieldCheck,
   ShoppingBag,
@@ -87,11 +85,14 @@ function SectionIcon({ number }: { number: number }) {
   return <Icon className="charter-section-icon" strokeWidth={1.6} aria-hidden="true" />;
 }
 
+const charterLastUpdated = '2026-12-14';
+const showPendingApproval = true;
+
 const readingGuide = [
-  {icon: Flag, section: 14, target: 'section-14-3', title: 'متى يبدأ التنفيذ؟', detail: 'بعد اعتماد العرض وسداد الدفعة الأولى واستلام المواد والصلاحيات اللازمة.'},
-  {icon: RefreshCw, section: 14, target: 'section-14-4', title: 'كم جولة مراجعة يشملها المشروع؟', detail: 'جولتان ضمن النطاق المتفق عليه، ما لم يُذكر خلاف ذلك. تصحيح أخطاء سِمة لا يُحتسب منهما.'},
-  {icon: KeyRound, section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
-  {icon: CalendarCheck, section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
+  {section: 14, target: 'section-14-3', title: 'متى يبدأ التنفيذ؟', detail: 'بعد اعتماد العرض وسداد الدفعة الأولى واستلام المواد والصلاحيات اللازمة.'},
+  {section: 14, target: 'section-14-4', title: 'كم جولة مراجعة يشملها المشروع؟', detail: 'جولتان ضمن النطاق المتفق عليه، ما لم يُذكر خلاف ذلك. تصحيح أخطاء سِمة لا يُحتسب منهما.'},
+  {section: 12, target: 'section-12-clause-1', title: 'متى تنتقل ملكية العمل؟', detail: 'تنتقل ملكية المخرجات النهائية المعدّة للعميل بعد سداد كامل مستحقاتها، للغرض والقنوات المتفق عليها.'},
+  {section: 15, target: 'section-15-clause-1', title: 'كيف يتأكّد حجز الاستوديو؟', detail: 'بتأكيد الموعد كتابةً وسداد العربون أو القيمة المتفق عليها. يشمل الوقت التجهيز والتفكيك ما لم نتفق على خلاف ذلك.'},
 ];
 
 function CopyClauseLink({ id }: { id: string }) {
@@ -293,6 +294,24 @@ export function CharterView({
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let revealed: HTMLElement | null = null;
+    function revealOnTap(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const touch = 'pointerType' in event
+        ? event.pointerType === 'touch' || event.pointerType === 'pen'
+        : window.matchMedia('(hover: none)').matches;
+      if (revealed) delete revealed.dataset.linkVisible;
+      revealed = touch && !target.closest('button:not(.charter-link), a')
+        ? target.closest<HTMLElement>('.charter-copy .scroll-mt-28')
+        : null;
+      if (revealed) revealed.dataset.linkVisible = 'true';
+    }
+    document.addEventListener('click', revealOnTap, true);
+    return () => document.removeEventListener('click', revealOnTap, true);
+  }, []);
 
   const searchResults = useMemo(
     () => searchCharterDocument(charterDoc, searchQuery),
@@ -684,21 +703,21 @@ export function CharterView({
         <header className="charter-intro">
           <p>{charterDoc.motto}</p>
           <h1 className="ar-heading">{charterDoc.titleAr}</h1>
+          <div className="ar-meta mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm leading-6 text-[#bfb5c5]">
+            <span>آخر تحديث <time dateTime={charterLastUpdated}>
+              {new Date(charterLastUpdated).toLocaleDateString('ar-EG-u-nu-latn', {
+                day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+              })}
+            </time></span>
+            {showPendingApproval && (
+              <span className="inline-flex items-center gap-2 text-[#d8bd8b]">
+                <span aria-hidden="true" className="size-1 rounded-full bg-current" />
+                قيد المراجعة بانتظار الاعتماد
+              </span>
+            )}
+          </div>
           <p>{charterDoc.lead.replace(/،$/, '.')}</p>
         </header>
-        <section className="charter-guide" aria-labelledby="guide-title">
-          <h2 id="guide-title" className="ar-heading">قبل أن نبدأ</h2>
-          <div>
-            {readingGuide.map(({icon: Icon, section,target,title,detail}) => (
-              <button type="button" key={target} onClick={() => handleJumpToSectionOrTarget('section-'+section, target)}>
-                <strong><Icon size={22} strokeWidth={1.6} aria-hidden="true" />{title} <CornerDownLeft size={16} aria-hidden="true"/></strong>
-                <span>{detail}</span>
-              </button>
-            ))}
-          </div>
-          <p>اختر سؤالاً لقراءة البند كاملاً. وعند التعارض، يُقدَّم النص الخاص في الاتفاق المكتوب بين الطرفين.</p>
-        </section>
-
         <div className="charter-layout">
           <aside className="charter-index">
             <button type="button" className="charter-index-toggle" onClick={()=>setTocOpen(!tocOpen)}
@@ -960,6 +979,9 @@ export function CharterView({
 
           </div>
         </div>
+        <FaqSection locale="ar" onNavigateContact={onNavigateContact}
+          charter={{ questions: readingGuide, onJump: handleJumpToSectionOrTarget }} />
+
         {/* Institutional Closing Footer Strip */}
         <footer className="mt-14 border-t border-white/12 pt-8">
           <div className="flex flex-col items-start justify-between gap-6 border border-white/12 bg-[#0d0915]/90 p-6 sm:flex-row sm:items-center sm:p-7">

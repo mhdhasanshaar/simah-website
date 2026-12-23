@@ -91,6 +91,7 @@ export function SocialMediaRow({
   return (
     <div
       className="footer-socials"
+      data-size={size}
       role="group"
       aria-label={isArabic ? 'منصات التواصل الاجتماعي' : 'Social media platforms'}
     >
@@ -104,7 +105,7 @@ export function SocialMediaRow({
           title={item.label[locale]}
           className="group"
         >
-          <span><BrandGlyph id={item.glyph} className={size === 'sm' ? 'size-6' : 'size-7'} /></span>
+          <span><BrandGlyph id={item.glyph} className="social-glyph" /></span>
           <small aria-hidden="true">{captions[item.id]}</small>
         </a>
       ))}

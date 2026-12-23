@@ -156,8 +156,14 @@
 .footer-links [data-footer-catalog] a {width:100%;justify-content:space-between}
 .footer-socials {display:flex;gap:clamp(.4rem,2vw,1rem);flex-wrap:wrap}
 .footer-socials a {display:grid;justify-items:center;gap:.45rem;color:var(--footer-ink);min-width:3.3rem}
+.footer-socials[data-size=sm] {--social-diameter:2.75rem}
+.footer-socials[data-size=md] {--social-diameter:3.25rem}
+.footer-socials .social-glyph {
+  width:calc(var(--social-diameter) * 6 / 11);
+  height:auto;aspect-ratio:1;transition-property:color;
+}
 .footer-socials a span {
-  display:grid;place-items:center;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;width:var(--social-diameter);aspect-ratio:1;border-radius:50%;
   color:#f4dbab;border:1px solid #f4dbab42;
   background:linear-gradient(145deg,#f4dbab13,#97258710);
   transition:background .2s,color .2s,border-color .2s;
