@@ -104,7 +104,8 @@
 .world-journal [id],.world-method,.world-about,.world-journal,.services-showroom,.studio-preview{scroll-margin-top:54px}
 .world-journal .editorial-list{margin-top:36px}
 .world-journal .network-links{margin-bottom:28px}
-[data-world=studio] .services-showroom{background:#09070eee}
+[data-world=studio] .world-about {background:linear-gradient(110deg,#0b071047,#25112d45,transparent)}
+[data-world=studio] .studio-preview {background:linear-gradient(transparent,#160f1e55,transparent)}
 @media(max-width:959px),(max-aspect-ratio:11/10){
  .hub-hero .hero-message{width:100%}
  .hub-hero .hero-message h1{font-size:clamp(31px,8.35vw,58px)}

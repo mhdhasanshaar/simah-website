@@ -353,6 +353,17 @@ export function useScrollChoreography({
           );
         }
 
+        // Keep the entrance on the outer item so pointer tilt remains independent.
+        for (const frame of root.querySelectorAll<HTMLElement>('[data-reveal="studio-frame"]')) {
+          scheduleReveal(
+            frame, frame,
+            { transformPerspective: 900, rotationY: isRtl ? -38 : 38, y: 68, z: -100, opacity: 0 },
+            { rotationY: 0, y: 0, z: 0, opacity: 1, duration: .95,
+              delay: Number(frame.dataset.revealDelay), ease: 'power3.out' },
+            false,
+          );
+        }
+
         // Cards & Division Chapters
         const cards = gsap.utils.toArray<HTMLElement>(
           '[data-reveal="card"]',

@@ -1,10 +1,12 @@
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
-import { ArrowUpLeft, ChevronLeft } from 'lucide-react';
+import { SimahCard } from './SimahCard';
+import { SectionStars } from './TestimonialParticles';
+import { ArrowUpLeft, Box, CalendarDays, ChevronLeft, Clapperboard, Mic, Smartphone } from 'lucide-react';
 import { useState, useLayoutEffect, useRef } from 'react';
 import { ServiceMark } from './ServiceMark';
 import { ServiceCoverCrest } from './ServiceCoverCrest';
-import { CatalogServiceItem, getServicesByDivision, SERVICES_SECTION_COPY } from '../config/siteContent';
+import { CatalogServiceItem, getCatalogServiceById, getServicesByDivision, SERVICES_SECTION_COPY } from '../config/siteContent';
 import { DivisionId, Locale, WORLD_SPECS } from '../config/universeData';
 import { serviceExamples } from '../config/serviceExamples';
 import '../styles/services.css';
@@ -60,7 +62,58 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
   );
 }
 
+const studioCards = [
+  {ar: 'المنتجات', en: 'Products', icon: Box, service: 'studio-product-photography', position: '100%'},
+  {ar: 'المقاطع القصيرة', en: 'Short videos', icon: Smartphone, service: 'studio-podcasts-reels', position: '75%'},
+  {ar: 'البودكاست', en: 'Podcasts', icon: Mic, service: 'studio-podcasts-reels', position: '50%'},
+  {ar: 'الإعلانات', en: 'Commercials', icon: Clapperboard, service: 'agency-creative-production', position: '25%'},
+  {ar: 'الفعاليات', en: 'Events', icon: CalendarDays, service: 'studio-events-livestream', position: '0%'},
+];
+
+function StudioServices({locale, onOpenServiceRoute}: Props) {
+  const ar = locale === 'ar';
+  return (
+    <section id="our-services" data-section="our-services" className="services-showroom studio-services" aria-labelledby="studio-services-title">
+      <SectionStars layout="stories" />
+      <SectionLabel index={SERVICES_SECTION_COPY.index} label={ar ? 'التصوير والإنتاج' : 'Filming & production'} />
+      <h2 id="studio-services-title" className="ar-heading">
+        {ar ? <>خدمات <em>الاستوديو</em></> : <>Studio <em>services</em></>}
+      </h2>
+      <ul className="studio-frames">
+        {studioCards.map(({icon: Icon, service, position, ...title}, index) => {
+          const {routePath} = getCatalogServiceById(service)!;
+          return (
+            <li key={title.en} data-reveal="studio-frame" data-reveal-delay={index * 0.11}>
+              <SimahCard className="studio-frame" tilt={6}>
+                <a href={siteUrl(routePath)} onClick={event => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  onOpenServiceRoute(routePath);
+                }}>
+                  <span className="studio-frame-face">
+                    <span className="studio-frame-photo" aria-hidden="true"
+                      style={{backgroundImage: 'url(' + siteUrl('/studio-services.webp') + ')', backgroundPositionX: position}} />
+                    <span className="studio-frame-caption ar-subheading">
+                      <Icon aria-hidden="true" strokeWidth={1.5} />
+                      <span className="simah-card-title">{title[locale]}</span>
+                      <ArrowUpLeft aria-hidden="true" strokeWidth={1.5} />
+                    </span>
+                  </span>
+                </a>
+              </SimahCard>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function OurServicesSection(props: Props & { division: DivisionId }) {
+  return props.division === 'studio' ? <StudioServices {...props}/> : <ServiceShowroom {...props}/>;
+}
+
+function ServiceShowroom(props: Props & { division: DivisionId }) {
   const {locale} = props;
   const {division} = props;
   const [selected, setSelected] = useState(0);
@@ -74,7 +127,7 @@ export function OurServicesSection(props: Props & { division: DivisionId }) {
       <div className="mx-auto max-w-7xl">
         <div className="showroom-intro">
           <div>
-            <SectionLabel index={SERVICES_SECTION_COPY.index} label={division==="studio"?"خدمات التصوير والإنتاج":SERVICES_SECTION_COPY.kicker[locale]} />
+            <SectionLabel index={SERVICES_SECTION_COPY.index} label={SERVICES_SECTION_COPY.kicker[locale]} />
             <h2 className="ar-heading">{SERVICES_SECTION_COPY.headline[locale]}</h2>
           </div>
 

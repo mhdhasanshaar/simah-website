@@ -5,6 +5,139 @@
 }
 .showroom-intro {display:flex;align-items:end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:2.25rem;}
 .showroom-intro h2 {margin-top:0.75rem;font-size:clamp(2rem,3.8vw,3.75rem);}
+
+[data-world=studio] main .studio-services {
+  isolation:isolate;
+  padding-inline:max(6vw,(100vw - 80rem)/2);
+  background:radial-gradient(ellipse at 55% 60%,#81266442,transparent 72%);
+}
+.studio-services .section-stars {overflow:hidden;z-index:-1}
+.studio-services h2 {
+  margin-top:.7rem;
+  font-size:clamp(2.25rem,4.4vw,4.25rem);
+}
+.studio-services h2 em {font-style:normal;color:#f6cf78}
+.studio-frames {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(.65rem,1.35vw,1.4rem);
+  margin:clamp(2.5rem,4.2vw,4rem) 0 1.5rem;
+}
+.studio-frames li {position:relative;perspective:950px}
+.studio-frames li:is(:hover,:focus-within) {z-index:1}
+/* Keep the link and SimahCard's pointer coordinates fixed while the face moves. */
+.studio-frames li .studio-frame.simah-card {
+  transform:none;
+  background:none;
+  border:0;
+  box-shadow:none;
+}
+.studio-frame.simah-card::before,.studio-frame.simah-card::after {content:none}
+.studio-frame a {
+  display:block;
+  position:relative;
+  border-radius:inherit;
+  aspect-ratio:1/1.78;
+}
+.studio-frame-face {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  border:1px solid #ecc88b69;
+  background:#100916;
+  transform:perspective(850px) rotateY(-17deg);
+  transform-style:preserve-3d;
+}
+.studio-frame-photo {
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background-size:500% auto;
+  background-position-y:60%;
+}
+.studio-frame-photo::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(180deg,#11091514,transparent 48%,#10071645 61%,#100916f5 86%,#0e0714);
+}
+.studio-frame-caption {
+  position:absolute;
+  inset:auto 8% 6%;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:.45rem;
+  color:#fff7e9;
+  font-size:clamp(1rem,1.65vw,1.7rem);
+  transform:translateZ(14px);
+}
+.studio-frame-caption svg {width:1.2em;height:1.2em;color:#f5cb80}
+.studio-frame-caption svg:first-child {grid-column:1/-1}
+.studio-frame-caption svg:last-child {width:.82em;height:.82em}
+.studio-frame a:focus-visible {outline:2px solid #ffd482;outline-offset:5px}
+@keyframes studio-float {
+  from {translate:0 calc(-1 * var(--drift))}
+  to {translate:0 var(--drift)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .studio-frame-face {
+    --drift:clamp(3px,.6vw,7px);
+    animation:studio-float 3.2s ease-in-out infinite alternate;
+  }
+  .studio-frames li:nth-child(2) .studio-frame-face {animation-delay:-1.4s}
+  .studio-frames li:nth-child(3) .studio-frame-face {animation-delay:-2.8s}
+  .studio-frames li:nth-child(4) .studio-frame-face {animation-delay:-4.2s}
+  .studio-frames li:nth-child(5) .studio-frame-face {animation-delay:-5.6s}
+  .studio-frame:focus-within .studio-frame-face {animation-play-state:paused}
+}
+@keyframes studio-glint {
+  from {transform:translateX(115%) skewX(-18deg)}
+  to {transform:translateX(-115%) skewX(-18deg)}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .studio-frame-face {transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+  .studio-frame:hover .studio-frame-face {animation-play-state:paused}
+  .studio-frame-photo {overflow:hidden}
+  .studio-frame:hover .studio-frame-photo::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:linear-gradient(90deg,transparent 18%,#ffe3ac12 37%,#fff6dc55 49%,#fffdf04a 51%,#ffe4b612 61%,transparent 82%);
+    animation:studio-glint .85s ease-out both;
+  }
+  .studio-frame:hover:not(:focus-within) .studio-frame-face {
+    transition-duration:.2s,.35s,.35s;
+    border-color:#f3cf84;
+    transform:perspective(850px) translateY(-9px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) scale(1.025);
+    box-shadow:0 0 24px #ce668326;
+  }
+}
+@media (max-width:850px) {
+  .studio-frames {gap:1.6vw}
+  .studio-frame.simah-card {border-radius:1rem .25rem}
+  .studio-frame-face {transform:perspective(700px) rotateY(-10deg)}
+  .studio-frame-caption {display:flex;flex-direction:column;align-items:start;font-size:clamp(.9rem,2.3vw,1.23rem);gap:.25rem;line-height:1.25}
+  .studio-frame-caption svg:last-child {display:none}
+}
+@media (max-width:600px) {
+  .studio-frames {margin:2rem -3vw 0;gap:1.25vw}
+  .studio-frame.simah-card {border-radius:2.6vw .2rem}
+  .studio-frame a {aspect-ratio:1/2.45}
+  .studio-frame-photo {background-repeat:no-repeat;background-position-y:top}
+  .studio-frame-photo::after {background:linear-gradient(transparent 42%,#100916 81%)}
+  .studio-frame-caption {
+    inset:auto 0 5%;
+    align-items:center;
+    text-align:center;
+    font-size:clamp(.7rem,3.25vw,1rem);
+    transform:none;
+  }
+  .studio-frame-caption .simah-card-title {max-width:90%;min-height:2.5em;display:grid;align-items:center}
+}
 .division-filter {display:flex;gap:4px;}
 .division-filter button {font-size:0.875rem;color:#c9becd;min-height:2.75rem;padding:0 0.9375rem;border-radius:2rem;}
 .division-filter button[aria-pressed=true] {color:var(--champagne);background:#f8cc7110;box-shadow:inset 0 0 0 1px #e6bf7861;}
