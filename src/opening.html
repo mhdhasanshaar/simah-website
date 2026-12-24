@@ -13,10 +13,6 @@
 #simah-intro .light{animation:glint 1.42s 1.08s ease-in-out both}
 #simah-intro .dust{animation:drift 2.75s ease-out both;transform-origin:600px 560px}
 #simah-intro .motto{position:absolute;top:calc(44% + var(--size)*.335);width:100%;text-align:center;white-space:nowrap;font:500 clamp(30px,min(7.6vw,5.6vh),52px)/1.7 "Thmanyah Serif Display",serif;color:#fff4df;animation:motto 1.75s .97s both}
-#simah-intro button{position:absolute;left:max(5vw,16px);bottom:max(4vh,env(safe-area-inset-bottom),16px);min-height:48px;display:flex;align-items:center;gap:12px;padding:0 12px;color:#dfd3cb;background:none;font:500 17px "Thmanyah Serif Display",serif;cursor:pointer;border:none}
-#simah-intro button:after{content:"";width:28px;height:1px;background:#d8b579}
-#simah-intro button:hover{color:#ffe1a0}
-#simah-intro button:focus:not(:focus-visible){outline:none}
 @keyframes ink{from{stroke-dashoffset:1}65%{opacity:1}to{stroke-dashoffset:0;opacity:0}}
 @keyframes measure{0%{opacity:0;transform:scale(.82) rotate(-12deg)}28%{opacity:.68}100%{opacity:0;transform:scale(1.09)}}
 @keyframes alloy{0%{opacity:0}100%{opacity:1}}
@@ -57,7 +53,6 @@
     </svg>
   </div>
   <div class="motto" autofocus tabindex="-1" style="outline:none">سموُ وإتقان</div>
-  <button type="button">تخطّي</button>
 </dialog>
 <script>
 (() => {
@@ -100,7 +95,6 @@
     intro.dataset.skip = "true";
     intro.animate([{opacity:1},{opacity:0}],{duration:media.matches?0:170,fill:'forwards'}).onfinish=finish;
   }
-  intro.querySelector('button').addEventListener('click',skip,opts);
   intro.addEventListener('cancel',e=>{e.preventDefault();skip()},opts);
   window.addEventListener('hashchange',skip,opts);
   window.addEventListener('wheel',skip,{...opts,passive:true});
@@ -116,8 +110,9 @@
     sketch.animate([{opacity:1},{opacity:0}],{delay:130,duration:480,fill:'forwards'});
     intro.querySelector('.night').animate([{opacity:1},{opacity:0}],
       {duration:650,easing:'ease-in-out',fill:'forwards'});
-    intro.querySelector('button').animate([{opacity:1},{opacity:0}],
-      {delay:1420,duration:390,fill:'forwards'}).onfinish=finish;
+    // Keep the dialog until the site copy finishes fading in.
+    const departure = setTimeout(finish, 1810);
+    events.signal.addEventListener('abort', () => clearTimeout(departure), {once:true});
   }
   setTimeout(dissolve,2420);
 })();

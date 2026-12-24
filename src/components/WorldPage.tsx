@@ -4,7 +4,10 @@ import { worldSections } from './SiteMenu';
 import { SectionStars } from './TestimonialParticles';
 import { SimahCard } from './SimahCard';
 import {siteUrl} from '../sitePath';
-import {ArrowDown,ArrowUpLeft,ScanSearch,Compass,PenTool,ChartNoAxesCombined} from 'lucide-react';
+import {
+  ArrowDown, ArrowUpLeft, ScanSearch, Compass, PenTool, ChartNoAxesCombined,
+  MessagesSquare, PanelsTopLeft, Clapperboard, SlidersHorizontal, PackageCheck,
+} from 'lucide-react';
 import {type MouseEvent} from 'react';
 import {worlds,worldIds} from '../config/pages';
 import type {DivisionId} from '../config/universeData';
@@ -78,15 +81,26 @@ const methodSteps = [
  [ChartNoAxesCombined, 'نراجع الأثر', 'نقارن النتائج بالأهداف ونبني عليها الخطوة التالية.']
 ] as const;
 
-export function Method() {
+const productionSteps = [
+  [MessagesSquare, 'نحدّد الفكرة', 'نحدّد معك الرسالة والجمهور، ونختار أسلوب التصوير الذي يناسب منصّة العرض.'],
+  [PanelsTopLeft, 'نخطّط للمشاهد', 'نرتّب اللقطات ونختار الموقع والديكور والإضاءة المناسبة لكل مشهد.'],
+  [Clapperboard, 'نصوّر', 'نجرّب زوايا الكاميرا ونضبط الصوت والضوء، ثم نراجع اللقطات في موقع التصوير.'],
+  [SlidersHorizontal, 'نمنتج ونلوّن', 'نختار اللقطات ونبني إيقاع المشاهد، ثم نضبط الألوان ونمزج الصوت.'],
+  [PackageCheck, 'نراجع ونسلّم', 'نشاركك النسخة الأولى ونطبّق ملاحظاتك، ثم نسلّمك العمل بالمقاسات المناسبة للنشر.'],
+] as const;
+
+export function Method({division}: {division: 'agency' | 'studio'}) {
+  const studio = division === 'studio';
   return (
     <section id="method" className="world-method" aria-labelledby="method-title">
       <SectionStars layout="numbers" />
       <div className="text-center">
-        <SectionLabel index="03" label="منهجية العمل"/>
-        <h2 id="method-title" className="ar-heading">كيف نعمل <em>معك؟</em></h2>
+        <SectionLabel index="03" label={studio ? 'من الفكرة إلى التسليم' : 'منهجية العمل'}/>
+        <h2 id="method-title" className="ar-heading">
+          {studio ? <>رحلة <em>الإنتاج</em></> : <>كيف نعمل <em>معك؟</em></>}
+        </h2>
       </div>
-      <MethodSteps steps={methodSteps}/>
+      <MethodSteps steps={studio ? productionSteps : methodSteps}/>
     </section>
   );
 }

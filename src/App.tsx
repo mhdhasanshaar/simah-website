@@ -830,7 +830,7 @@ function Site() {
         inert={inspectMode || isOverlayOpen}
       >
         <SiteHeader key={world ?? 'home'} world={world} docked={(scrollRig.sceneDock ?? 0) >= .6}/>
-        <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
+        <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,03,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
         <main key={world??'home'} className="pointer-events-none">
           <WorldHero id={world} go={goWorld}/>
           {!world && <OrbitLink />}
@@ -843,10 +843,11 @@ function Site() {
               onServices={goWorld}/>
           </>}
           {world === 'agency' && <OrbitLink reverse />}
-          {(world==='agency'||world==='studio') &&
-            <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>}
+          {(world==='agency'||world==='studio') && <>
+            <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>
+            <Method division={world}/>
+          </>}
           {world==='agency' && <>
-          <Method/>
           <OrbitLink />
           <SelectedWorksSection
             flatGallery={flatGallery || !motionEnabled}

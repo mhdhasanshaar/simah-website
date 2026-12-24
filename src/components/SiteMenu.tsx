@@ -15,7 +15,7 @@ export const MenuNavigation = createContext<{
 
 export const worldSections={
  agency:[['عن الوكالة','who-we-are'],['خدماتنا','our-services'],['أعمالنا','selected-works'],['عملاؤنا','our-clients']],
- studio:[['خدماتنا','our-services'],['معرض أعمالنا','photography'],['عن الاستوديو','who-we-are'],['كرسي المخرج','director']],
+ studio:[['خدماتنا','our-services'],['رحلة الإنتاج','method'],['معرض أعمالنا','photography'],['عن الاستوديو','who-we-are'],['كرسي المخرج','director']],
  training:[['عن المركز','who-we-are'],['برامجنا','programs'],['أنشطتنا','activities']],
  podcast:[['عن البودكاست','who-we-are'],['الحلقات','division-journal'],['الضيوف','guests']]
 };
