@@ -86,7 +86,7 @@ export function useScrollChoreography({
             const bounds = (el: HTMLElement) => ({ top: top(el), height: el.offsetHeight });
             stops = homeScrollStops(
               bounds(about), bounds(numbers), chapters.map(bounds), bounds(journeyEnd),
-              top(contactEl), trigger.end, window.innerHeight, window.innerWidth < 1024,
+              top(contactEl), trigger.end, window.innerHeight, chapters[0].offsetWidth > window.innerWidth * .6,
             );
             update(trigger);
           },
@@ -194,7 +194,7 @@ export function useScrollChoreography({
             }
           }, {rootMargin: '0px 0px -3% 0px'});
           const blocks = root.querySelectorAll(
-            'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p, .world-journal article, .studio-strip > a'
+            'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p, .world-journal article, .studio-strip'
           );
           for (const el of blocks) {
             if (el.closest('[data-reveal-lines], .simah-focus-in, [data-reveal-item]')) continue;

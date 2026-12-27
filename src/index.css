@@ -163,9 +163,9 @@ textarea:focus-visible {
 
 /* Custom 3D Crystal Cursor native-cursor suppression on fine-pointer desktops */
 @media (hover: hover) and (pointer: fine) {
-  /* The modal menu lives above the crystal cursor in the browser's top layer. */
-  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.inquiry-select select:open))),
-  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.inquiry-select select:open))) * {
+  /* The menu and photo viewer sit above the crystal cursor in the browser's top layer. */
+  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.still-view[open],.screening[open],.inquiry-select select:open))),
+  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.still-view[open],.screening[open],.inquiry-select select:open))) * {
     cursor: none !important;
   }
 }

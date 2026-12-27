@@ -37,7 +37,7 @@ export function OurWorldsSection({
         <div className="grid gap-10 lg:grid-cols-12">
           <div
             dir={isArabic ? 'rtl' : 'ltr'}
-            className="flex flex-col gap-8 lg:col-span-5"
+            className="worlds-column flex flex-col gap-8 lg:col-span-5"
           >
             {/* Section Header */}
             <div

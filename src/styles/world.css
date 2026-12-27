@@ -1,19 +1,20 @@
 .world-about,.world-method,.world-journal,.world-choices,.hero-foot a,.division-hero a{pointer-events:auto}
 .hero-foot a,.division-hero a,.world-choices a{display:flex;align-items:center;gap:10px;min-height:48px}
-.world-choices a:hover,.hero-foot a:hover{color:var(--link-highlight)}
+.world-choices a:is(:hover,:focus-visible,[data-lit=true]),.hero-foot a:hover{color:var(--link-highlight)}
 .hero-foot a{color:#dfd3e2;font-size:14px}
 .hub-hero .hero-message{width:min(44vw,46rem)}
 .hub-hero .hero-message h1{font-size:clamp(40px,4.35vw,84px);line-height:1.32;margin:0 0 .45em}
 .world-choices{display:flex;gap:clamp(13px,1.55vw,34px);margin-top:1.55rem;font-size:clamp(14px,1.08vw,19px);color:#e6d7bd}
-.world-choices a{position:relative}
+.world-choices a{position:relative;transition:color .25s}
 .world-choices a:before{content:'';width:5px;height:5px;transform:rotate(45deg);background:#d6ae6e;transition:transform .35s}
-.world-choices a:hover:before{transform:rotate(135deg) scale(1.6)}
+.world-choices a:is(:hover,:focus-visible,[data-lit=true]):before{transform:rotate(135deg) scale(1.6);box-shadow:0 0 8px #efb44785}
 .division-hero .hero-actions a{padding:0 18px;border-radius:28px;font-size:15px}
 
 [data-world=studio] .division-hero em,[data-world=studio] .hero-eyebrow{color:#e8d6f1}
 [data-world=training] .division-hero em{color:#e4b7ed}
 
-.world-about,.world-method,.world-journal{padding:clamp(80px,10vw,165px) max(6vw,(100vw - 80rem)/2);--about-bg:linear-gradient(105deg,#0b0710ed 20%,#120c1aed 75%,#09060cf5);background:var(--about-bg)}
+.world-about,.world-method,.world-journal{padding:clamp(80px,10vw,165px) max(6vw,(100vw - 80rem)/2)}
+.world-about {background:radial-gradient(ellipse 85% 50% at 75% 50%,#49245440,transparent)}
 .world-about>div{max-width:59rem}
 .world-about-card{padding:clamp(24px,3vw,54px);backdrop-filter:blur(12px)}
 [data-world=home] .world-about{direction:ltr;background:linear-gradient(90deg,#09070cea,transparent)}
@@ -90,7 +91,7 @@
 [data-world=agency] #who-we-are .section-stars,.world-method .section-stars{z-index:-1;overflow:hidden}
 [data-world=agency] #who-we-are{background:radial-gradient(ellipse at 68% 50%,#97258724,transparent 65%)}
 [data-world=agency] #who-we-are .simah-accent{color:#f6cf78;text-shadow:none}
-[data-world] main .services-showroom{
+[data-world=agency] main .services-showroom{
   background:linear-gradient(transparent,#0c0812ac clamp(3.75rem,7vw,6.875rem),#100b1880);
 }
 .world-method{
@@ -104,10 +105,11 @@
 .world-journal [id],.world-method,.world-about,.world-journal,.services-showroom,.studio-preview{scroll-margin-top:54px}
 .world-journal .editorial-list{margin-top:36px}
 .world-journal .network-links{margin-bottom:28px}
-[data-world=studio] .world-about {background:linear-gradient(110deg,#0b071047,#25112d45,transparent)}
-[data-world=studio] .studio-preview {background:linear-gradient(transparent,#160f1e55,transparent)}
+/* Let the same sky show through both edges, including when the copy wraps. */
+[data-world=studio] .studio-preview {background:radial-gradient(ellipse 85% 50% at 30% 50%,#421c3c50,transparent)}
+[data-world=studio] .gallery-intro {background:transparent}
 [data-world=studio] .world-method {
-  background:radial-gradient(ellipse at center,#64235b38,transparent 72%);
+  background:radial-gradient(ellipse 72% 50% at 42% 50%,#64235b38,transparent);
 }
 [data-world=studio] .world-method .method-card bdi {
   position:relative;
@@ -131,12 +133,19 @@
  .world-choices{justify-content:center;margin-top:12px;gap:4vw;flex-wrap:wrap}
  .world-choices a{gap:6px}
  .hub-hero{padding-block:51svh 72px}
- [data-world=home] .world-about>div{max-width:100%}
  .division-hero .hero-actions a{padding-inline:10px;font-size:14px}
 }
 @media(max-width:480px){.world-choices{gap:3vw;font-size:13px}.world-choices a:before{width:3px;height:3px}}
+@media(max-width:480px),(min-width:560px) and (max-width:959px) and (min-aspect-ratio:13/10){
+ .division-hero .hero-actions{column-gap:clamp(12px,4vw,24px)}
+ .division-hero .hero-actions a{padding-inline:0;gap:6px}
+}
+@media(max-width:360px){
+ .division-hero .hero-message h1{font-size:10.5vw}
+ .division-hero .hero-actions a{font-size:13px}
+}
 @media(min-width:560px) and (max-width:959px) and (min-aspect-ratio:13/10){
- .hub-hero{padding-block:62px 68px}.hub-hero .hero-message{width:49vw}.hub-hero .hero-message h1{font-size:4vw}
+ .hub-hero{padding-block:62px 68px;--hero-paint:linear-gradient(90deg,transparent 40%,#09060de0 56%)}.hub-hero .hero-message{width:49vw}.hub-hero .hero-message h1{font-size:4vw}
  .world-choices{gap:1.6vw;font-size:12px;justify-content:start}.world-choices a:before{display:none}
 }
 
@@ -148,10 +157,53 @@
 main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method){pointer-events:none}
 main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method) :is(a,button,article,[data-reveal="surface"],p,h2,li,.network-links){pointer-events:auto}
 
-.director-feature {display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:clamp(2rem,5vw,6rem);scroll-margin-top:4rem;background:linear-gradient(115deg,#100910,#210e1c 60%,#0a070f)}
-.director-feature > img {width:100%;height:auto;border-radius:1rem}
-.director-feature p {margin-bottom:1.75rem}
-@media(max-width:800px){.director-feature{grid-template-columns:1fr}}
+.director-feature {
+  position:relative; isolation:isolate; pointer-events:auto; scroll-margin-top:4rem;
+  display:grid; grid-template-columns:minmax(20rem,37%) minmax(0,1fr);
+  margin-inline:auto; max-width:96rem; padding-block:clamp(3rem,6vw,6rem);
+  padding-inline-start:min(6vw,8rem);
+}
+.director-intro {align-self:end}
+.director-intro h2 {font-size:clamp(2.5rem,4.8vw,5rem);line-height:1.4;margin:.25em 0}
+.director-intro h2 em {font-style:normal;color:#f6cf78}
+.director-intro p {max-width:35ch;font-size:clamp(1rem,1.3vw,1.25rem);line-height:1.95;color:#dbd3de;text-wrap:pretty}
+.director-scene {
+  grid-area:1 / 2 / 3 / 3; position:relative; align-self:center; justify-self:end;
+  width:114%; aspect-ratio:1672 / 941; z-index:-1; pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 72%,transparent 100%),
+    linear-gradient(transparent,#000 16%,#000 82%,transparent);
+  mask-composite:intersect;
+}
+.director-scene img {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  opacity:0; transition:opacity .48s ease;
+}
+.director-scene img:first-child,.director-scene img[data-active=true] {opacity:1}
+.director-controls {align-self:start}
+.director-looks {display:flex;flex-wrap:wrap;gap:clamp(1.2rem,2.2vw,2.25rem);margin:1rem 0 1.5rem}
+.director-looks button {
+  display:inline-flex;align-items:center;gap:.65rem;min-height:44px;padding-inline:.2rem;
+  color:#d6c9d8;font-size:.95rem;transition:color .25s;
+}
+.director-looks span {
+  display:block;width:1rem;height:1rem;border-radius:50%;
+  outline:1px solid transparent;outline-offset:3px;transition:outline-color .25s,box-shadow .25s;
+}
+.director-looks button:is(:hover,[aria-pressed=true]) {color:#ffda92}
+.director-looks [aria-pressed=true] span {outline-color:currentColor;box-shadow:0 0 1rem #ffd08352}
+.director-link svg:first-child {transition:transform .5s}
+.director-link:is(:hover,:focus-visible) svg:first-child {transform:rotate(-60deg)}
+@media(max-width:800px) {
+  .director-feature {grid-template-columns:1fr; justify-items:center; padding-inline:0; text-align:center}
+  .director-intro {padding-inline:6vw}
+  .director-intro p {max-width:42ch}
+  .director-scene {grid-area:auto;justify-self:center;width:100%;max-width:40rem;margin-block:.25rem -.5rem}
+  .director-looks {justify-content:center;margin:.5rem 0 1rem;gap:clamp(.65rem,4.5vw,1.6rem)}
+}
+@media(max-width:360px) {
+  .director-looks button,.director-link.simah-card-cta {font-size:.85rem}
+  .director-link.simah-card-cta {padding-inline:1rem}
+}
 
 /* The home page shares one sky. Fade only the backdrop at section boundaries. */
 .section-stars {position:absolute;inset:0;pointer-events:none}
@@ -184,11 +236,12 @@ main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method) :is(a,button,a
   --sky-fade: linear-gradient(transparent, #000 var(--chapter-space), #000 calc(100% - var(--chapter-space)), transparent);
 }
 [data-world=home] .hub-hero {background:transparent}
-[data-world=home] .hub-hero::before {
+[data-world=home] .hub-hero::after {
   content:""; position:absolute; inset:0; pointer-events:none; background:var(--hero-paint);
   mask-image:linear-gradient(black 74%,transparent);
 }
-[data-world=home] .hero-message {position:relative}
+[data-world=home] .hero-message {position:relative;z-index:1}
+[data-world=home] .hero-foot {z-index:1}
 [data-world=home] .world-about {background:none}
 [data-world=home] .worlds-intro {
   border:0; background:linear-gradient(115deg,#100b1ad6,#160f2080);
@@ -208,18 +261,37 @@ main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method) :is(a,button,a
   backdrop-filter:var(--sky-blur,blur(5px)); background:#100b1844;
 }
 [data-world] main #lets-create {
-  background:radial-gradient(ellipse at 82% 55%,#451a3d60,transparent 58%),linear-gradient(transparent,#08070c 65%);
+  background:radial-gradient(ellipse 70% 50% at 82% 55%,#451a3d60,transparent),linear-gradient(transparent,#08070c 65%);
 }
 [data-world=home] .world-chapters {gap:clamp(7rem,32svh,24rem);margin-block:12svh}
 @media(max-width:1023px) {
-  [data-world=home] .world-chapters {gap:clamp(10rem,43svh,28rem);margin-block:24svh 10svh}
+  [data-world=home] .world-about>div {max-width:100%}
+  [data-world=home] .world-chapters {
+    --stage-space:max(10rem,43svh);
+    gap:var(--stage-space);margin-block:calc(var(--stage-space) - 2rem) 10svh;
+  }
+}
+@media(min-width:700px) and (max-width:1023px) and (min-aspect-ratio:3/2) {
+  [data-world=home] .world-about>div,[data-world=home] .worlds-column {max-width:43vw}
+  [data-world=home] .world-chapters {gap:max(4rem,26svh);margin-block:8svh}
+  [data-world=home] .worlds-column .simah-card {padding:1.15rem}
 }
 @media(max-width:559px),(max-aspect-ratio:11/10) {
-  [data-world=home] .hub-hero::before {background:linear-gradient(transparent 42%,#09060def 68%);mask-image:linear-gradient(black 89%,transparent)}
+  [data-world=home] .hub-hero::after {background:linear-gradient(transparent 42%,#09060def 68%);mask-image:linear-gradient(black 89%,transparent)}
 }
+[data-world=home][data-static-scene=true] .world-chapters {--poster:block;gap:4rem;margin-block:1rem}
 @media(prefers-reduced-motion:reduce) {
-  [data-world=home] .world-chapters {gap:4rem;margin-block:1rem}
+  [data-world=home] .world-chapters {--poster:block;gap:4rem;margin-block:1rem}
   [data-world=home] main {background:linear-gradient(transparent 65svh,#0c0812eb 100svh)}
+}
+@media(min-width:1024px),(min-width:700px) and (min-aspect-ratio:3/2) {
+  [data-world-chapter] {position:relative}
+  [data-world-chapter]::after {
+    content:"";display:var(--poster,none);position:absolute;top:0;left:115%;
+    width:100%;height:100%;pointer-events:none;
+    background:var(--world-logo) center / contain no-repeat;
+    filter:brightness(1.5) drop-shadow(0 0 1.5rem #97316455);
+  }
 }
 
 [data-world=home] .world-chapters {position:relative}
@@ -237,7 +309,7 @@ main :is(#our-worlds,#who-we-are,#simah-in-numbers,.world-method) :is(a,button,a
   place-items:center;
   min-height:100svh;
   padding:4.5rem 1.25rem 3rem;
-  background:radial-gradient(ellipse at center,#9725871c,transparent 65%);
+  background:radial-gradient(ellipse 60% 50% at center,#9725871c,transparent);
   perspective:1000px;
   overflow:clip;
 }

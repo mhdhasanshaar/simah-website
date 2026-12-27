@@ -1,4 +1,5 @@
 import {filterExhibitionWorks} from './selectedWorksData.ts';
+import {agencyVideos} from './agencyVideos.ts';
 import type {DivisionId} from './universeData';
 
 export type Work = {
@@ -34,6 +35,10 @@ export const agencyWorks:Work[] = [
   fromFilm('-lWoW9vwHC0',reports,'beacon'),
   video('HboCmS1CukE','المؤتمر الحديثي العالمي الأول',ads,'cinema'),
   fromFilm('2UxDMbz5wWY','مختارات سنوية','cinema'),
+  ...agencyVideos.map(({id,title,tags,image})=>{
+    const item = video(id,title,tags[0]);
+    return {...item,image:image ?? item.image};
+  }),
 ];
 export const studioFilms = [
   fromFilm('Pb9MvfDK-nc','إنتاج مرئي'),
@@ -41,6 +46,13 @@ export const studioFilms = [
   fromFilm('xKHO7B2wejc','تغطيات وبث مباشر','studio-live'),
   fromFilm('jcktzNAWQnA','إنتاج مرئي'),
   fromFilm('9qVUA9RmHzg','تغطيات وبث مباشر','studio-live'),
+];
+export const featuredFilms:Work[] = [
+  agencyWorks.find(item=>item.video==='0uCl1cG3x1c')!,
+  video('U2UBP4tPpzE','رسالة العلم والإيمان · مدرسة عبد الغني النابلسي','فيلم تعريفي'),
+  video('8f5JBRof2U4','ساحة الأمويين من الأعلى','تصوير جوي'),
+  video('LQqAv8X-QRo','صلاة عيد الفطر في مصلّى الجندي المجهول','تغطية'),
+  video('ttFDhjUhgpA','تحضيرات فعالية Let’s Meet','كواليس'),
 ];
 export const episodes = [
   video('51KdIuxQQ_w','د. خالد حمزة','الدماغ البشري وأثر صدمات الحرب'),

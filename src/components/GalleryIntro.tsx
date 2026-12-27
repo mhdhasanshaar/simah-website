@@ -9,7 +9,7 @@ interface GalleryIntroProps {
   description?: string;
   flat?: boolean;
   arabic?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 export function GalleryIntro({index, label, title, description, flat, arabic = true, children}: GalleryIntroProps) {

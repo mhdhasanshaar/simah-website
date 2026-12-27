@@ -4,14 +4,14 @@ import {photoGalleryPage} from '../config/pages';
 import {ProjectStory} from './ProjectStory';
 import { GalleryIntro } from './GalleryIntro';
 import { SectionLabel } from './SectionLabel';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
-import {ArrowUpLeft, Play, X} from 'lucide-react';
+import {useEffect, useLayoutEffect, useRef, useState, type MouseEvent} from 'react';
+import {Aperture, ArrowUpLeft, Play, X} from 'lucide-react';
 import {InnerHeader} from './SiteHeader';
 import {directorPage, divisionPages, stories} from '../config/pages';
-import studioLogo from '../assets/logos/simah-studio.svg?no-inline';
 import {buildYouTubeEmbedUrl} from '../config/selectedWorksData';
 import {getWorldSpec, type DivisionId} from '../config/universeData';
-import {accounts,agencyWorks,studioFilms,episodes,trainingCampaign,lesson,type Work} from '../config/portfolio';
+import {accounts,featuredFilms,episodes,trainingCampaign,lesson,type Work} from '../config/portfolio';
+import {AgencyArchive} from './AgencyArchive';
 import '../styles/portfolio.css';
 import '../styles/project.css';
 
@@ -35,31 +35,80 @@ export function Cover({item}: {item:Work}) {
     {item.video ? <Play size={19} fill="currentColor"/> : <ArrowUpLeft size={20}/>}</span></>;
 }
 
-export function DirectorLink() {
-  return <a href={siteUrl(directorPage.path)} className="inline-flex min-h-12 items-center gap-3 rounded-full border border-[#d794c1]/40 bg-[#972587]/15 px-5 py-2 text-[#f9ddf1] hover:bg-[#972587]/30">
-    <img src={studioLogo} loading="lazy" alt="" width="34" height="35" className="brightness-200"/>
-    جرّب كرسي المخرج <ArrowUpLeft size={17} aria-hidden="true"/>
+// The two studio tools load a separate document. Remember the section even
+// when the visitor reached it by scrolling instead of following a deep link.
+function rememberSection(event: MouseEvent<HTMLAnchorElement>, section: 'director' | 'photography') {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  history.replaceState({...history.state, worldScroll: undefined}, '', '#' + section);
+}
+
+export function DirectorLink({look}: {look?: string}) {
+  const url = siteUrl(directorPage.path) + (look ? '?look=' + encodeURIComponent(look) : '');
+  return <a href={url} className="simah-card-cta director-link"
+    onClick={look ? event => rememberSection(event, 'director') : undefined}>
+    <Aperture size={21} aria-hidden="true"/>
+    {look ? 'ادخل الاستوديو ثلاثي الأبعاد' : 'جرّب كرسي المخرج'} <ArrowUpLeft size={18} aria-hidden="true"/>
   </a>;
+}
+
+function Screening({item,close}:{item:Work|null;close:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  useLayoutEffect(()=>{if(item)dialog.current?.showModal()},[item]);
+  return <dialog ref={dialog} className="screening" aria-label={item?.title} onClose={close}
+    onClick={e=>{if(e.target===dialog.current)dialog.current.close()}} onKeyDown={e=>e.stopPropagation()}>
+    <div className="flex items-center justify-between gap-4"><button className="p-3" aria-label="إغلاق" onClick={()=>dialog.current?.close()}><X/></button>
+    {item && <a href={item.url} target="_blank" rel="noreferrer">افتح على يوتيوب ↖</a>}</div>
+    {item?.video && <iframe title={item.title} allow="autoplay; fullscreen" allowFullScreen src={buildYouTubeEmbedUrl(item.video,{muted:false,loop:false})}/>}
+  </dialog>;
+}
+
+function FilmAccordion(){
+  const [active,setActive]=useState(2);
+  const [playing,setPlaying]=useState<Work|null>(null);
+  return <>
+    <div className="studio-strip" role="group" aria-label="أفلام وتغطيات"
+      onKeyDown={e=>{
+        const step={ArrowLeft:1,ArrowRight:-1,ArrowDown:1,ArrowUp:-1}[e.key];
+        if(!step)return;
+        e.preventDefault();
+        const buttons=e.currentTarget.querySelectorAll('button');
+        buttons[(active+step+buttons.length)%buttons.length].focus();
+      }}>
+      {featuredFilms.map((item,i)=>
+        <button key={item.video} className="film-panel" aria-expanded={active===i}
+          aria-label={(active===i?'شاهد ':'اعرض ')+item.title}
+          onPointerEnter={e=>{if(e.pointerType==='mouse')setActive(i)}}
+          onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setActive(i)}}
+          onClick={()=>active===i?setPlaying(item):setActive(i)}>
+          <img alt="" loading="lazy" src={siteUrl(item.image)}/>
+          <span className="film-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
+          <span className="film-label" aria-hidden="true">{item.title}</span>
+          <span className="film-caption">
+            <span className="film-play"><Play size={18} fill="currentColor"/></span>
+            <span><small>{item.kind}</small><strong className="ar-subheading">{item.title}</strong></span>
+          </span>
+        </button>)}
+    </div>
+    <Screening item={playing} close={()=>setPlaying(null)}/>
+  </>;
 }
 
 export function StudioSection({open}:{open:()=>void}) {
   return <section id="photography" data-section="photography" className="studio-preview pointer-events-auto">
     <div className="mx-auto max-w-7xl">
-      <GalleryIntro index="06" label="استوديو سِمة" title="معرض أعمالنا">
-        <a href={siteUrl(photoGalleryPage.path)} className="simah-card-cta mt-3">
-          كل الصور <ArrowUpLeft size={16} aria-hidden="true"/>
-        </a>
-      </GalleryIntro>
+      <GalleryIntro index="06" label="استوديو سِمة" title="معرض أعمالنا"/>
       <StudioPhotos preview/>
-      <div className="mt-16 flex items-center justify-between gap-4">
+      <div className="flex justify-center">
+        <a href={siteUrl(photoGalleryPage.path)} className="simah-card-cta studio-photo-link"
+          onClick={event => rememberSection(event, 'photography')}>
+          معرض أعمالنا بالتصوير الفوتوغرافي <ArrowUpLeft size={16} aria-hidden="true"/>
+        </a>
+      </div>
+      <div id="films" className="mt-16 flex items-center justify-between gap-4">
         <h3 className="ar-heading text-3xl">أفلام وتغطيات</h3>
         <a href={siteUrl('/photography/')} className="py-3 text-[#efd59b]" onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();open();}}}>كل الأفلام ←</a>
       </div>
-      <div className="studio-strip">{studioFilms.slice(0,3).map(item=>
-        <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
-          <div className="media-frame"><Cover item={item}/></div>
-          <p className="mt-4">{item.title}</p>
-        </a>)}</div>
+      <FilmAccordion/>
     </div>
   </section>;
 }
@@ -155,11 +204,13 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
     const view=grid.current?.closest('[data-active-view]');
     if(view && history.state?.galleryScroll) view.scrollTop=history.state.galleryScroll;
   },[]);
-  const dialog=useRef<HTMLDialogElement>(null);
   const [playing,setPlaying]=useState<Work|null>(null);
   const studio=division==='studio', training=division==='training', podcast=division==='podcast';
   const page=divisionPages[division];
-  const projects=stories.filter(s=>s.division===division);
+  const projects=[
+    ...(studio?featuredFilms.map(item=>({item,path:'',tags:[item.kind]})):[]),
+    ...stories.filter(s=>s.division===division)
+  ];
   const openProject=(path:string)=>{
     history.replaceState({...history.state,galleryKind:kind,galleryScroll:grid.current?.closest('[data-active-view]')?.scrollTop},'');
     onStory(path);
@@ -167,12 +218,12 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
   const back=()=>story?(history.state?.fromGallery ? history.back() : onStory(page.path)):onBackToExhibition();
   const contact=(title='')=>onNavigateContact(title,division);
   useEffect(()=>{
-    const key=(e:KeyboardEvent)=>{if(!embedded && e.key==='Escape'&&!dialog.current?.open)back()};
+    const key=(e:KeyboardEvent)=>{if(!embedded && e.key==='Escape'&&!playing)back()};
     window.addEventListener('keydown',key);
     return ()=>window.removeEventListener('keydown',key);
   });
   const media=(item:Work)=>item.video?
-    <button className="media-frame" aria-label={'شاهد '+item.title} onClick={()=>{setPlaying(item);dialog.current?.showModal()}}><Cover item={item}/></button>:
+    <button className="media-frame" aria-label={'شاهد '+item.title} onClick={()=>setPlaying(item)}><Cover item={item}/></button>:
     <a href={item.url} aria-label={'افتح '+item.title+' على بيهانس'} className="media-frame design-cover" target="_blank" rel="noopener noreferrer"><Cover item={item}/></a>;
 
   return <div className="portfolio-page" data-space={division}>
@@ -194,7 +245,7 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
             <p>حوار مع {item.title}</p><h2>{item.kind}</h2>
             <a href={item.url} target="_blank" rel="noreferrer">الحلقة على يوتيوب ↖</a>
           </div></article>)}
-        </section> : <>
+        </section> : division==='agency' ? <AgencyArchive media={media} onStory={onStory}/> : <>
           <div className="kind-filter" role="group" aria-label="حسب نوع العمل">
             {['الكل',...new Set(projects.flatMap(s=>s.tags))].map(label=>
               <button key={label} aria-pressed={kind===label} onClick={()=>setKind(label)}>{label}</button>)}
@@ -204,7 +255,7 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
               <article key={item.url}>{media(item)}
                 <p className="mt-4 text-sm text-[#c9ad85]">{item.kind}</p>
                 <h2 className="ar-subheading mt-2 text-xl">{item.title}</h2>
-                <a className="story-link" href={siteUrl(path)} onClick={e=>{e.stopPropagation();if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openProject(path)}}}>تفاصيل المشروع</a>
+                {path && <a className="story-link" href={siteUrl(path)} onClick={e=>{e.stopPropagation();if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();openProject(path)}}}>تفاصيل المشروع</a>}
                 <button className="min-h-11 text-sm text-[#cdc4cf] hover:text-[#f6cf78]" onClick={()=>contact(item.title)}>{studio?'احجز تصويراً مشابهاً':'اطلب مشروعاً مشابهاً'} ←</button>
               </article>)}
           </div>
@@ -212,11 +263,6 @@ export function WorksArchiveView({embedded,division,story,onStory,onService,onBa
         {!embedded && <Accounts division={division}/>}
       </>}
     </div>
-    <dialog ref={dialog} className="screening" aria-label={playing?.title} onClose={()=>setPlaying(null)}
-      onClick={e=>{if(e.target===dialog.current)dialog.current.close()}} onKeyDown={e=>e.stopPropagation()}>
-      <div className="flex items-center justify-between gap-4"><button className="p-3" aria-label="إغلاق" onClick={()=>dialog.current?.close()}><X/></button>
-      {playing && <a href={playing.url} target="_blank" rel="noreferrer">افتح على يوتيوب ↖</a>}</div>
-      {playing?.video && <iframe title={playing.title} allow="autoplay; fullscreen" allowFullScreen src={buildYouTubeEmbedUrl(playing.video,{muted:false,loop:false})}/>}
-    </dialog>
+    <Screening item={playing} close={()=>setPlaying(null)}/>
   </div>;
 }

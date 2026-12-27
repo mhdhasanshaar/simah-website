@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Armchair, ArrowLeft, Camera, Check, Download, Grid3X3, LampDesk, Layers, Lightbulb, Move, Orbit, Pipette, RotateCcw, Plus, UserRound, X } from 'lucide-react';
 import {StudioToolHeader} from '../components/SiteHeader';
 import { directorPage } from '../config/pages';
-import { seats, makeItem, maxLights, masks, type Item, backdrops, clamp, initial, lightNames, looks, planAngle, radians, startCamera, subjects, wrap, type Light, type Setup } from './setup';
+import { seats, makeItem, maxLights, masks, type Item, backdrops, clamp, initial, lightNames, looks, planAngle, radians, setupForLook, startCamera, subjects, wrap, type Light, type Setup } from './setup';
 import { createStage } from './stage';
 import './director.css';
 
@@ -99,7 +99,7 @@ function Lighting({setup,setLights}:{setup:Setup;setLights:(v:Light[])=>void}) {
 }
 
 export default function Director() {
-  const [setup,set]=useState(initial);
+  const [setup,set]=useState(() => setupForLook(new URLSearchParams(location.search).get('look')));
   const [tab,setTab]=useState(0);
   const [index,choose]=useState(0);
   const [notice,notify]=useState('');

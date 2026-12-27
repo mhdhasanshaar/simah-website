@@ -1,4 +1,4 @@
-import { sanitizeAndClassifySvg } from './src/three/svg/svgSanitizer.ts';
+import { headerIconSvg, sanitizeAndClassifySvg } from './src/three/svg/svgSanitizer.ts';
 import { ALL_CATALOG_SERVICES } from './src/config/servicesCatalog.ts';
 import { pages, stories } from './src/config/pages.ts';
 import tailwindcss from '@tailwindcss/vite';
@@ -66,7 +66,11 @@ export default defineConfig(({mode}) => {
             .map(({rawElement}) => rawElement.replace(/fill="[^"]*"/, 'pathLength="1"')).join('');
           const opening = fs.readFileSync('src/opening.html', 'utf8')
             .replaceAll('%SITE_BASE%', context.server?.config.base ?? base).replace('<!-- emblem -->', mark);
-          return html.replace('<div id="root">', () => opening + '<div id="root">');
+          const favicon = 'data:image/svg+xml,' + encodeURIComponent(headerIconSvg('core', svg));
+          return {
+            html: html.replace('<div id="root">', () => opening + '<div id="root">'),
+            tags: [{ tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: favicon } }],
+          };
         },
       },
       tailwindcss(),

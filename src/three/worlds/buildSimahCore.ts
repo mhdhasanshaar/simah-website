@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import agencySvgRaw from '../../assets/logos/simah-agency.svg?raw';
+import { brandArtwork } from '../svg/brandArtwork';
 import { getWorldSpec } from '../../config/universeData';
 import { SimahMaterialLibrary } from '../materials/simahMaterials';
 import { buildSculptedLogoGroup } from '../svg/svgGeometryBuilder';
@@ -236,9 +236,9 @@ export function buildSimahCore(
   disposableMaterials.push(face, bevel);
 
   // 1. Sleek, refined, chamfered central SIMAH calligraphic badge inside the crystal orb
-  const { group: emblemGroup } = buildSculptedLogoGroup({
+  const { group: emblemGroup, iconWidth, inkWidthRatio } = buildSculptedLogoGroup({
     key: 'core',
-    svgSource: agencySvgRaw,
+    svgSource: brandArtwork.agency,
     targetWidth: 3.04,
     curveDivisions: 24,
     layers: {
@@ -468,6 +468,8 @@ export function buildSimahCore(
   return {
     id: 'core',
     group: root,
+    logoWidth: iconWidth,
+    inkWidthRatio,
     hitProxy,
     serviceHitProxies: [],
     setFocusState: () => {},
@@ -475,7 +477,7 @@ export function buildSimahCore(
     setLocale: () => {},
     update: (elapsed, delta, motionEnabled, _camera, dock = 0) => {
       const drift = 1 - THREE.MathUtils.smoothstep(dock, .25, .6);
-      emblemGroup.visible = dock < CORE_MARK_HANDOFF;
+      floatGroup.visible = dock < CORE_MARK_HANDOFF;
       emblemGroup.position.y = .06 * drift;
       floatGroup.position.y = motionEnabled ? Math.sin(elapsed * .18) * .07 * drift : 0;
       emblemGroup.rotation.y = motionEnabled ? Math.sin(elapsed * .09) * .11 * drift : 0;

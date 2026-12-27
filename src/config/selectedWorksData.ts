@@ -1,4 +1,5 @@
 import type { CameraPreset, DivisionId, Locale, Vec3Tuple } from './universeData.ts';
+import {agencyVideos} from './agencyVideos.ts';
 
 export type WorkAspectPreset = 'wide' | 'landscape' | 'editorial' | 'portrait';
 export type WorkMediaType = 'image' | 'video';
@@ -805,6 +806,19 @@ export const SELECTED_WORKS_CATALOG: readonly SelectedWorkItem[] = [
     },
     accentHex: '#d8a234',
   },
+  ...agencyVideos.filter(video=>video.feature).flatMap<SelectedWorkItem>(({id,feature,title,tags,description,image},i)=>{
+    if(!feature) return [];
+    const src=image ?? '/works/'+id+'.jpg';
+    const caption={ar:title,en:feature.title};
+    const summary={ar:description,en:feature.description};
+    return [{
+      id:'work-yt-'+id,index:String(13+i),divisionId:'agency',
+      mediaType:'video',aspectPreset:'wide',yearLabel:'16:9',youtubeId:id,
+      youtubeUrl:'https://youtu.be/'+id,title:caption,category:{ar:tags[0],en:feature.category},
+      shortDescriptor:summary,description:summary,placeholderNotice:caption,productionDetails:[],
+      thumbSrc:src,gallerySrc:src,fullSrc:src,imageAlt:caption,accentHex:'#f6cf78',
+    }];
+  }),
 ];
 
 export const AGENCY_FILMS = SELECTED_WORKS_CATALOG.filter(item => item.divisionId === 'agency');

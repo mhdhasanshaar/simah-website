@@ -4,6 +4,7 @@ import {
   BrandLogoKey,
   LogoLayerRole,
   buildLayerSvgMarkup,
+  headerIcons,
   sanitizeAndClassifySvg,
 } from './svgSanitizer';
 
@@ -118,7 +119,9 @@ function toUprightCleanShape(
  */
 export function buildSculptedLogoGroup(options: LogoBuildOptions): {
   group: THREE.Group;
-  size: THREE.Vector3;
+  iconWidth: number;
+  inkWidthRatio: number;
+  setIconProgress: (progress: number) => void;
 } {
   const {
     key,
@@ -147,6 +150,8 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
     shapes: THREE.Shape[];
   }> = [];
   const bounds2D = new THREE.Box2();
+  const iconBounds = new THREE.Box2();
+  const icon = headerIcons[key];
 
   for (const [role, roleElements] of groupedByRole.entries()) {
     const style = layers[role];
@@ -164,6 +169,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
           shapes.push(clean);
           for (const pt of clean.getPoints(8)) {
             bounds2D.expandByPoint(pt);
+            if (icon.roles.includes(role)) iconBounds.expandByPoint(pt);
           }
         }
       }
@@ -184,9 +190,12 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
   const invScale = 1 / scaleFactor;
 
   const createdMeshes: THREE.Mesh[] = [];
+  const lettering = new THREE.Group();
+  lettering.name = `${key}-lettering`;
 
   // Pass 2: Extrude every layer with exact world-space sleek depth & chamfered bevels
   for (const { role, style, shapes } of extractedLayers) {
+    const parent = icon.roles.includes(role) ? rawGroup : lettering;
     const bevelThickness =
       style.bevelThickness ?? LUXURY_EXTRUDE_DEFAULTS.bevelThickness;
     const bevelSize = style.bevelSize ?? LUXURY_EXTRUDE_DEFAULTS.bevelSize;
@@ -270,7 +279,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
     mainMesh.position.set(mainOffset.x, mainOffset.y, style.zOffset);
     mainMesh.castShadow = true;
     mainMesh.receiveShadow = true;
-    rawGroup.add(mainMesh);
+    parent.add(mainMesh);
     createdMeshes.push(mainMesh);
 
     if (style.backingPlate) {
@@ -289,7 +298,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
       backMesh.position.set(backOffset.x, backOffset.y, bp.zOffset);
       backMesh.castShadow = false;
       backMesh.receiveShadow = true;
-      rawGroup.add(backMesh);
+      parent.add(backMesh);
       createdMeshes.push(backMesh);
     }
 
@@ -312,22 +321,36 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
       if (ov.renderOrder !== undefined) {
         ovMesh.renderOrder = ov.renderOrder;
       }
-      rawGroup.add(ovMesh);
+      parent.add(ovMesh);
       createdMeshes.push(ovMesh);
     }
   }
 
   // Final unified 3D pivot centering across all layers so rotations are dead-center smooth
+  if (lettering.children.length) rawGroup.add(lettering);
   rawGroup.updateMatrixWorld(true);
   const finalBox = new THREE.Box3().setFromObject(rawGroup);
   const finalCenter = new THREE.Vector3();
-  const finalSize = new THREE.Vector3();
   finalBox.getCenter(finalCenter);
-  finalBox.getSize(finalSize);
 
   for (const mesh of createdMeshes) {
     mesh.position.sub(finalCenter);
   }
 
-  return { group: rawGroup, size: finalSize };
+  // Recenter the surviving symbol as the type recedes. Use the un-bevelled
+  // outlines so the last projected frame matches the flat header artwork.
+  const center = iconBounds.getCenter(new THREE.Vector2()).sub(raw2DCenter).multiplyScalar(scaleFactor);
+  const offset = new THREE.Vector3(center.x - finalCenter.x, center.y - finalCenter.y, 0);
+  const width = iconBounds.getSize(new THREE.Vector2()).x;
+  return {
+    group: rawGroup,
+    iconWidth: width * scaleFactor,
+    inkWidthRatio: width / Number(icon.viewBox.split(' ')[2]),
+    setIconProgress(progress) {
+      rawGroup.position.copy(offset).multiplyScalar(-progress);
+      lettering.position.copy(offset).multiplyScalar(progress);
+      lettering.scale.setScalar(1 - progress);
+      lettering.visible = progress < .999;
+    },
+  };
 }

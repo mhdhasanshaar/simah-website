@@ -20,6 +20,7 @@ import { OurWorldsSection } from './components/OurWorldsSection';
 import { CareersView } from './components/CareersView';
 import { CharterView } from './components/CharterView';
 import { SelectedWorksSection } from './components/SelectedWorksSection';
+import { SocialDesigns } from './components/SocialDesigns';
 import { ServiceDetailView } from './components/ServiceDetailView';
 import { SimahCrystalCursor } from './components/SimahCrystalCursor';
 import {
@@ -162,6 +163,8 @@ function Site() {
     'universe'
   > | null>(null);
   const [hoveredServiceId, setHoveredServiceId] = useState<string | null>(null);
+  const [previewWorld, setPreviewWorld] = useState<DivisionId | null>(null);
+  useEffect(() => { setPreviewWorld(null); }, [world, inspectMode]);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
     null,
   );
@@ -410,21 +413,6 @@ function Site() {
     [goWorld],
   );
 
-  const handleSelectServiceFromAnywhere = useCallback(
-    (serviceId: string, divisionId: DivisionId) => {
-      if(!inspectMode) {
-        if(!world) goWorld(divisionId);
-        else document.getElementById(world==='agency'||world==='studio'?'our-services':'division-journal')?.scrollIntoView({behavior:'smooth'});
-        return;
-      }
-      setActiveTarget(divisionId);
-      setSelectedServiceId(serviceId);
-      setHudCollapsed(false);
-      setInspectMode(true);
-    },
-    [goWorld,world,inspectMode],
-  );
-
   const handleNavigateSection = useCallback((sectionId: SectionId) => {
     if(sectionId==='selected-works'||sectionId==='our-services') return goWorld('agency',sectionId);
     if(world && ['hero','who-we-are','our-worlds'].includes(sectionId)) return goWorld(null,sectionId);
@@ -476,6 +464,21 @@ function Site() {
       window.addEventListener(event, () => tween.kill(), {signal:listeners.signal, passive:true});
     }
   }, [world, isOverlayOpen, goWorld, base, motionEnabled]);
+
+  const handleSelectServiceFromAnywhere = useCallback(
+    (serviceId: string, divisionId: DivisionId) => {
+      if (!inspectMode) {
+        const anchor = divisionId === 'training' ? 'programs'
+          : divisionId === 'podcast' ? 'division-journal' : 'our-services';
+        navigateFromMenu(divisionId, world === divisionId ? anchor : 'hero');
+        return;
+      }
+      setActiveTarget(divisionId);
+      setSelectedServiceId(serviceId);
+      setHudCollapsed(false);
+    },
+    [navigateFromMenu, world, inspectMode],
+  );
 
   const handleStartBriefForDivision = useCallback(
     (divisionId: DivisionId) => {
@@ -778,6 +781,7 @@ function Site() {
         paused={isOverlayOpen || Boolean(activeModalWork)}
         onUnavailable={setFlatGallery}
         activeTarget={activeTarget}
+        previewWorld={previewWorld}
         selectedServiceId={selectedServiceId}
         lightingPreset={lightingPreset}
         motionEnabled={motionEnabled}
@@ -830,9 +834,10 @@ function Site() {
         inert={inspectMode || isOverlayOpen}
       >
         <SiteHeader key={world ?? 'home'} world={world} docked={(scrollRig.sceneDock ?? 0) >= .6}/>
-        <SectionOrder.Provider value={world==='agency'?'01,04,03,05,07,08,09,10':world==='studio'?'04,03,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
+        <SectionOrder.Provider value={world==='agency'?'01,04,03,05,06,07,08,09,10':world==='studio'?'04,03,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
         <main key={world??'home'} className="pointer-events-none">
-          <WorldHero id={world} go={goWorld}/>
+          <WorldHero id={world} go={goWorld} onPreview={setPreviewWorld}
+            highlighted={hoveredWorld === 'core' ? null : hoveredWorld}/>
           {!world && <OrbitLink />}
           {world==='agency' ? <WhoWeAreSection locale={locale} onDiscoverBrand={()=>handleNavigateSection('lets-create')}/> : world!=='studio' && <WorldAbout id={world}/>}
           {!world && <>
@@ -858,6 +863,10 @@ function Site() {
             activeModalWork={activeModalWork}
             onOpenWorksArchive={() => handleOpenWorksArchive()}
             onProject={path=>{
+              // The player opens the story directly, bypassing the archive's
+              // sweep. Keep this frame of the scroll-driven exhibition on Back.
+              savedHomeScrollYRef.current = window.scrollY;
+              returnFocus.current = document.querySelector<HTMLButtonElement>('.gallery-caption button');
               setActiveModalWork(null);
               history.pushState({fromGallery:true,parentWorld:world},'',siteUrl(path));
               setArchivePath(path);
@@ -868,7 +877,7 @@ function Site() {
             onInspectWorld={(div) => handleEnterInspectMode(div)}
             onStartBriefForDivision={handleStartBriefForDivision}
           />
-
+          <SocialDesigns motion={motionEnabled}/>
           </>}
           {world==='studio' && <StudioSection open={() => handleOpenWorksArchive("studio")} />}
           {world==='studio' && <><WorldAbout id={world}/><DirectorSection/></>}

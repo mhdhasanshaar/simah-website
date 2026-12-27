@@ -15,6 +15,7 @@ interface UniverseViewportProps {
   paused: boolean;
   onUnavailable: (value: boolean) => void;
   activeTarget: FocusTargetId;
+  previewWorld: DivisionId | null;
   selectedServiceId: string | null;
   lightingPreset: LightingPresetId;
   motionEnabled: boolean;
@@ -38,6 +39,7 @@ interface UniverseViewportProps {
 export function UniverseViewport({
   paused, onUnavailable,
   activeTarget,
+  previewWorld,
   selectedServiceId,
   lightingPreset,
   motionEnabled,
@@ -182,6 +184,10 @@ export function UniverseViewport({
   useEffect(() => {
     engineRef.current?.setHoveredWork(hoveredWorkIdFromUi);
   }, [hoveredWorkIdFromUi]);
+
+  useEffect(() => {
+    engineRef.current?.setWorldPreview(previewWorld);
+  }, [previewWorld]);
 
   useEffect(() => {
     engineRef.current?.setSelectedService(selectedServiceId);

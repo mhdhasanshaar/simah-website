@@ -1,14 +1,10 @@
 import { useContext } from 'react';
-import coreSource from '../assets/logos/simah-agency.svg?raw';
-import { buildLayerSvgMarkup, sanitizeAndClassifySvg } from '../three/svg/svgSanitizer';
+import { iconMask } from '../three/svg/brandArtwork';
 import { worlds } from '../config/pages';
 import { siteUrl } from '../sitePath';
 import { MenuNavigation, SiteMenu } from './SiteMenu';
 import type { DivisionId } from '../config/universeData';
 import '../styles/header.css';
-
-const core = sanitizeAndClassifySvg('core', coreSource);
-const coreMask = 'url("data:image/svg+xml,' + encodeURIComponent(buildLayerSvgMarkup(core.viewBox, core.elements)) + '")';
 
 interface InnerHeaderProps {
   onBack: () => void;
@@ -25,15 +21,14 @@ export function SiteHeader({world, docked, inner}: {
 }) {
   const navigation = useContext(MenuNavigation);
   return <header className={inner ? 'world-header inner-header' : 'world-header'}>
-    <a className="world-name" data-docked={docked} href={docked ? (inner ? '#' : '#hero') : undefined}
-      aria-label="بداية الصفحة" aria-hidden={!docked}
+    <a className="world-name" data-docked={docked} href={docked ? siteUrl(world ? worlds[world].path : '/') : undefined}
+      aria-label={inner ? `العودة إلى رئيسية ${world ? worlds[world].label : 'سِمة'}` : 'بداية الصفحة'} aria-hidden={!docked}
       onClick={event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!navigation || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        if (inner) (event.currentTarget.closest('[data-active-view]') ?? document.scrollingElement)?.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-        else navigation?.navigate(world, 'hero');
+        navigation.navigate(world, 'hero');
       }}>
-      <span className="world-mark" data-logo={world ?? 'home'} style={world ? undefined : {maskImage: coreMask}} aria-hidden="true"/>
+      <span className="world-mark" data-logo={world ?? 'home'} style={{maskImage: iconMask(world ?? 'agency')}} aria-hidden="true"/>
     </a>
     <SiteMenu {...inner}/>
   </header>;

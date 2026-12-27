@@ -8,12 +8,14 @@ import {
   ArrowDown, ArrowUpLeft, ScanSearch, Compass, PenTool, ChartNoAxesCombined,
   MessagesSquare, PanelsTopLeft, Clapperboard, SlidersHorizontal, PackageCheck,
 } from 'lucide-react';
-import {type MouseEvent} from 'react';
+import {useState, type CSSProperties, type MouseEvent} from 'react';
+import {iconMask} from '../three/svg/brandArtwork';
 import {worlds,worldIds} from '../config/pages';
 import type {DivisionId} from '../config/universeData';
 import {HERO_CONTENT} from '../config/siteContent';
 import {SectionLabel} from './SectionLabel';
 import {Accounts,DirectorLink} from './WorksArchiveView';
+import {looks} from '../director/setup';
 import '../styles/world.css';
 
 type World=DivisionId|null;
@@ -30,18 +32,28 @@ function worldLink(e:MouseEvent,id:World,go:Go){
  e.preventDefault();go(id);
 }
 
-export function WorldHero({id,go}:{id:World;go:Go}){
+export function WorldHero({id, go, onPreview, highlighted}:{
+  id: World; go: Go; onPreview: (world: World) => void; highlighted: World;
+}){
  const title=id?{
    agency:<>لكل علامة <em>سِمة</em></>,studio:<>من الفكرة <em>إلى اللقطة</em></>,
    training:<>نتعلّم <em>بالتجربة</em></>,podcast:<>حوارات <em>من سِمة</em></>
  }[id]:<>أربعة عوالم متخصّصة<br/><em>في مدار واحد</em></>;
- return <section id="hero" data-section="hero" className={'simah-hero '+(id?'division-hero':'hub-hero')}>
+ return <section id="hero" data-section="hero" className={'simah-hero '+(id?'division-hero':'hub-hero')}
+   style={id ? undefined : {'--world-logo': iconMask('agency')} as CSSProperties}>
    <div className="hero-message">
      {id && id !== 'agency' && <p className="hero-eyebrow">{worlds[id].label}</p>}
      <h1 className="ar-hero">{title}</h1>
      <p className="hero-intro">{!id?'نصنع للعلامات حضورها، ونروي القصص بالصورة والصوت، ونشارك خبرتنا مع جيل جديد من المبدعين.':id==='agency'?HERO_CONTENT.lead.ar:worlds[id].description}</p>
      {id?<div className="hero-actions">{actions[id].map(([label,anchor])=><a key={anchor} href={'#'+anchor}>{label}<ArrowUpLeft size={16}/></a>)}</div>:
-       <nav className="world-choices" aria-label="اختر عالمك">{worldIds.map(w=><a key={w} href={siteUrl(worlds[w].path)} onClick={e=>worldLink(e,w,go)}>{short[w]}</a>)}</nav>}
+       <nav className="world-choices" aria-label="اختر عالمك">
+         {worldIds.map(w=><a key={w} href={siteUrl(worlds[w].path)} data-lit={highlighted===w}
+           onPointerEnter={e=>{if(e.pointerType!=='touch') onPreview(w)}}
+           onPointerLeave={()=>onPreview(null)}
+           onFocus={e=>{if(e.currentTarget.matches(':focus-visible')) onPreview(w)}}
+           onBlur={()=>onPreview(null)}
+           onClick={e=>worldLink(e,w,go)}>{short[w]}</a>)}
+       </nav>}
    </div>
    <div className="hero-foot"><a href={id?"#"+worldSections[id][0][1]:"#who-we-are"}><ArrowDown size={16}/>{id?worldSections[id][0][0]:'عن سِمة'}</a></div>
  </section>
@@ -63,16 +75,42 @@ export function WorldAbout({id}:{id:Exclude<World,'agency'>}){
    </SimahCard>
  </section>
 }
-export function DirectorSection(){
- return <section id="director" data-section="director" aria-labelledby="director-title" className="world-about director-feature">
-   <div>
-     <SectionLabel index="director" label="تجربة تفاعلية"/>
-     <h2 className="ar-heading" id="director-title">كرسي المخرج</h2>
-     <p>كيف تتغيّر اللقطة لو جاء الضوء من الجانب؟ خذ مكان المخرج في استوديو ثلاثي الأبعاد. حرّك الأضواء، وغيّر زاوية الكاميرا والخلفية، وشاهد النتيجة مباشرة.</p>
-     <DirectorLink/>
-   </div>
-   <img src={siteUrl('/director-chair.webp')} width="1536" height="1024" loading="lazy" alt="كرسي مخرج بجانب كاميرا أمام مساحة تصوير يضيئها كشاف ذهبي"/>
- </section>
+const previewLooks = looks.filter(look => look.id !== 'daylight');
+export function DirectorSection() {
+  const [selected, select] = useState(() =>
+    previewLooks.find(look => look.id === history.state?.directorLook) ?? previewLooks[0]);
+  function chooseLook(look: typeof selected) {
+    select(look);
+    history.replaceState({...history.state, directorLook: look.id}, '');
+  }
+  return (
+    <section id="director" data-section="director" aria-labelledby="director-title" className="director-feature">
+      <div className="director-intro">
+        <SectionLabel index="director" label="تجربة تفاعلية"/>
+        <h2 className="ar-heading" id="director-title">كرسي <em>المخرج</em></h2>
+        <p>كيف يغيّر الضوء إحساسك باللقطة؟ اختر الإضاءة هنا، ثم حرّك الكاميرا والكشّافات بنفسك داخل الاستوديو.</p>
+      </div>
+      <div className="director-scene" id="director-preview" role="img"
+        aria-label={`من خلف كرسي المخرج، كاميرا تصوّر زجاجة عطر بإضاءة ${selected.name}`}>
+        {previewLooks.map(look =>
+          <img key={look.id} src={siteUrl('/director-' + look.id + '.webp')} alt="" width="1672" height="941"
+            data-active={look === selected} loading="lazy" decoding="async"/>
+        )}
+      </div>
+      <div className="director-controls">
+        <div className="director-looks" role="group" aria-label="إضاءة اللقطة">
+          {previewLooks.map(look =>
+            <button key={look.id} type="button" aria-pressed={look === selected}
+              aria-controls="director-preview" onClick={() => chooseLook(look)}>
+              <span aria-hidden="true" style={{background: 'linear-gradient(135deg,' + look.lights.map(l => l.color).join(',') + ')'}}/>
+              {look.name}
+            </button>
+          )}
+        </div>
+        <DirectorLink look={selected.id}/>
+      </div>
+    </section>
+  );
 }
 const methodSteps = [
  [ScanSearch, 'نفهم السوق', 'نحدّد من تخاطبه علامتك، وما الذي يبحث عنه عند الاختيار.'],

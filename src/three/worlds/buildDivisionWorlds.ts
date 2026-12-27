@@ -1,8 +1,5 @@
 import * as THREE from 'three';
-import agencySvgRaw from '../../assets/logos/simah-agency.svg?raw';
-import podcastSvgRaw from '../../assets/logos/simah-podcast.svg?raw';
-import studioSvgRaw from '../../assets/logos/simah-studio.svg?raw';
-import trainingSvgRaw from '../../assets/logos/simah-training.svg?raw';
+import { brandArtwork } from '../svg/brandArtwork';
 import {
   DivisionId,
   WORLD_SPECS,
@@ -47,7 +44,6 @@ export const AGENCY_LOGO_WIDTH = 2.38;
 
 function createDivisionSculpture(options: {
   id: DivisionId;
-  svgSource: string;
   targetWidth: number;
   layers: Partial<Record<LogoLayerRole, LayerExtrudeStyle>>;
   hitSize: [number, number, number];
@@ -55,7 +51,6 @@ function createDivisionSculpture(options: {
 }): WorldSculptureHandle {
   const {
     id,
-    svgSource,
     targetWidth,
     layers,
     hitSize,
@@ -75,9 +70,9 @@ function createDivisionSculpture(options: {
   sculpturePivot.name = `sculpture-${id}`;
   root.add(sculpturePivot);
 
-  const { group: logoGroup } = buildSculptedLogoGroup({
+  const { group: logoGroup, iconWidth, inkWidthRatio, setIconProgress } = buildSculptedLogoGroup({
     key: id,
-    svgSource,
+    svgSource: brandArtwork[id],
     targetWidth,
     curveDivisions: 10,
     layers,
@@ -111,7 +106,6 @@ function createDivisionSculpture(options: {
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(localSurface) : localSurface(mesh.material);
     }
   });
-  let lastLit = -Infinity;
 
   // Refined single-track orbiting service medallions around the division sculpture
   const serviceOrbits = buildServiceOrbitSystem(spec);
@@ -132,11 +126,9 @@ function createDivisionSculpture(options: {
     group: root,
     hitProxy,
     serviceHitProxies: serviceOrbits.hitProxies,
-    lightLogo: hovered => {
-      const now = performance.now();
-      if (hovered) lastLit = now;
-      logoLight.value = 1 - THREE.MathUtils.smoothstep(now - lastLit, 0, 250);
-    },
+    logoWidth: iconWidth,
+    inkWidthRatio,
+    lightLogo: intensity => { logoLight.value = intensity; },
     setFocusState: (isFocused, isUniverse) => {
       serviceOrbits.setFocusState(isFocused, isUniverse);
     },
@@ -160,12 +152,11 @@ function createDivisionSculpture(options: {
       dock = 0,
     ) => {
       const orbitOpacity = 1 - THREE.MathUtils.smoothstep(dock, .04, .5);
-      // Retire the beveled edges once the agency header mask is fully opaque.
-      sculpturePivot.visible = id !== 'agency' || dock < .68 - Number.EPSILON;
-      if (motionEnabled) {
-        sculpturePivot.position.y = Math.sin(elapsed * 0.18 + phaseOffset) * 0.075 * orbitOpacity;
-        sculpturePivot.rotation.y = Math.sin(elapsed * 0.09 + phaseOffset) * 0.085 * orbitOpacity;
-      }
+      setIconProgress(THREE.MathUtils.smoothstep(dock, .06, .46));
+      sculpturePivot.visible = dock < .68;
+      const drift = motionEnabled ? orbitOpacity : 0;
+      sculpturePivot.position.y = Math.sin(elapsed * .18 + phaseOffset) * .075 * drift;
+      sculpturePivot.rotation.y = Math.sin(elapsed * .09 + phaseOffset) * .048 * drift;
       serviceOrbits.update(elapsed, delta, motionEnabled, camera, orbitOpacity);
     },
     dispose: () => {
@@ -188,7 +179,6 @@ export function buildAllDivisionWorlds(
   // 01 — SIMAH AGENCY: Sleek satin-metallic plum & champagne-gold calligraphic emblem + mirror-chrome wordmark
   const agency = createDivisionSculpture({
     id: 'agency',
-    svgSource: agencySvgRaw,
     targetWidth: AGENCY_LOGO_WIDTH,
     phaseOffset: 0.7,
     hitSize: [2.75, 2.75, 1.1],
@@ -245,7 +235,6 @@ export function buildAllDivisionWorlds(
   // 02 — SIMAH STUDIO: Sleek Smoked Crystal Prism + Satin Titanium-Plum Shutter + Champagne-Gold Clapper
   const studio = createDivisionSculpture({
     id: 'studio',
-    svgSource: studioSvgRaw,
     targetWidth: 2.32,
     phaseOffset: 2.0,
     hitSize: [2.65, 2.75, 1.1],
@@ -304,7 +293,6 @@ export function buildAllDivisionWorlds(
   // 03 — SIMAH TRAINING: Sleek Satin-Metallic Purple Gradient (#3d1b43 -> #972587) & Champagne Gold Chevron
   const training = createDivisionSculpture({
     id: 'training',
-    svgSource: trainingSvgRaw,
     targetWidth: 2.42,
     phaseOffset: 3.4,
     hitSize: [2.75, 2.2, 1.1],
@@ -370,7 +358,6 @@ export function buildAllDivisionWorlds(
   // 04 — SIMAH PODCAST: Refined Champagne-Gold Diamond & Satin-Metallic Deep Plum Calligraphy
   const podcast = createDivisionSculpture({
     id: 'podcast',
-    svgSource: podcastSvgRaw,
     targetWidth: 2.45,
     phaseOffset: 4.8,
     hitSize: [2.75, 2.2, 1.1],

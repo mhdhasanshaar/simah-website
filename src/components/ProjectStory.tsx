@@ -1,10 +1,11 @@
 import {siteUrl} from '../sitePath';
 import {useState,type ReactNode} from 'react';
 import {Link2,ArrowRight} from 'lucide-react';
-import type {Project} from '../config/projects';
+import {stories,type Project} from '../config/projects';
 
 export function ProjectStory({story,cover,back,contact,service}:{story:Project;cover:ReactNode;back:()=>void;contact:()=>void;service?:()=>void}) {
   const [copy,setCopy]=useState('ready');
+  const related=story.relatedPath && stories.find(s=>s.path===story.relatedPath);
   const url=new URL(siteUrl(story.path),window.location.origin).href;
   const copyLink=async()=>{
     try {await navigator.clipboard.writeText(url);setCopy('copied')}
@@ -20,14 +21,23 @@ export function ProjectStory({story,cover,back,contact,service}:{story:Project;c
       <header>
         <ul>{story.tags.map(tag=><li key={tag}>{tag}</li>)}</ul>
         <h1 className="ar-heading">{story.title}</h1>
-        <p>{story.description}</p>
+        <div>
+          {story.division==='agency' && <h2 className="story-label">فكرة المشروع</h2>}
+          <p>{story.description}</p>
+        </div>
       </header>
       <div className="story-cover">{cover}</div>
     </div>
     <div className="story-note">
-      {story.format==='spread' && <figure><div><img src={siteUrl(story.item.image)} alt="" /></div><figcaption>تفصيل من الغلاف</figcaption></figure>}
-      {story.format==='duo' && <figure className="story-pair">{[0,1].map(side=><div key={side}><img src={siteUrl(story.item.image)} alt=""/></div>)}<figcaption>تفصيلان من الغلاف</figcaption></figure>}
-      <p className="ar-subheading">{story.body}</p>
+      <div>
+        {story.division==='agency' && <h2 className="story-label">دور سِمة</h2>}
+        <p className="ar-subheading">{story.body}</p>
+      </div>
+      {related && <a className="related-work" href={siteUrl(related.path)}>
+        <img src={siteUrl(related.item.image)} alt="" loading="lazy"/>
+        <span><small>شاهد أيضًا</small>{related.title}</span>
+        <ArrowRight size={18} className="rotate-180" aria-hidden="true"/>
+      </a>}
     </div>
     <div className="story-bar">
       <button onClick={contact}>ناقش مشروعاً مشابهاً</button>

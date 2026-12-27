@@ -5,16 +5,9 @@
 .world-name[data-docked=true] {--dock:1}
 .world-name[data-docked=false] {pointer-events:none}
 .world-name .world-mark {
-  pointer-events:none;position:absolute;width:3rem;height:1.875rem;
-  background:#fff;opacity:clamp(0, var(--dock,0) * 5 - 2.9, 1);
+  pointer-events:none;position:absolute;width:min(3rem,48px);height:auto;aspect-ratio:1;
+  background:#fff;opacity:clamp(0, (var(--dock,0) - .46) / .16, 1);
   transition:filter .25s;
-}
-/* Keep the padded agency SVG width-driven throughout the 3D handoff. */
-.world-name .world-mark:is([data-logo=agency],[data-logo=home]) {
-  height:auto;aspect-ratio:1208.5 / 1237.3;
-}
-.world-name .world-mark[data-logo=agency] {
-  opacity:clamp(0, (var(--dock,0) - .5) / .18, 1);
 }
 .world-name .world-mark[data-logo=home] {
   opacity:var(--home-mark-visible,var(--dock,0));
@@ -23,12 +16,15 @@
 .world-header.inner-header {position:sticky;z-index:30;direction:rtl}
 .world-mark {
   display:block;
-  mask:var(--world-logo) center / contain no-repeat;
+  mask-position:center;mask-size:contain;mask-repeat:no-repeat;
 }
-[data-world],.world-mark {--world-logo:url('../assets/logos/simah-agency.svg')}
-[data-world=studio],.world-mark[data-logo=studio] {--world-logo:url('../assets/logos/simah-studio.svg')}
-[data-world=training],.world-mark[data-logo=training] {--world-logo:url('../assets/logos/simah-training.svg')}
-[data-world=podcast],.world-mark[data-logo=podcast] {--world-logo:url('../assets/logos/simah-podcast.svg')}
+.world-name .world-mark:is([data-logo=studio],[data-logo=training],[data-logo=podcast]) {
+  width:clamp(30px,2.125rem,34px);
+}
+[data-world] {--world-logo:url('../assets/logos/simah-agency.svg')}
+[data-world=studio],[data-world-chapter=studio] {--world-logo:url('../assets/logos/simah-studio.svg')}
+[data-world=training],[data-world-chapter=training] {--world-logo:url('../assets/logos/simah-training.svg')}
+[data-world=podcast],[data-world-chapter=podcast] {--world-logo:url('../assets/logos/simah-podcast.svg')}
 .header-return {display:inline-flex;align-items:center;justify-content:center;width:2.75rem;min-height:2.75rem;color:#beb6c2}
 .header-return:hover {color:var(--link-gold)}
 .menu-back {min-height:44px;color:var(--link-gold);cursor:pointer}

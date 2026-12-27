@@ -15,7 +15,9 @@ export interface WorldSculptureHandle {
   group: THREE.Group;
   hitProxy: THREE.Mesh;
   serviceHitProxies: THREE.Mesh[];
-  lightLogo?: (hovered: boolean) => void;
+  logoWidth: number;
+  inkWidthRatio: number;
+  lightLogo?: (intensity: number) => void;
   setFocusState: (isFocused: boolean, isUniverse: boolean) => void;
   setServiceInteraction: (
     hoveredServiceId: string | null,

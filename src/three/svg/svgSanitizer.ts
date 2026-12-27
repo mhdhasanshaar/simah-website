@@ -7,6 +7,24 @@ export type LogoLayerRole =
   | 'wordmark'
   | 'wordmark_sub';
 
+// Square frames in the original artwork's coordinates. The header and the
+// departing 3D sculpture must keep exactly the same paths, including accents.
+type HeaderIcon = { viewBox: string; roles: LogoLayerRole[] };
+const agencyIcon: HeaderIcon = { viewBox: '0 14 1208.5 1208.5', roles: ['primary', 'secondary', 'accent'] };
+export const headerIcons: Record<BrandLogoKey, HeaderIcon> = {
+  core: agencyIcon,
+  agency: agencyIcon,
+  studio: { viewBox: '172 26 864 864', roles: ['primary', 'secondary', 'accent'] },
+  training: { viewBox: '732 358 522 522', roles: ['primary'] },
+  podcast: { viewBox: '826 445 350 350', roles: ['accent'] },
+};
+
+export function headerIconSvg(key: BrandLogoKey, source: string) {
+  const { viewBox, roles } = headerIcons[key];
+  const { elements } = sanitizeAndClassifySvg(key, source);
+  return buildLayerSvgMarkup(viewBox, elements.filter(element => roles.includes(element.role)));
+}
+
 export interface SvgPrimitiveElement {
   tag: 'path' | 'polygon' | 'rect';
   rawElement: string;

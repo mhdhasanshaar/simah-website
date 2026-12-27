@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   buildLayerSvgMarkup,
+  headerIconSvg,
   sanitizeAndClassifySvg,
 } from './svgSanitizer.ts';
 
@@ -14,6 +15,22 @@ function readLogo(filename: string): string {
 }
 
 describe('SIMAH SVG Sanitizer & Layer Classifier', () => {
+  it('retains only the symbol in each header, including the two horizontal logos', () => {
+    for (const id of ['agency', 'studio', 'training', 'podcast'] as const) {
+      const source = readLogo('simah-' + id + '.svg');
+      const icon = headerIconSvg(id, source);
+      const { elements } = sanitizeAndClassifySvg(id, source);
+      for (const element of elements) {
+        const keep = id === 'training' ? element.tag === 'polygon'
+          : id === 'podcast' ? element.fill.toUpperCase() === '#D7A132'
+          : !element.role.startsWith('wordmark');
+        assert.equal(icon.includes(element.rawElement), keep, id + ' ' + element.role);
+      }
+      const [, , width, height] = sanitizeAndClassifySvg(id, icon).viewBox.split(' ').map(Number);
+      assert.equal(width, height);
+      assert.match(icon, /<(path|polygon)\b/);
+    }
+  });
   it('strips duplicate Illustrator overlay paths from simah-agency.svg and splits core vs agency', () => {
     const raw = readLogo('simah-agency.svg');
     assert.ok(!raw.includes('i:aipgf'), 'Extracted SVG must not contain AI binary bloat');

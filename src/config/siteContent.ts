@@ -7,6 +7,7 @@ export type SectionId =
   | 'our-worlds'
   | 'our-services'
   | 'selected-works'
+  | 'social-designs'
   | 'photography'
   | 'director'
   | 'our-clients'

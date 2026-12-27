@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import {Box3, Vector3} from 'three';
 import {directorPage, pageFor} from '../config/pages';
 import {buildSubject,seatModel,sitting} from './subjects';
-import {seats,looks, orbit, planAngle, shotSize, subjects, wrap} from './setup';
+import {initial, seats, looks, orbit, planAngle, setupForLook, shotSize, subjects, wrap} from './setup';
+
+test('the director honours a preview choice without changing the default setup', () => {
+  for (const look of looks) {
+    const setup = setupForLook(look.id);
+    assert.equal(setup.lights, look.lights);
+    assert.equal(setup.background, look.background);
+    assert.deepEqual(setup.items, initial.items);
+  }
+  for (const id of [null, '', 'unknown']) assert.equal(setupForLook(id), initial);
+  assert.equal(initial.lights, looks[0].lights);
+});
 
 test('director route is separate from the photography portfolio',()=>{
   assert.equal(pageFor('/photography/director'),directorPage);

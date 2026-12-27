@@ -1,0 +1,95 @@
+.social-designs {
+  position:relative;
+  scroll-margin-top:3rem;
+  background:radial-gradient(ellipse 76% 50% at 46% 50%,#97258733,transparent);
+}
+.social-designs .gallery-intro {
+  position:relative;z-index:2;min-height:0;max-width:80rem;margin:auto;
+  padding:clamp(4rem,10svh,8rem) 2rem 0;background:none;pointer-events:none;
+}
+.social-designs .gallery-intro-copy {width:100%;align-items:flex-start;text-align:start;gap:.8rem}
+.social-designs .gallery-intro-copy h2 {font-size:clamp(2rem,3.7vw,3.35rem)}
+.social-designs .design-tools {pointer-events:auto}
+.design-tools,.design-tools button {display:flex;align-items:center;gap:.7rem}
+.design-tools button {min-height:44px;color:#f2ce8b}
+.design-tools button+button {width:44px;justify-content:center;color:#d6c8d9}
+.design-tools button:hover {color:white}
+.design-stage {
+  --gap:clamp(10px,1.1vw,22px);
+  --tile:max(16vw,18svh);
+  height:clamp(36rem,70vw,112svh);
+  margin-block:-6rem -6rem;
+  display:grid;place-items:center;overflow:clip;
+  perspective:max(1500px,145vw);
+  /* Offset the two fades so the posts never meet a common horizontal cut. */
+  mask-image:
+    linear-gradient(transparent,#0001 6%,#0006 13%,#000d 20%,black 26% 74%,#000d 80%,#0006 87%,#0001 94%,transparent),
+    radial-gradient(ellipse 86% 36% at 94% 0%,transparent 32%,#0001 48%,#0008 72%,black),
+    radial-gradient(ellipse 80% 33% at 13% 100%,transparent 24%,#0001 44%,#0008 72%,black);
+  mask-composite:intersect;
+  clip-path:inset(2px 0);
+  touch-action:pan-y pinch-zoom;
+}
+.design-stage::before,.design-stage::after {
+  content:"";position:absolute;inset-inline:0;height:33%;z-index:1;pointer-events:none;
+  backdrop-filter:blur(13px);
+  mask-image:linear-gradient(var(--edge),#000 26%,#000c 46%,#0003 70%,transparent 88%);
+}
+.design-stage::before {top:0;--edge:to bottom}
+.design-stage::after {bottom:0;--edge:to top}
+.design-plane {
+  position:absolute;display:flex;align-items:center;gap:var(--gap);
+  transform:translateZ(var(--depth,0px)) rotateX(calc(32deg + var(--lean-x,0deg))) rotateY(calc(13deg + var(--lean-y,0deg))) rotateZ(-18deg);
+  transition:transform .65s cubic-bezier(.2,.65,.25,1);
+}
+.design-lane {
+  position:relative;flex:none;width:var(--tile);display:flex;flex-direction:column;gap:var(--gap);
+  padding-bottom:var(--gap);
+  animation:design-drift 32s linear infinite paused;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .design-stage[data-visible=false] .design-plane {--depth:-480px}
+  .design-stage[data-visible=false] .design-lane {opacity:0;translate:0 7rem;pointer-events:none}
+  .design-stage[data-visible=false] .design-lane:nth-child(even) {translate:0 -7rem}
+  .design-stage[data-visible=true] .design-lane {
+    transition:opacity .85s ease-out var(--delay,0s),translate 1.25s cubic-bezier(.16,.78,.23,1) var(--delay,0s);
+  }
+  .design-lane:nth-child(3),.design-lane:nth-child(6) {--delay:.12s}
+  .design-lane:nth-child(2),.design-lane:nth-child(7) {--delay:.23s}
+  .social-designs .still-view[data-flight=true] figure {animation:none}
+  .social-designs .still-view[data-flight=true]::backdrop {animation-duration:.6s}
+  .social-designs .still-view[data-flight=true]:not([data-closing])> :is(button,div) {animation:design-controls .35s .28s both}
+  @keyframes design-controls {from{opacity:0}}
+  .social-designs .still-view[data-closing]::backdrop {animation:design-clear .48s ease both}
+  .social-designs .still-view[data-closing] :is(button,div) {opacity:0;transition:opacity .2s}
+  @keyframes design-clear {to{opacity:0}}
+}
+.design-stage[data-running=true] .design-lane {animation-play-state:running}
+.design-lane:nth-child(even) {animation-direction:reverse;animation-duration:36s;animation-delay:-5s}
+.design-lane:nth-child(4n+3) {animation-delay:-11s}
+.design-lane:nth-child(4n) {animation-delay:-20s}
+@keyframes design-drift {from{transform:translateY(-25%)} to{transform:translateY(25%)}}
+.design-lane button {
+  flex:none;width:100%;overflow:hidden;
+  border-radius:clamp(10px,1.4vw,28px) 4px;
+  box-shadow:0 0 0 1px #ffda9226,0 10px 30px #06030977;
+  transition:scale .28s,box-shadow .28s;
+}
+.design-lane img {width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media (hover:hover) {
+  .design-lane button:hover {scale:1.035;box-shadow:0 0 0 2px #f7d185,0 6px 26px #f4ac443b}
+}
+@media(max-width:700px) {
+  .social-designs .gallery-intro {padding-inline:1.25rem}
+  .design-stage {
+    --tile:max(32vw,16svh);height:clamp(30rem,150vw,80svh);perspective:1050px;
+    margin-block:-4rem -4rem;
+  }
+  .design-lane {animation-duration:49s}
+  .design-lane:nth-child(even) {animation-duration:54s}
+}
+@media(prefers-reduced-motion:reduce) {
+  .design-lane {animation:none}
+  .design-lane:nth-child(even) {transform:translateY(3%)}
+  .design-lane button,.design-plane {transition:none}
+}

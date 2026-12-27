@@ -5,6 +5,20 @@ import {stories,projectForVideo} from './projects';
 import {AGENCY_FILMS} from './selectedWorksData';
 import {pageFor} from './pages';
 import {agencyWorks,studioFilms} from './portfolio';
+import {agencyVideos} from './agencyVideos';
+
+test('أفلام الوكالة لها صفحات فريدة وروابط لأعمال مرتبطة صالحة',()=>{
+  assert.equal(new Set(agencyVideos.map(v=>v.id)).size,24);
+  for(const video of agencyVideos){
+    const story=projectForVideo(video.id);
+    assert.equal(story?.division,'agency');
+    assert.equal(story?.path,'/works/'+video.slug+'/');
+    assert.equal(story?.item.url,'https://www.youtube.com/watch?v='+video.id);
+  }
+  for(const s of stories.filter(s=>s.relatedPath)){
+    assert.ok(stories.some(other=>other!==s && other.path===s.relatedPath && other.division===s.division));
+  }
+});
 
 test('كل عمل له صفحة مستقلة وغلاف وتصنيف',()=>{
   assert.equal(stories.length,agencyWorks.length+studioFilms.length);

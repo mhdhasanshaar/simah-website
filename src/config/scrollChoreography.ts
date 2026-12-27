@@ -56,13 +56,16 @@ export function homeScrollStops(
   about: SectionBounds, numbers: SectionBounds, cards: SectionBounds[], worlds: SectionBounds,
   contactTop: number, end: number, height: number, stacked: boolean,
 ): ScrollStop[] {
-  const focus = height * (stacked ? 0.65 : 0.49);
+  // Keep the logo's stage free even when a long card wraps on a short phone.
+  const cardStop = (card: SectionBounds) => stacked
+    ? card.top - Math.min(.49 * height, Math.max(.43 * height, .65 * height - card.height / 2))
+    : card.top + card.height / 2 - (height < 540 ? height / 2 + 24 : .49 * height);
   const positions = [
     0,
     about.top + about.height / 2 - height * 0.5,
     numbers.top + numbers.height * 0.18 - height * 0.5,
     numbers.top + numbers.height * 0.86 - height * 0.5,
-    ...cards.map(card => card.top + card.height / 2 - focus),
+    ...cards.map(cardStop),
     worlds.top + worlds.height + height * 0.12,
     contactTop - height * 0.65,
     end,
@@ -153,6 +156,7 @@ export const SCROLL_CAMERA_KEYFRAMES: readonly ScrollCameraKeyFrame[] = [
 export interface InterpolatedScrollRig extends CameraPreset {
   world?: import('./universeData').DivisionId;
   heroBlend?: number;
+  aboutBlend?: number;
   chapterBlend?: number;
   agencyShift?: number;
   sceneDock?: number;
@@ -212,7 +216,7 @@ export function evaluateScrollCameraRig(
   }
 
   const stackedTarget = (frame: ScrollCameraKeyFrame) =>
-    frame.focusWorld && frame.focusWorld !== 'core'
+    frame.focusWorld
       ? WORLD_SPECS.find(world => world.id === frame.focusWorld)!.position
       : frame.target;
   const from = stackedTarget(start), to = stackedTarget(end);
@@ -223,6 +227,7 @@ export function evaluateScrollCameraRig(
       z: lerp(from.z, to.z, localT),
     },
     chapterBlend: smoothStep(0.32, 0.39, p) * (1 - smoothStep(0.65, 0.74, p)),
+    aboutBlend: smoothStep(0, .1, p) * (1 - smoothStep(.1, .19, p)),
     heroBlend: 1 - smoothStep(0, 0.095, p),
     position: {
       x: lerp(start.position.x, end.position.x, localT),

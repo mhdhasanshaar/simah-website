@@ -18,12 +18,13 @@ export interface InfiniteMenuProps {
   stretch?: number;
   inertia?: number;
   autoplay?: number;
+  frozen?: boolean;
   grayscale?: boolean;
   dim?: number;
   intro?: boolean;
   onUnavailable: () => void;
   onActiveChange?: (item: InfiniteMenuItem, index: number) => void;
-  onItemClick?: (item: InfiniteMenuItem, index: number) => void;
+  onItemClick?: (item: InfiniteMenuItem, index: number, bounds:()=>DOMRect) => void;
 }
 
 type Engine = { loadItems: (list: InfiniteMenuItem[]) => void; wake: () => void };
@@ -40,6 +41,7 @@ uniform float uRadius;
 uniform float uTileRadius;
 uniform vec4 uSpin;
 uniform float uStretch;
+uniform float uFloat;
 out vec2 vUv;
 out float vFront;
 flat out float vItem;
@@ -69,6 +71,7 @@ void main() {
   vec3 curved = normalize(center * uRadius + offset) * uRadius;
   vec3 world = mix(curved, center * uRadius + offset * 1.32, focus);
   gl_Position = uProjection * vec4(world.xy, world.z - uCamera, 1.0);
+  gl_Position.y += focus * uFloat * gl_Position.w;
   // Keep overlapping tiles on distinct depth planes during the orbit.
   gl_Position.z = -center.z * 0.9 * gl_Position.w;
   vUv = aCorner;
@@ -176,6 +179,7 @@ const InfiniteMenu = ({
   stretch = 0.6,
   inertia = 0.6,
   autoplay = 3,
+  frozen = false,
   grayscale = true,
   dim = 0.5,
   intro = true,
@@ -195,6 +199,7 @@ const InfiniteMenu = ({
     stretch: clamp(stretch, 0, 3),
     inertia: clamp(inertia, 0, 1),
     autoplay: Math.max(0, autoplay),
+    frozen,
     grayscale,
     dim: clamp(dim, 0, 1),
     intro,
@@ -231,6 +236,7 @@ const InfiniteMenu = ({
       'uTileRadius',
       'uSpin',
       'uStretch',
+      'uFloat',
       'uAtlas',
       'uCells',
       'uInset',
@@ -466,8 +472,10 @@ const InfiniteMenu = ({
       return best;
     };
 
+    let travel = 0;
     const goTo = (index: number) => {
       if (index < 0) return;
+      travel = 0;
       state.target = index;
       state.speed = 0;
       state.idle = 0;
@@ -500,13 +508,27 @@ const InfiniteMenu = ({
       return best;
     };
 
+    let floatY=0;
+    // Match the vertex shader's projection, including the front tile's lift.
+    const projectedBounds = (index:number) => {
+      const rect=canvas.getBoundingClientRect();
+      const [x,y,z]=rotate(state.orientation,state.tiles[index]);
+      const scale=rect.height/(2*Math.tan(FOV/2)*(state.camera-z*RADIUS));
+      const focus=clamp((z-.964)/.036,0,1);
+      const lift=focus*focus*(3-2*focus);
+      const radius=tileRadius()*scale*(.5+.5*z)*(1+.32*lift);
+      const [w,h]=sizes[state.assign[index]] ?? [1,1];
+      const cx=rect.left+rect.width/2+x*RADIUS*scale;
+      const cy=rect.top+rect.height*(1-floatY*lift)/2-y*RADIUS*scale;
+      return new DOMRect(cx-radius*w,cy-radius*h,2*radius*w,2*radius*h);
+    };
     const activate = (index: number) => {
       const list = itemsRef.current;
       if (!list.length) return;
       const itemIndex = (state.assign[index] ?? 0) % list.length;
       const item = list[itemIndex];
       const handler = callbacksRef.current.onItemClick;
-      if (handler) handler(item, itemIndex);
+      if (handler) handler(item, itemIndex,()=>projectedBounds(index));
       else if (item?.link) window.open(item.link, item.link.startsWith('http') ? '_blank' : '_self', 'noopener');
     };
 
@@ -524,6 +546,7 @@ const InfiniteMenu = ({
       raf = 0;
       if (!alive || !visible) return;
       const s = settingsRef.current;
+      if(s.frozen){last=0;return}
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
       layout();
@@ -563,7 +586,15 @@ const InfiniteMenu = ({
         const pull = clamp(1 - state.speed / 1.4, 0, 1);
         if (angle > 0.0002 && pull > 0) {
           const axis = cross(current, FRONT);
-          const step = reduce ? angle : angle * (1 - Math.exp(-dt * (state.target >= 0 ? 6 : 8))) * pull;
+          let fraction = 1 - Math.exp(-dt * 8);
+          if (state.target >= 0) {
+            // Advance along the remaining arc with zero velocity at both ends.
+            const ease = (t:number) => t*t*t*(10+t*(6*t-15));
+            const previous = ease(travel);
+            travel = Math.min(1,travel + dt / .92);
+            fraction = travel === 1 ? 1 : (ease(travel)-previous)/(1-previous);
+          }
+          const step = reduce ? angle : angle * fraction * pull;
           if (Math.hypot(axis[0], axis[1], axis[2]) > 1e-6) {
             state.orientation = quatNormalize(quatMultiply(quatAxisAngle(normalize(axis), step), state.orientation));
           }
@@ -580,7 +611,7 @@ const InfiniteMenu = ({
       if (!moving) report();
 
       const rest = restDistance();
-      const pullAmount = clamp(drag.active ? 1 : state.speed / 2.2, 0, 1);
+      const pullAmount = clamp(drag.active && drag.moved >= 6 ? 1 : state.speed / 2.2, 0, 1);
       const target = rest + s.pullBack * pullAmount * RADIUS * 1.25 + (1 - state.reveal) * RADIUS * 1.5;
       if (!state.camera) state.camera = target + RADIUS;
       state.camera = reduce ? rest : state.camera + (target - state.camera) * (1 - Math.exp(-dt * 4.5));
@@ -596,7 +627,8 @@ const InfiniteMenu = ({
         state.idle = 0;
       }
 
-      render();
+      const floating = !reduce && s.autoplay > 0 && state.started;
+      render(floating ? .009 * Math.sin(now * .00073) : 0);
 
       const busy =
         moving ||
@@ -607,7 +639,8 @@ const InfiniteMenu = ({
       if (busy) raf = requestAnimationFrame(frame);
       else {
         last = 0;
-        if (state.idle) {
+        if (floating) timer = window.setTimeout(wake, 36);
+        else if (state.idle) {
           clearTimeout(timer);
           timer = window.setTimeout(wake, Math.max(16, s.autoplay * 1000 - (now - state.idle)));
         }
@@ -659,7 +692,8 @@ const InfiniteMenu = ({
       }
     };
 
-    const render = () => {
+    const render = (floatOffset=0) => {
+      floatY=floatOffset;
       const s = settingsRef.current;
       const aspect = state.width / state.height;
       const f = 1 / Math.tan(FOV / 2);
@@ -699,6 +733,7 @@ const InfiniteMenu = ({
       gl.uniform1f(uniforms.uTileRadius, tileRadius());
       gl.uniform4f(uniforms.uSpin, state.axis[0], state.axis[1], state.axis[2], reduce ? 0 : state.speed);
       gl.uniform1f(uniforms.uStretch, s.stretch);
+      gl.uniform1f(uniforms.uFloat, floatOffset);
       gl.uniform1f(uniforms.uCells, atlas.cells);
       gl.uniform1f(uniforms.uInset, 0.5 / atlas.cell);
       gl.uniform1f(uniforms.uRoundness, s.roundness);
@@ -720,10 +755,15 @@ const InfiniteMenu = ({
       raf = requestAnimationFrame(frame);
     };
 
+    let pressedTile = -1;
+    let tapped = false;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      tapped = false;
+      if (!event.isPrimary || event.button !== 0) return;
+      pressedTile = pick(event.clientX,event.clientY);
+      state.idle = 0;
       canvas.setPointerCapture?.(event.pointerId);
-      drag.active = true;
+      drag.active = false;
       drag.id = event.pointerId;
       drag.x = event.clientX;
       drag.y = event.clientY;
@@ -731,14 +771,21 @@ const InfiniteMenu = ({
       drag.dy = 0;
       drag.moved = 0;
       drag.start = performance.now();
-      state.target = -1;
-      wake();
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!drag.active || event.pointerId !== drag.id) return;
+      if (!canvas.hasPointerCapture(event.pointerId) || event.pointerId !== drag.id) {
+        if (event.pointerType === 'mouse') {
+          state.hovered = pick(event.clientX,event.clientY) === state.front;
+          if (state.hovered) state.idle = 0;
+        }
+        return;
+      }
       const dx = event.clientX - drag.x;
       const dy = event.clientY - drag.y;
+      if (!drag.active && Math.hypot(dx,dy)<6) return;
+      drag.active = true;
+      state.target = -1;
       drag.x = event.clientX;
       drag.y = event.clientY;
       drag.dx += dx;
@@ -748,14 +795,25 @@ const InfiniteMenu = ({
     };
 
     const onPointerUp = (event: PointerEvent) => {
-      if (!drag.active || event.pointerId !== drag.id) return;
+      if (event.pointerId !== drag.id) return;
       drag.active = false;
       canvas.releasePointerCapture?.(event.pointerId);
-      if (event.type === "pointerup" && drag.moved < 6 && performance.now() - drag.start < 450) {
-        const index = pick(event.clientX, event.clientY);
-        if (index >= 0 && index === state.front) activate(index);
-        else if (index >= 0) goTo(index);
-      }
+      tapped = event.type === 'pointerup' && drag.moved < 6 && performance.now() - drag.start < 450;
+      wake();
+    };
+
+    // Opening on pointerup lets a phone deliver the same tap's click to the
+    // newly mounted backdrop. Complete the gesture on the canvas instead.
+    const onClick = (event: MouseEvent) => {
+      if (!tapped) return;
+      tapped = false;
+      const index = pressedTile >= 0 ? pressedTile : pick(event.clientX, event.clientY);
+      const rect = canvas.getBoundingClientRect();
+      const central = Math.hypot(event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2)
+        < Math.min(rect.width,rect.height)*.12;
+      if (central && state.moving && index < 0) activate(nearest());
+      else if (index >= 0 && (central || index === state.front || index === nearest())) activate(index);
+      else if (index >= 0) goTo(index);
       wake();
     };
 
@@ -775,19 +833,14 @@ const InfiniteMenu = ({
       }
     };
 
-    const onEnter = () => {
-      state.hovered = true;
-      state.idle = 0;
-      clearTimeout(timer);
-    };
     const onLeave = () => {
       state.hovered = false;
       wake();
     };
     const onFocusIn = () => {
-      state.focused = true;
+      state.focused = root.matches(':focus-visible');
       state.idle = 0;
-      clearTimeout(timer);
+      wake();
     };
     const onFocusOut = (event: FocusEvent) => {
       if (root.contains(event.relatedTarget as Node | null)) return;
@@ -811,9 +864,9 @@ const InfiniteMenu = ({
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('click', onClick);
     canvas.addEventListener('pointercancel', onPointerUp);
     root.addEventListener('keydown', onKeyDown);
-    root.addEventListener('pointerenter', onEnter);
     root.addEventListener('pointerleave', onLeave);
     root.addEventListener('focusin', onFocusIn);
     root.addEventListener('focusout', onFocusOut);
@@ -840,9 +893,9 @@ const InfiniteMenu = ({
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('click', onClick);
       canvas.removeEventListener('pointercancel', onPointerUp);
       root.removeEventListener('keydown', onKeyDown);
-      root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', onFocusOut);

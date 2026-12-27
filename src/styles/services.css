@@ -9,7 +9,7 @@
 [data-world=studio] main .studio-services {
   isolation:isolate;
   padding-inline:max(6vw,(100vw - 80rem)/2);
-  background:radial-gradient(ellipse at 55% 60%,#81266442,transparent 72%);
+  background:radial-gradient(ellipse 78% 50% at 55% 50%,#81266442,transparent);
 }
 .studio-services .section-stars {overflow:hidden;z-index:-1}
 .studio-services h2 {
