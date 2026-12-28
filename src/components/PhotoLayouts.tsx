@@ -18,7 +18,7 @@ function Bento({items,open}:Pick<Props,'items'|'open'>){
     columns.push(pair?[i,i+1]:[i]);
     if(pair)i++;
   }
-  return <div className="photo-bento">
+  return <div className="photo-bento" data-columns={columns.length}>
     {columns.map(indices=>{
       const ratio=items[indices[0]].ratio/indices.length;
       return <div key={indices[0]} style={{flexGrow:ratio,flexBasis:`calc((var(--row) - ${indices.length===2?'var(--gap)':'0px'}) * ${ratio})`}}>

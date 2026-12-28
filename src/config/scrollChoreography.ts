@@ -52,6 +52,20 @@ export interface ScrollStop { y: number; progress: number }
 
 interface SectionBounds { top: number; height: number }
 
+// Move beside the agency card first, then rise into the header. The same
+// curve applies if the user scrolls before the lower sections have mounted.
+export function agencyStageAtScroll(distance: number, span: number, height: number) {
+  if (span <= 0 || height <= 0) return 0;
+  const clamp = (t: number) => Math.max(0, Math.min(1, t));
+  const dock = Math.min(height * .82, span * .52);
+  const dockStart = span - dock;
+  const crossing = Math.min(height * .72, dockStart * .86);
+  const stage = .8 * clamp(distance / crossing)
+    + .2 * clamp((distance - crossing) / (dockStart - crossing))
+    + clamp((distance - dockStart) / dock);
+  return Math.round(stage * 500) / 500;
+}
+
 export function homeScrollStops(
   about: SectionBounds, numbers: SectionBounds, cards: SectionBounds[], worlds: SectionBounds,
   contactTop: number, end: number, height: number, stacked: boolean,

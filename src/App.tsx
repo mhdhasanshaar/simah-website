@@ -11,6 +11,7 @@ import { ClientTestimonialsSection } from './components/ClientTestimonialsSectio
 import { FaqSection } from './components/FaqSection';
 import './styles/hero.css';
 import { WorldHero, WorldAbout, DirectorSection, Method } from './components/WorldPage';
+import { WorldSections } from './components/WorldSections';
 import { worlds, worldAt } from './config/pages';
 import { SectionOrder } from './components/SectionLabel';
 import { InspectionHud } from './components/InspectionHud';
@@ -124,6 +125,23 @@ function Site() {
       (path === divisionPages.studio.path ? 'studio' : path === divisionPages.agency.path ? 'agency' : null);
   });
   const base = world ? worlds[world].path : '/';
+  const [preparing, setPreparing] = useState(false);
+  const finishSections = useCallback(() => setPreparing(false), []);
+  useEffect(() => {
+    if (!preparing) return;
+    // Native hash links and keyboard jumps need their targets synchronously.
+    const controller = new AbortController();
+    const options = {signal: controller.signal, capture: true};
+    const finish = () => flushSync(finishSections);
+    window.addEventListener('click', event => {
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) finish();
+    }, options);
+    window.addEventListener('keydown', event => {
+      if (['End', 'PageDown', 'Tab', ' '].includes(event.key)) finish();
+    }, options);
+    window.addEventListener('hashchange', finish, options);
+    return () => controller.abort();
+  }, [preparing, finishSections]);
   const [landing,setLanding] = useState(() => ({hash:location.hash,y:undefined as number|undefined}));
   useLayoutEffect(()=>{
     const section = document.getElementById(landing.hash.slice(1));
@@ -252,6 +270,7 @@ function Site() {
   const { scrollProgress, agencyStage, sceneDepth, activeSection, galleryBlend, galleryProgress } =
     useScrollChoreography({
       rootRef: siteRootRef,
+      preparing,
       locale,
       inspectMode,
       galleryRefreshKey: base + (flatGallery || !motionEnabled ? 'flat' : '3d'),
@@ -396,6 +415,7 @@ function Site() {
     setBriefDivision(next??'all');
     setBriefServiceId(null);
     setReferenceWork('');
+    setPreparing(next !== world && !hash);
     setWorld(next);
     setLanding({hash,y:undefined});
   },[base,world,isOverlayOpen]);
@@ -434,6 +454,7 @@ function Site() {
       goWorld(destination, anchor);
       return;
     }
+    if (preparing && anchor !== 'hero') flushSync(finishSections);
     const target = document.getElementById(anchor);
     if (!target) return;
     history.replaceState({...history.state, worldScroll: undefined}, '', siteUrl(base + '#' + anchor));
@@ -463,7 +484,7 @@ function Site() {
     for (const event of ['wheel','touchstart','pointerdown','keydown','popstate','hashchange']) {
       window.addEventListener(event, () => tween.kill(), {signal:listeners.signal, passive:true});
     }
-  }, [world, isOverlayOpen, goWorld, base, motionEnabled]);
+  }, [world, isOverlayOpen, goWorld, base, motionEnabled, preparing, finishSections]);
 
   const handleSelectServiceFromAnywhere = useCallback(
     (serviceId: string, divisionId: DivisionId) => {
@@ -637,6 +658,7 @@ function Site() {
     const syncRouteFromLocation = () => {
       const nextWorld = worldAt(sitePath());
       if ((nextWorld || sitePath()==='/') && !isOverlayOpen && nextWorld!==world) {
+        setPreparing(!location.hash && !history.state?.worldScroll);
         setWorld(nextWorld);
         setInspectMode(false);
         setBriefDivision(nextWorld??'all');
@@ -778,6 +800,7 @@ function Site() {
       {/* Persistent 3D Universe & Creative Exhibition Stage */}
       <Suspense fallback={null}>
       <UniverseViewport
+        preparing={preparing}
         paused={isOverlayOpen || Boolean(activeModalWork)}
         onUnavailable={setFlatGallery}
         activeTarget={activeTarget}
@@ -835,23 +858,23 @@ function Site() {
       >
         <SiteHeader key={world ?? 'home'} world={world} docked={(scrollRig.sceneDock ?? 0) >= .6}/>
         <SectionOrder.Provider value={world==='agency'?'01,04,03,05,06,07,08,09,10':world==='studio'?'04,03,06,01,director,09,10':world?'01,02,09,10':'01,02,03,07,08,09,10'}>
-        <main key={world??'home'} className="pointer-events-none">
+        <main key={world??'home'} className="pointer-events-none" aria-busy={preparing}>
           <WorldHero id={world} go={goWorld} onPreview={setPreviewWorld}
             highlighted={hoveredWorld === 'core' ? null : hoveredWorld}/>
+          <WorldSections preparing={preparing} finish={finishSections}>
           {!world && <OrbitLink />}
           {world==='agency' ? <WhoWeAreSection locale={locale} onDiscoverBrand={()=>handleNavigateSection('lets-create')}/> : world!=='studio' && <WorldAbout id={world}/>}
+          {!world && <><OrbitLink reverse />
+            <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} /></>}
           {!world && <>
-            <OrbitLink reverse />
-            <SimahInNumbersSection onOpenClients={handleOpenClientsPage} locale={locale} />
             <OrbitLink />
             <OurWorldsSection locale={locale} activeDivision={scrollRig.focusWorld === 'core' ? null : scrollRig.focusWorld}
               onServices={goWorld}/>
           </>}
           {world === 'agency' && <OrbitLink reverse />}
-          {(world==='agency'||world==='studio') && <>
-            <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>
-            <Method division={world}/>
-          </>}
+          {(world==='agency'||world==='studio') &&
+            <OurServicesSection division={world} locale={locale} onOpenServiceRoute={handleOpenServiceRoute}/>}
+          {(world==='agency'||world==='studio') && <Method division={world}/>}
           {world==='agency' && <>
           <OrbitLink />
           <SelectedWorksSection
@@ -877,8 +900,8 @@ function Site() {
             onInspectWorld={(div) => handleEnterInspectMode(div)}
             onStartBriefForDivision={handleStartBriefForDivision}
           />
-          <SocialDesigns motion={motionEnabled}/>
           </>}
+          {world==='agency' && <SocialDesigns motion={motionEnabled}/>}
           {world==='studio' && <StudioSection open={() => handleOpenWorksArchive("studio")} />}
           {world==='studio' && <><WorldAbout id={world}/><DirectorSection/></>}
           {(world==='training'||world==='podcast') &&
@@ -894,13 +917,11 @@ function Site() {
             locale={locale}
             onOpenClientsPage={handleOpenClientsPage}
           />
-
-          <ClientTestimonialsSection
+          </>}
+          {(!world || world==='agency') && <ClientTestimonialsSection
             locale={locale}
             onExploreRelatedWork={handleOpenWorksArchive}
-          />
-
-          </>}
+          />}
           <FaqSection world={world}
             locale={locale}
             onNavigateContact={() => handleNavigateSection('lets-create')}
@@ -920,6 +941,7 @@ function Site() {
             onOpenInfoPage={handleOpenInfoPage}
             onOpenServiceRoute={handleOpenServiceRoute}
           />
+          </WorldSections>
         </main>
         </SectionOrder.Provider>
       </div>

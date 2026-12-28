@@ -9,7 +9,7 @@
   to {background-position:100% center}
 }
 @media (prefers-reduced-motion:no-preference) {
-  .simah-focus-pending {opacity:0}
+  .simah-focus-pending, [data-reveal-pending]:not(:focus-within) {opacity:0}
   .hero-message h1, .hero-intro, .simah-focus-in,
   [data-active-view] h1:not([data-reveal-lines]), [data-active-view] h1 + p {
     animation:simah-focus .72s cubic-bezier(.22,.7,.25,1) backwards;

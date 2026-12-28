@@ -71,31 +71,33 @@ export function AboutCopy({text, title = false}: {text: string; title?: boolean}
   const [lines,setLines] = useState([text]);
   useLayoutEffect(() => {
     const el = root.current!;
-    const probe = document.createElement('span');
-    probe.style.cssText = 'position:fixed;visibility:hidden;white-space:pre;width:max-content;inset:0 auto auto 0';
-    el.appendChild(probe);
-    const measure = (str: string) => {
-      probe.textContent = str;
-      return parseFloat(getComputedStyle(probe).width);
-    };
+    // Balancing and stretching try dozens of Arabic joins. Shape them in the
+    // same font without rewriting a DOM node and forcing layout for each one.
+    const canvas = document.createElement('canvas').getContext('2d');
+    if (!canvas) return;
+    canvas.direction = 'rtl';
+    const measure = (str: string) => canvas.measureText(str).width;
     let last = 0;
     const layout = () => {
       const width = el.clientWidth;
       if (!el.isConnected || !width || width === last) return;
       last = width;
+      const style = getComputedStyle(el);
+      canvas.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
       const parts = title ? text.replace('.. ', '..\n').split('\n') : balance(text,width - 3,measure);
       const target = title ? Math.min(width - 2, Math.max(...parts.map(measure))) : width - 4;
       const output = parts.map((line, i) =>
         !title && i === parts.length - 1 ? line : stretch(line, target, measure, title)
       );
-      probe.textContent = '';
       setLines(output);
     };
     const observer = new ResizeObserver(layout);
     observer.observe(el);
     layout();
-    document.fonts.ready.then(() => { if (probe.isConnected) { last = 0; layout(); } });
-    return () => { observer.disconnect(); probe.remove(); };
+    if (document.fonts.status === 'loading') {
+      document.fonts.ready.then(() => { if (el.isConnected) { last = 0; layout(); } });
+    }
+    return () => observer.disconnect();
   },[text,title]);
   return (
     <Tag ref={root} dir="rtl" data-reveal={title ? 'headline' : 'body'}

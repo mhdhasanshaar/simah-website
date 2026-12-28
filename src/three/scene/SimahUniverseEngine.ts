@@ -160,6 +160,7 @@ export class SimahUniverseEngine {
   private readonly floor: ReturnType<typeof createSpectralFloor>;
   private floorReveal = 1;
   private readonly pointer = new THREE.Vector2();
+  private readonly viewport = new THREE.Vector2();
   private readonly projected = new THREE.Vector3();
   private pointerActive = false;
   private readonly reactions = new Map<WorldSculptureHandle, THREE.Vector3>();
@@ -302,11 +303,11 @@ export class SimahUniverseEngine {
 
 
     // Build monumental SIMAH Core + 4 frameless sculpted divisions + subtle meridians
-    const coreWorld = buildSimahCore(this.materials);
-    const divisionWorlds = buildAllDivisionWorlds(this.materials);
+    const compact = this.isSoftwareGl || navigator.hardwareConcurrency <= 4;
+    const coreWorld = buildSimahCore(this.materials, compact);
+    const divisionWorlds = buildAllDivisionWorlds(this.materials, compact);
     this.worlds = [coreWorld, ...divisionWorlds];
-    this.floor = createSpectralFloor(this.universeGroup, this.worlds,
-      this.isSoftwareGl || navigator.hardwareConcurrency <= 4);
+    this.floor = createSpectralFloor(this.universeGroup, this.worlds, compact);
 
     for (const w of this.worlds) {
       this.reactions.set(w, new THREE.Vector3());
@@ -438,6 +439,11 @@ export class SimahUniverseEngine {
     }
   }
 
+  public refreshPageLayout() {
+    this.heroLayout = this.measureHero();
+    this.galleryFrame = this.container.closest('[data-world=agency]')?.querySelector('[data-gallery-frame]') ?? null;
+  }
+
   private measureHero() {
     const root = this.container.closest('[data-world]');
     const copy = root?.querySelector<HTMLElement>('#hero .hero-message') ?? null;
@@ -505,10 +511,7 @@ export class SimahUniverseEngine {
     this.galleryProgress = Math.max(0, Math.min(1, state.galleryProgress));
 
     if (state.itemsChanged) {
-      const aspect = Math.max(
-        this.container.clientWidth / Math.max(this.container.clientHeight, 1),
-        0.42,
-      );
+      const aspect = Math.max(this.camera.aspect, .42);
       this.galleryExhibition.setItems(state.items, aspect);
     }
     if (!this.galleryFrame?.isConnected) {
@@ -532,10 +535,7 @@ export class SimahUniverseEngine {
     const rig = this.latestScrollRig;
     if (!rig) return;
 
-    const aspect = Math.max(
-      this.container.clientWidth / Math.max(this.container.clientHeight, 1),
-      0.42,
-    );
+    const aspect = Math.max(this.camera.aspect, .42);
     const galleryRig = computeGalleryCameraRig(
       this.galleryProgress,
       this.galleryExhibition.getLayout(),
@@ -572,8 +572,8 @@ export class SimahUniverseEngine {
     // foreground stars pass faster than distant stars during the descent.
     if (depth > .42 && depth < 1 && this.galleryProgress === 0) {
       const layout = this.galleryExhibition.getLayout();
-      const framing = this.galleryFrame?.offsetHeight || this.container.clientHeight * .6;
-      const fov = computeGalleryCameraFov(this.camera.aspect, framing / this.container.clientHeight, layout, 0);
+      const framing = this.galleryFrame?.offsetHeight || this.viewport.height * .6;
+      const fov = computeGalleryCameraFov(this.camera.aspect, framing / this.viewport.height, layout, 0);
       const span = 2 * layout.corridorStartZ * Math.tan(THREE.MathUtils.degToRad(fov / 2));
       const rise = .9 * span * THREE.MathUtils.smoothstep(depth, .42, .84) * (1 - this.targetGalleryBlend) ** 1.4;
       this.desiredCamPos.y += rise;
@@ -944,6 +944,9 @@ export class SimahUniverseEngine {
   };
 
   private resizeBuffer(w: number, h: number): boolean {
+    // The ResizeObserver owns these CSS-pixel dimensions. Reading clientHeight
+    // in the animation loop would force layout as each section is inserted.
+    this.viewport.set(w, h);
     const compact = Math.min(w, h) < 600 || navigator.hardwareConcurrency <= 4;
     const pixels = this.isSoftwareGl ? 950000 : compact ? 1550000 : 3600000;
     const ratio = Math.min(window.devicePixelRatio, this.isSoftwareGl ? 1 : 1.8, Math.sqrt(pixels / (w*h)));
@@ -1054,12 +1057,12 @@ export class SimahUniverseEngine {
     );
 
     // Fit the whole artwork in the space between the navigation and caption.
-    const available = this.galleryFrame?.offsetHeight || this.container.clientHeight;
-    const fov = computeGalleryCameraFov(
-      this.camera.aspect, available / this.container.clientHeight,
+    const view = this.galleryView;
+    const fov = view > 0 ? computeGalleryCameraFov(
+      this.camera.aspect, (this.galleryFrame?.offsetHeight || this.viewport.height) / this.viewport.height,
       this.galleryExhibition.getLayout(), this.lensProgress,
-    );
-    const targetFov = THREE.MathUtils.lerp(HERO_FOV, fov, this.galleryView);
+    ) : HERO_FOV;
+    const targetFov = THREE.MathUtils.lerp(HERO_FOV, fov, view);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = targetFov;
       this.camera.updateProjectionMatrix();
@@ -1135,7 +1138,7 @@ export class SimahUniverseEngine {
     this.openingBlend = this.motionEnabled ? THREE.MathUtils.damp(this.openingBlend, target, 8, dt) : target;
     if (Math.abs(this.openingBlend - target) < 0.0001) this.openingBlend = target;
     const blend = this.openingBlend;
-    const { clientWidth: width, clientHeight: height } = this.container;
+    const { width, height } = this.viewport;
     if (!width || !height) return;
     const portrait = this.inspectModeEnabled && this.focusTarget === 'universe' && width < height;
     this.portraitOverview = this.motionEnabled ? THREE.MathUtils.damp(this.portraitOverview, Number(portrait), 8, dt) : Number(portrait);
@@ -1161,7 +1164,7 @@ export class SimahUniverseEngine {
       + layout.chapters.offsetX * this.chapterBlend + layout.chapters.coreOffsetX * this.aboutBlend;
     const lift = this.motionEnabled ? .065 * Math.sin(Math.PI * agencyShift) : 0;
     const openingY = layout.chapters.offsetY * this.chapterBlend + blend * (height * lift + layout.offsetY * (1 - agencyShift));
-    const frame = this.inspectModeEnabled ? null : this.galleryFrame;
+    const frame = !this.inspectModeEnabled && this.galleryView > 0 ? this.galleryFrame : null;
     const galleryY = frame ? (height - frame.offsetHeight) * .5 - frame.offsetTop : 0;
     const after = this.latestScrollRig?.sceneDepth ?? 0;
     const exit = !this.inspectModeEnabled && this.galleryProgress === 1
@@ -1325,8 +1328,8 @@ export class SimahUniverseEngine {
       if (this.conduits.group.visible) this.conduits.update(this.elapsedSeconds, this.motionEnabled);
       // Project hovered diamond badge bottom vertex into 2D screen space for the frosted-glass pill
       if (this.hoveredServiceId) {
-        const vw = this.container.clientWidth;
-        const vh = this.container.clientHeight;
+        const vw = this.viewport.width;
+        const vh = this.viewport.height;
         let projection: HoveredServiceProjection | null = null;
         for (const w of this.worlds) {
           const hit = w.getHoveredServiceProjection?.(this.camera, vw, vh);

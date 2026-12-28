@@ -4,7 +4,6 @@
 }
 .simah-menu-trigger:hover {color:#f6cf78}
 html:has(.simah-menu[open]) {scrollbar-gutter:stable;overflow:hidden}
-body:has(.simah-menu[open]) [data-testid=simah-crystal-cursor] {visibility:hidden}
 .simah-menu-trigger[aria-expanded=true] {visibility:hidden}
 .simah-menu {
   pointer-events:auto;font-size:1rem;text-align:start;

@@ -1,15 +1,17 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { exhibitionProgress } from '../config/selectedWorksData';
 import { SectionId } from '../config/siteContent';
-import { homeScrollStops, progressAtScroll, WORLD_ROUTE, type ScrollStop } from '../config/scrollChoreography';
+import { agencyStageAtScroll, homeScrollStops, progressAtScroll, WORLD_ROUTE, SCROLL_CAMERA_KEYFRAMES, type ScrollStop } from '../config/scrollChoreography';
 import { Locale } from '../config/universeData';
+import { whenNearViewport } from './whenNearViewport';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface UseScrollChoreographyOptions {
   rootRef: React.RefObject<HTMLElement | null>;
+  preparing: boolean;
   locale: Locale;
   inspectMode: boolean;
   galleryRefreshKey?: string;
@@ -17,6 +19,7 @@ interface UseScrollChoreographyOptions {
 
 export function useScrollChoreography({
   rootRef,
+  preparing,
   locale,
   inspectMode,
   galleryRefreshKey = 'all',
@@ -27,14 +30,17 @@ export function useScrollChoreography({
   const [sceneDepth, setSceneDepth] = useState(0);
   const [galleryBlend, setGalleryBlend] = useState(0);
   const [galleryProgress, setGalleryProgress] = useState(0);
+  const entering = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    const main = root.querySelector('main');
 
     setGalleryBlend(0);
     setGalleryProgress(0);
     setSceneDepth(0);
+    setAgencyStage(null);
     if (window.scrollY < 2) {
       setActiveSection('hero');
       setScrollProgress(0);
@@ -42,6 +48,41 @@ export function useScrollChoreography({
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (preparing && main) {
+      entering.current = main;
+      // Follow an immediate swipe with the same hero curve. The full scroll
+      // map needs the heights of the remaining sections and takes over below.
+      const trackEntry = () => {
+        const y = window.scrollY;
+        const height = window.innerHeight;
+        const hero = main.querySelector<HTMLElement>('#hero');
+        const about = main.querySelector<HTMLElement>('#who-we-are');
+        const heroHeight = hero?.offsetHeight || height;
+        if (root.dataset.world === 'home') {
+          const stop = heroHeight + ((about?.offsetHeight ?? height) - height) * .5;
+          setScrollProgress(prefersReducedMotion ? 0 : SCROLL_CAMERA_KEYFRAMES[1].progress * Math.min(1, y / Math.max(1, stop)));
+        } else {
+          setScrollProgress(Math.min(1, y / Math.max(1, heroHeight - height * .4)));
+          if (root.dataset.world === 'agency' && window.innerWidth >= 1024) {
+            setAgencyStage(agencyStageAtScroll(y - heroHeight + height * .9, (about?.offsetHeight ?? height) + height * .65, height));
+          }
+        }
+      };
+      window.addEventListener('scroll', trackEntry, {passive: true});
+      return () => window.removeEventListener('scroll', trackEntry);
+    }
+
+    // Do not hide and replay a section the visitor has already scrolled into.
+    const alreadyVisible = new Set<Element>();
+    if (main && main === entering.current && window.scrollY > 0) {
+      for (const section of main.querySelectorAll(':scope > section')) {
+        const rect = section.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) alreadyVisible.add(section);
+      }
+    }
+    entering.current = null;
+    const wasVisible = (el: Element) => alreadyVisible.size > 0 && alreadyVisible.has(el.closest('main > section')!);
 
     const revealObservers: IntersectionObserver[] = [];
     const revealCleanups: Array<() => void> = [];
@@ -111,17 +152,7 @@ export function useScrollChoreography({
             setAgencyStage(null);
             return;
           }
-          const height = window.innerHeight;
-          const distance = trigger.scroll() - trigger.start;
-          const span = trigger.end - trigger.start;
-          const dock = Math.min(height * .82, span * .52);
-          const dockStart = span - dock;
-          const crossing = Math.min(height * .72, dockStart * .86);
-          // Keep the sculpture beside the copy until the bottom of the card is visible.
-          const stage = .8 * gsap.utils.clamp(0, 1, distance / crossing)
-            + .2 * gsap.utils.clamp(0, 1, (distance - crossing) / (dockStart - crossing))
-            + gsap.utils.clamp(0, 1, (distance - dockStart) / dock);
-          setAgencyStage(Math.round(stage * 500) / 500);
+          setAgencyStage(agencyStageAtScroll(trigger.scroll() - trigger.start, trigger.end - trigger.start, window.innerHeight));
         };
         ScrollTrigger.create({
           trigger: about,
@@ -164,22 +195,30 @@ export function useScrollChoreography({
         });
       }
 
-      // Active section tracker for top navigation underline
+      // One set of bounds for the navigation and lower blur, measured together.
       const sections = gsap.utils.toArray<HTMLElement>('[data-section]', root);
-      for (const sec of sections) {
-        const secId = sec.dataset.section as SectionId | undefined;
-        if (!secId) continue;
-        ScrollTrigger.create({
-          trigger: sec,
-          start: 'top 45%',
-          end: 'bottom 45%',
-          onEnter: () => setActiveSection(secId),
-          onEnterBack: () => setActiveSection(secId),
-          onRefresh: self => {
-            if (self.isActive) setActiveSection(secId);
-          },
-        });
-      }
+      let bounds: {id: SectionId; start: number; end: number}[] = [];
+      let current: SectionId | undefined;
+      const trackSection = (trigger: ScrollTrigger) => {
+        const y = trigger.scroll();
+        const match = bounds.find(section => section.start <= y && section.end > y);
+        if (match && current !== match.id) {
+          current = match.id;
+          setActiveSection(current);
+        }
+      };
+      ScrollTrigger.create({
+        start: 0, end: 'max',
+        onRefresh: trigger => {
+          const offset = trigger.scroll() - window.innerHeight * .45;
+          bounds = sections.map(section => {
+            const rect = section.getBoundingClientRect();
+            return {id: section.dataset.section as SectionId, start: rect.top + offset, end: rect.bottom + offset};
+          });
+          trackSection(trigger);
+        },
+        onUpdate: trackSection,
+      });
 
       if (!prefersReducedMotion) {
         const isRtl = locale === 'ar';
@@ -197,13 +236,26 @@ export function useScrollChoreography({
             'main section h2, [data-reveal="body"], .world-about p, .world-method li p, #our-clients p, .world-journal article, .studio-strip'
           );
           for (const el of blocks) {
-            if (el.closest('[data-reveal-lines], .simah-focus-in, [data-reveal-item]')) continue;
+            if (wasVisible(el) || el.closest('[data-reveal-lines], .simah-focus-in, [data-reveal-item]')) continue;
             el.classList.add('simah-focus-pending');
             focusObserver.observe(el);
           }
           revealCleanups.push(() => blocks.forEach(el => el.classList.remove('simah-focus-pending')));
           revealObservers.push(focusObserver);
         }
+
+        // Keep offscreen targets in their normal layout. Reading a transform
+        // for every card on mount stalls the first frame of a world change.
+        const reveals = new Map<Element, Array<(visible: boolean) => void>>();
+        const watch = (rootMargin: string) => new IntersectionObserver((entries, observer) => {
+          for (const { target, isIntersecting } of entries) {
+            for (const reveal of reveals.get(target) ?? []) reveal(isIntersecting);
+            if (home && isIntersecting) observer.unobserve(target);
+          }
+        }, {rootMargin});
+        const nearby = watch('-1% 0px -4% 0px');
+        const approaching = watch('15% 0px');
+        revealObservers.push(nearby, approaching);
 
         const scheduleReveal = (
           targetsOrResolver:
@@ -215,6 +267,7 @@ export function useScrollChoreography({
           toVars: gsap.TweenVars,
           isMountOnly: boolean,
         ) => {
+          if (wasVisible(triggerEl)) return;
           const resolveTargets = () =>
             typeof targetsOrResolver === 'function'
               ? targetsOrResolver()
@@ -234,7 +287,9 @@ export function useScrollChoreography({
           };
 
           revealCleanups.push(() => {
-            activeTween?.kill();
+            delete triggerEl.dataset.revealPending;
+            if (triggerEl.isConnected) activeTween?.revert();
+            else activeTween?.kill();
             activeTween = null;
           });
 
@@ -243,41 +298,20 @@ export function useScrollChoreography({
             return;
           }
 
-          const reset = () => {
-            const targets = resolveTargets();
-            if (Array.isArray(targets) && targets.length === 0) return;
-            activeTween?.kill();
-            activeTween = null;
-            gsap.killTweensOf(targets);
-            gsap.set(targets, fromVars);
-          };
-
-          gsap.set(resolveTargets(), fromVars);
-
-          let isVisible = false;
-          const observer = new IntersectionObserver(
-            (entries) => {
-              const entry = entries[0];
-              if (!entry) return;
-              if (entry.isIntersecting) {
-                if (!isVisible) {
-                  isVisible = true;
-                  play();
-                  if (home) observer.unobserve(triggerEl);
-                }
-              } else {
-                isVisible = false;
-                reset();
-              }
-            },
-            {
-              rootMargin: triggerEl.hasAttribute('data-world-chapter') ? '15% 0px' : '-1% 0px -4% 0px',
-              threshold: 0,
-            },
-          );
-
-          observer.observe(triggerEl);
-          revealObservers.push(observer);
+          triggerEl.dataset.revealPending = '';
+          const group = reveals.get(triggerEl) ?? [];
+          group.push(visible => {
+            if (visible) {
+              delete triggerEl.dataset.revealPending;
+              if (!activeTween) play();
+            } else if (activeTween) {
+              activeTween.revert();
+              activeTween = null;
+              triggerEl.dataset.revealPending = '';
+            }
+          });
+          reveals.set(triggerEl, group);
+          (triggerEl.hasAttribute('data-world-chapter') ? approaching : nearby).observe(triggerEl);
         };
 
         // Kicker headers: gentle upward fade + subtle hairline draw
@@ -444,7 +478,7 @@ export function useScrollChoreography({
         if (footerLinks) {
           const columns = Array.from(footerLinks.children);
           const media = gsap.matchMedia();
-          media.add({ desktop: '(min-width: 1024px)', stacked: '(max-width: 1023px)' }, context => {
+          const prepare = () => media.add({ desktop: '(min-width: 1024px)', stacked: '(max-width: 1023px)' }, context => {
             const timelines = columns.map((column, index) => {
               const items = column.matches('nav')
                 ? column.querySelectorAll('h3, li')
@@ -469,6 +503,12 @@ export function useScrollChoreography({
             };
             footerLinks.addEventListener('focusin', onFocus);
             return () => footerLinks.removeEventListener('focusin', onFocus);
+          });
+          const cancel = whenNearViewport(footerLinks, prepare);
+          revealCleanups.push(() => {
+            cancel();
+            if (footerLinks.isConnected) media.revert();
+            else media.kill();
           });
         }
 
@@ -604,9 +644,12 @@ export function useScrollChoreography({
       for (const cleanup of revealCleanups) {
         cleanup();
       }
-      ctx.revert();
+      // A keyed world switch removes main before passive cleanup. Reverting
+      // transforms on detached nodes makes GSAP reattach and measure them.
+      if (main?.isConnected) ctx.revert();
+      else ctx.kill();
     };
-  }, [rootRef, locale, inspectMode, galleryRefreshKey]);
+  }, [rootRef, locale, inspectMode, galleryRefreshKey, preparing]);
 
   return { scrollProgress, agencyStage, sceneDepth, activeSection, galleryBlend, galleryProgress };
 }

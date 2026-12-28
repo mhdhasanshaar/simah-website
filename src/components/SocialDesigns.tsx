@@ -4,6 +4,7 @@ import {siteUrl} from '../sitePath';
 import {GalleryIntro} from './GalleryIntro';
 import {OrbitLink} from './OrbitLink';
 import {ImageViewer} from './ImageViewer';
+import {whenNearViewport} from '../hooks/whenNearViewport';
 import '../styles/socialDesigns.css';
 
 const designs = [
@@ -50,6 +51,7 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
   const [source,setSource]=useState<HTMLButtonElement|null>(null);
   const [narrow,setNarrow]=useState(()=>matchMedia('(max-width: 700px)').matches);
   const [visible,setVisible]=useState(false);
+  const [ready,setReady]=useState(false);
   const [paused,setPaused]=useState(false);
   const [index,setIndex]=useState<number|null>(null);
   const running=visible && !paused && index===null && motion;
@@ -63,7 +65,8 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
       else if(!entry.isIntersecting) setVisible(false);
     },{threshold:[0,.12]});
     observer.observe(stage.current!);
-    return ()=>{observer.disconnect();mq.removeEventListener('change',resize)};
+    const cancel=whenNearViewport(stage.current!,()=>setReady(true));
+    return ()=>{cancel();observer.disconnect();mq.removeEventListener('change',resize)};
   },[]);
 
   return <section className="social-designs pointer-events-auto" id="social-designs" data-section="social-designs">
@@ -91,7 +94,7 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
       }}>
       {/* Keyboard and screen-reader users enter the same complete viewer via the header. */}
       <div className="design-plane" aria-hidden="true">
-        {(narrow?mobile:desktop).map((lane,col)=>
+        {ready && (narrow?mobile:desktop).map((lane,col)=>
           <div className="design-lane" key={col}
             onPointerEnter={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(.24))}
             onPointerLeave={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(1))}>

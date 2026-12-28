@@ -163,11 +163,15 @@ textarea:focus-visible {
 
 /* Custom 3D Crystal Cursor native-cursor suppression on fine-pointer desktops */
 @media (hover: hover) and (pointer: fine) {
-  /* The menu and photo viewer sit above the crystal cursor in the browser's top layer. */
-  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.still-view[open],.screening[open],.inquiry-select select:open))),
-  html.simah-custom-cursor-active:not(:has(:is(.simah-menu[open],.still-view[open],.screening[open],.inquiry-select select:open))) * {
+  /* Top-layer controls use the native pointer. Keep :has() off the universal
+     descendant selector so DOM measurements don't restyle the entire page. */
+  html.simah-custom-cursor-active,
+  html.simah-custom-cursor-active :not(:is(dialog, dialog *, select:open, select:open *)) {
     cursor: none !important;
   }
+  dialog, dialog::backdrop {cursor:default}
+  select:open {cursor:default}
+  body:has(dialog[open]) [data-testid=simah-crystal-cursor] {display:none}
 }
 
 @keyframes simahOrbitSpin {
@@ -316,6 +320,7 @@ body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur
 }
 @media (prefers-reduced-motion: no-preference) {
   .client-loop:not(:has(:focus-visible)) {
+    --client-motion: client-glide;
     display: grid;
     grid-template-columns: 100%;
     justify-items: end;
@@ -323,21 +328,18 @@ body:has(dialog[open],input:focus,textarea:focus) .simah-bottom-progressive-blur
     overflow: clip;
     mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
   }
-  .client-loop:not(:has(:focus-visible)) > div {
+  .client-loop > div {
     grid-area: 1 / 1;
-    animation: client-glide calc(var(--count) * var(--client-step)) linear infinite;
+    animation: var(--client-motion, none) calc(var(--count) * var(--client-step)) linear infinite;
     animation-delay: calc((var(--slot) + 1) * -1 * var(--client-step));
+    animation-play-state: var(--client-play, running);
   }
-  .client-loop[data-reverse]:not(:has(:focus-visible)) > div {animation-direction:reverse}
+  .client-loop[data-reverse] > div {animation-direction:reverse}
   [dir=rtl] .client-loop > div { direction: rtl; }
-  .client-loop[data-paused=true]:not(:has(:focus-visible)) > div {
-    animation-play-state: paused;
-  }
+  .client-loop[data-paused=true] {--client-play: paused}
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .client-loop:not(:has(:focus-visible)):has(button:hover) > div {
-    animation-play-state: paused;
-  }
+  .client-loop:has(button:hover) {--client-play: paused}
 }
 
 @keyframes clientOrbitFloatA {

@@ -194,6 +194,7 @@ function makeEmblemHalo(emblem: THREE.Group) {
 
 export function buildSimahCore(
   materials: SimahMaterialLibrary,
+  compact = false,
 ): WorldSculptureHandle {
   const spec = getWorldSpec('core');
   const root = new THREE.Group();
@@ -240,7 +241,8 @@ export function buildSimahCore(
     key: 'core',
     svgSource: brandArtwork.agency,
     targetWidth: 3.04,
-    curveDivisions: 24,
+    curveDivisions: compact ? 9 : 24,
+    compact,
     layers: {
       primary: {
         depth: 0.12,
@@ -311,9 +313,9 @@ export function buildSimahCore(
     const curve = buildLivingNeuralCurve(streamSpec);
     const tubeGeo = new THREE.TubeGeometry(
       curve,
-      128,
+      compact ? 64 : 128,
       streamSpec.tubeRadius,
-      8,
+      compact ? 4 : 8,
       true,
     );
     const tubeMat = createNeuralFilamentMaterial(streamSpec);
@@ -388,7 +390,7 @@ export function buildSimahCore(
   }
 
   // 4. Clean, flicker-free dark-tinted crystal orb + smooth Fresnel rim shell
-  const outerGlassGeo = new THREE.SphereGeometry(2.68, 64, 48);
+  const outerGlassGeo = new THREE.SphereGeometry(2.68, compact ? 36 : 64, compact ? 24 : 48);
   disposableGeometries.push(outerGlassGeo);
   const outerGlassMesh = new THREE.Mesh(
     outerGlassGeo,
@@ -399,7 +401,7 @@ export function buildSimahCore(
   floatGroup.add(outerGlassMesh);
 
   // Generous radial clearance (2.72 vs 2.68) prevents any depth Z-fighting at any zoom distance
-  const fresnelCoatGeo = new THREE.SphereGeometry(2.72, 64, 48);
+  const fresnelCoatGeo = new THREE.SphereGeometry(2.72, compact ? 36 : 64, compact ? 24 : 48);
   disposableGeometries.push(fresnelCoatGeo);
   const fresnelCoatMesh = new THREE.Mesh(
     fresnelCoatGeo,

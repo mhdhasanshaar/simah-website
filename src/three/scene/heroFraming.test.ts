@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { getWorldSpec, UNIVERSE_CAMERA_PRESET } from '../../config/universeData';
-import { homeScrollStops, WORLD_ROUTE } from '../../config/scrollChoreography';
+import { agencyStageAtScroll, homeScrollStops, WORLD_ROUTE } from '../../config/scrollChoreography';
 import { dockProgress, frameChapters, frameHero, HERO_FOV } from './heroFraming';
 import { WorldFlight } from './worldFlight';
 
@@ -40,6 +40,21 @@ test('the stage follows the measured card column and reserves space above a long
   const stops = homeScrollStops({top: 600, height: 450}, {top: 1050, height: 900}, cards,
     {top: 1950, height: 2900}, 6800, 8000, 568, true);
   cards.forEach((card, i) => assert.ok(card.top - stops[4 + i].y >= .43 * 568 - .001));
+});
+
+test('the agency mark crosses the stage before docking, even during an early scroll or resize', () => {
+  for (const [span, height] of [[450, 844], [1180, 720], [3420, 1440]]) {
+    const stage = (y: number) => agencyStageAtScroll(y, span, height);
+    assert.equal(stage(-height), 0);
+    assert.equal(stage(span - Math.min(height * .82, span * .52)), 1);
+    assert.equal(stage(span + height), 2);
+    for (let y = 1; y <= span; y++) {
+      const change = stage(y) - stage(y - 1);
+      assert.ok(change >= 0 && change < .02);
+    }
+  }
+  assert.equal(agencyStageAtScroll(0, 0, 844), 0);
+  assert.equal(agencyStageAtScroll(0, 1180, 0), 0);
 });
 
 test('a split-screen mark clears the headline before crossing into the header', () => {

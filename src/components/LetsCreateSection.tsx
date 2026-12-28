@@ -75,7 +75,7 @@ export function LetsCreateSection({
 
   useEffect(() => {
     setSubmittedRecord(null);
-    setFormState(prev => ({ ...prev, division: preselectedDivision }));
+    setFormState(prev => prev.division === preselectedDivision ? prev : { ...prev, division: preselectedDivision });
   }, [preselectedDivision, preselectedServiceId, referenceWork]);
 
   const record = submittedRecord;

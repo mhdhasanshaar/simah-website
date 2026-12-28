@@ -43,6 +43,7 @@ function disposeLogoMeshes(group: THREE.Object3D): void {
 export const AGENCY_LOGO_WIDTH = 2.38;
 
 function createDivisionSculpture(options: {
+  compact: boolean;
   id: DivisionId;
   targetWidth: number;
   layers: Partial<Record<LogoLayerRole, LayerExtrudeStyle>>;
@@ -74,7 +75,8 @@ function createDivisionSculpture(options: {
     key: id,
     svgSource: brandArtwork[id],
     targetWidth,
-    curveDivisions: 10,
+    curveDivisions: options.compact ? 5 : 10,
+    compact: options.compact,
     layers,
   });
   sculpturePivot.add(logoGroup);
@@ -175,9 +177,11 @@ function createDivisionSculpture(options: {
  */
 export function buildAllDivisionWorlds(
   materials: SimahMaterialLibrary,
+  compact = false,
 ): WorldSculptureHandle[] {
   // 01 — SIMAH AGENCY: Sleek satin-metallic plum & champagne-gold calligraphic emblem + mirror-chrome wordmark
   const agency = createDivisionSculpture({
+    compact,
     id: 'agency',
     targetWidth: AGENCY_LOGO_WIDTH,
     phaseOffset: 0.7,
@@ -234,6 +238,7 @@ export function buildAllDivisionWorlds(
 
   // 02 — SIMAH STUDIO: Sleek Smoked Crystal Prism + Satin Titanium-Plum Shutter + Champagne-Gold Clapper
   const studio = createDivisionSculpture({
+    compact,
     id: 'studio',
     targetWidth: 2.32,
     phaseOffset: 2.0,
@@ -292,6 +297,7 @@ export function buildAllDivisionWorlds(
 
   // 03 — SIMAH TRAINING: Sleek Satin-Metallic Purple Gradient (#3d1b43 -> #972587) & Champagne Gold Chevron
   const training = createDivisionSculpture({
+    compact,
     id: 'training',
     targetWidth: 2.42,
     phaseOffset: 3.4,
@@ -357,6 +363,7 @@ export function buildAllDivisionWorlds(
 
   // 04 — SIMAH PODCAST: Refined Champagne-Gold Diamond & Satin-Metallic Deep Plum Calligraphy
   const podcast = createDivisionSculpture({
+    compact,
     id: 'podcast',
     targetWidth: 2.45,
     phaseOffset: 4.8,

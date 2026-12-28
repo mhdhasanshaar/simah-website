@@ -1,4 +1,5 @@
 import {siteUrl} from '../sitePath';
+import {whenNearViewport} from '../hooks/whenNearViewport';
 import { useLayoutEffect, useRef } from 'react';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import {
@@ -39,9 +40,11 @@ function FooterLabel({ text, arabic }: { text: string; arabic: boolean }) {
       visual.style.transform = 'scaleX(' + target / width(label) + ')';
     };
     const observer = new ResizeObserver(update);
-    observer.observe(box);
-    observer.observe(original);
-    return () => observer.disconnect();
+    const cancel = whenNearViewport(box, () => {
+      observer.observe(box);
+      observer.observe(original);
+    });
+    return () => { cancel(); observer.disconnect(); };
   }, [text, arabic]);
   return arabic ? (
     <span ref={ref} className="footer-label">

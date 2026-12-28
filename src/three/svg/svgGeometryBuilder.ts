@@ -50,6 +50,7 @@ export interface LogoBuildOptions {
   svgSource: string;
   targetWidth: number;
   curveDivisions?: number;
+  compact?: boolean;
   layers: Partial<Record<LogoLayerRole, LayerExtrudeStyle>>;
 }
 
@@ -128,6 +129,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
     svgSource,
     targetWidth,
     layers,
+    compact = false,
     curveDivisions = LUXURY_EXTRUDE_DEFAULTS.curveSegments,
   } = options;
   const sanitized = sanitizeAndClassifySvg(key, svgSource);
@@ -199,7 +201,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
     const bevelThickness =
       style.bevelThickness ?? LUXURY_EXTRUDE_DEFAULTS.bevelThickness;
     const bevelSize = style.bevelSize ?? LUXURY_EXTRUDE_DEFAULTS.bevelSize;
-    const bevelSegments =
+    const bevelSegments = compact ? 1 :
       style.bevelSegments ?? LUXURY_EXTRUDE_DEFAULTS.bevelSegments;
     const curveSegments =
       style.curveSegments ?? LUXURY_EXTRUDE_DEFAULTS.curveSegments;
@@ -282,7 +284,9 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
     parent.add(mainMesh);
     createdMeshes.push(mainMesh);
 
-    if (style.backingPlate) {
+    // The main extrusion already has a back face. Omit the extra metal plate
+    // in the light mesh, retaining the same outline and interactive pivot.
+    if (style.backingPlate && !compact) {
       const bp = style.backingPlate;
       const backGeo = new THREE.ExtrudeGeometry(shapes, {
         depth: bp.depth * invScale,
@@ -309,7 +313,7 @@ export function buildSculptedLogoGroup(options: LogoBuildOptions): {
         bevelEnabled: true,
         bevelThickness: ov.bevelSize * invScale * 0.9,
         bevelSize: ov.bevelSize * invScale,
-        bevelSegments: 2,
+        bevelSegments: compact ? 1 : 2,
         curveSegments,
       });
       const ovOffset = prepareGeometry(ovGeo, false);

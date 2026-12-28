@@ -1,3 +1,5 @@
+/* Reserve scroll space for a wheel or swipe in the first frame of entry. */
+main[aria-busy=true] {min-height: 175svh}
 .simah-hero {
   min-height: 100svh;
   position: relative;

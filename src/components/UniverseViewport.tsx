@@ -12,6 +12,7 @@ import { SimahUniverseEngine } from '../three/scene/SimahUniverseEngine';
 import { HoveredServiceProjection } from '../three/worlds/types';
 
 interface UniverseViewportProps {
+  preparing: boolean;
   paused: boolean;
   onUnavailable: (value: boolean) => void;
   activeTarget: FocusTargetId;
@@ -37,7 +38,7 @@ interface UniverseViewportProps {
 }
 
 export function UniverseViewport({
-  paused, onUnavailable,
+  paused, onUnavailable, preparing,
   activeTarget,
   previewWorld,
   selectedServiceId,
@@ -158,6 +159,10 @@ export function UniverseViewport({
   useEffect(() => {
     engineRef.current?.setInteractiveInspectMode(inspectMode);
   }, [inspectMode]);
+
+  useEffect(() => {
+    if (!preparing) engineRef.current?.refreshPageLayout();
+  }, [preparing]);
 
   useEffect(() => {
     if (!inspectMode) return;

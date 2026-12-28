@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
 import { ReactNode, useLayoutEffect, useRef } from 'react';
+import { whenNearViewport } from '../hooks/whenNearViewport';
 
 gsap.registerPlugin(SplitText);
 
@@ -93,7 +94,8 @@ export function RevealText({
     let isCurrentlyVisible = false;
     let disposed = false;
 
-    const ctx = gsap.context(() => {
+    const prepare = () => gsap.context(() => {
+      delete el.dataset.revealPending;
       splitInstance = SplitText.create(el, {
         type: 'lines',
         autoSplit: true,
@@ -172,7 +174,7 @@ export function RevealText({
                   playReveal();
                   if (el.closest('[data-world="home"]')) observer?.unobserve(el);
                 }
-              } else {
+              } else if (isCurrentlyVisible) {
                 isCurrentlyVisible = false;
                 resetLines();
               }
@@ -188,12 +190,21 @@ export function RevealText({
       });
     }, el);
 
+    let ctx: gsap.Context | undefined;
+    let cancel: (() => void) | undefined;
+    if (trigger === 'mount') ctx = prepare();
+    else {
+      el.dataset.revealPending = '';
+      cancel = whenNearViewport(el, () => { ctx = prepare(); });
+    }
     return () => {
       disposed = true;
+      cancel?.();
+      delete el.dataset.revealPending;
       observer?.disconnect();
       activeTween?.kill();
       activeTween = null;
-      ctx.revert();
+      ctx?.revert();
       splitInstance?.revert();
     };
   }, [variant, trigger, delay]);

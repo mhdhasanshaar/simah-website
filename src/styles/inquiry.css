@@ -74,7 +74,7 @@
   .inquiry-select option:checked {background:#f6cf7814;color:var(--link-gold)}
   .inquiry-select option:is(:hover,:focus-visible) {background:#97258745;color:var(--link-highlight);outline:none}
   .inquiry-select option:disabled {display:none}
-  body:has(.inquiry-select select:open) [data-testid=simah-crystal-cursor] {visibility:hidden}
+  body:has(.inquiry-select select:open) [data-testid=simah-crystal-cursor] {display:none}
   .inquiry-select select:open + svg {rotate:180deg}
 }
 .inquiry-select svg {position:absolute;left:0;bottom:.93rem;pointer-events:none;color:var(--accent)}

@@ -34,6 +34,54 @@ const TEXT_INPUT_SELECTOR = [
   '[contenteditable="true"]',
 ].join(', ');
 
+// A tiny local surface avoids compiling an SVG gradient pipeline the first
+// time the pointer meets a link. Keep the original projected crystal faces.
+function drawCrystal(ctx: CanvasRenderingContext2D, angle: number, roll: number, active: boolean) {
+  const scale = ctx.canvas.width / 40;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, 40, 40);
+  ctx.translate(20, 20);
+  ctx.save();
+  ctx.rotate(angle);
+  ctx.translate(-13, 0);
+  ctx.lineWidth = .95;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = active ? '#fff1c8' : '#fff6ff';
+  const c = Math.cos(roll), s = Math.sin(roll);
+  const points = [[26,-11,0],[18,0,4],[26,11,0],[18,0,-4]].map(([x,v,w]) =>
+    ({x, y: v*c - w*s, z: v*s + w*c}));
+  const depth = (i: number) => points[i].z + points[(i+1)%4].z;
+  for (const i of [0,1,2,3].sort((a,b) => depth(a) - depth(b))) {
+    const a = points[i], b = points[(i+1)%4];
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.lineTo(a.x,a.y);
+    ctx.lineTo(b.x,b.y);
+    ctx.closePath();
+    const plum = i % 2 === 1;
+    const top = Math.min(0, a.y, b.y);
+    ctx.save();
+    ctx.translate(0, top);
+    ctx.scale(Math.max(a.x,b.x), Math.max(.01, Math.max(0,a.y,b.y) - top));
+    const fill = ctx.createLinearGradient(0, 0, plum ? .35 : .8, 1);
+    fill.addColorStop(0, plum ? '#fff4e1' : '#fff');
+    fill.addColorStop(plum ? .46 : .54, plum ? (active ? '#df9836' : '#ac369e') : '#f6dafa');
+    fill.addColorStop(1, plum ? '#421550' : (active ? '#ffcb65' : '#be69c8'));
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.55, 0, Math.PI*2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.strokeStyle = '#481345';
+  ctx.lineWidth = .85;
+  ctx.stroke();
+}
+
 export function SimahCrystalCursor({
   isHoveringSculpture,
   isHoveringProject,
@@ -51,7 +99,8 @@ export function SimahCrystalCursor({
   const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const arrowRef = useRef<SVGGElement>(null);
+  const arrowRef = useRef<HTMLCanvasElement>(null);
+  const redraw = useRef<(() => void) | null>(null);
   const isOrbitableSpaceRef = useRef(isOrbitableSpace);
   isOrbitableSpaceRef.current = isOrbitableSpace;
 
@@ -97,6 +146,12 @@ export function SimahCrystalCursor({
 
   const shouldShowCustom =
     finePointerSupported && visible && domState !== 'iframe' && resolvedMode !== 'text';
+  const active = resolvedMode === 'interactive' || resolvedMode === 'sculpture' || resolvedMode === 'view';
+  const highlighted = useRef(active);
+  useEffect(() => {
+    highlighted.current = active;
+    redraw.current?.();
+  }, [active]);
 
   // Suppress native cursor only while custom cursor is actively engaged
   useEffect(() => {
@@ -237,7 +292,15 @@ export function SimahCrystalCursor({
     const arrow = arrowRef.current;
     if (!shouldShowCustom || !root || !arrow) return;
     const animated = motionEnabled && !prefersReducedMotion;
-    const faces = Array.from(arrow.querySelectorAll('polygon'));
+    // Prefer a CPU-backed 80–120 px cursor. Compiling a separate GPU
+    // gradient pipeline on first hover can block the main WebGL scene.
+    const context = arrow.getContext('2d', {willReadFrequently: true});
+    if (!context) {
+      setFinePointerSupported(false);
+      return;
+    }
+    const resolution = Math.round(40 * Math.min(3, Math.max(2, window.devicePixelRatio)));
+    if (arrow.width !== resolution) arrow.width = arrow.height = resolution;
     let frame = 0, last = performance.now();
     let { x, y } = pointerPos.current;
     let bank = 0, pitch = 0, sweep = 0, spin = 0, direction = 0;
@@ -271,64 +334,34 @@ export function SimahCrystalCursor({
       if ((x - turnOrigin) * facing.current > 0) turnOrigin = x;
       heading += (facing.current - heading) * follow;
       const angle = Math.PI / 2 + (animated ? heading * 1.05 + pitch : -1.05);
-      // Keep the midpoint of the 26px shaft on the click position.
-      arrow!.setAttribute('transform', 'rotate(' + angle * 180 / Math.PI + ') translate(-13 0)');
-      const c = Math.cos(roll), s = Math.sin(roll);
-      const points = [[26,-11,0],[18,0,4],[26,11,0],[18,0,-4]].map(([u,v,w]) => {
-        const lateral = v*c - w*s;
-        return {
-          xy: [u, lateral].join(','),
-          z: v*s + w*c,
-        };
-      });
-      const order = [0,1,2,3].sort((a,b) =>
-        points[a].z + points[(a+1)%4].z - points[b].z - points[(b+1)%4].z);
-      order.forEach((i, layer) => {
-        const face = faces[layer];
-        face.setAttribute('points', '0,0 ' + points[i].xy + ' ' + points[(i+1)%4].xy);
-        face.setAttribute('fill', i % 2 ? 'url(#arrowPlum)' : 'url(#arrowPearl)');
-      });
+      drawCrystal(context!, angle, roll, highlighted.current);
       if (animated && (t < 1 || Math.abs(heading-facing.current)+Math.abs(bank)+Math.abs(pitch) > 0.001)) wake();
     }
     function wake() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
     draw(last);
+    redraw.current = wake;
     window.addEventListener('pointermove', wake, { passive: true });
     return () => {
       window.removeEventListener('pointermove', wake);
+      redraw.current = null;
       cancelAnimationFrame(frame);
     };
   }, [shouldShowCustom, motionEnabled, prefersReducedMotion]);
 
   if (!finePointerSupported) return null;
-  const active = resolvedMode === 'interactive' || resolvedMode === 'sculpture' || resolvedMode === 'view';
   const animated = motionEnabled && !prefersReducedMotion;
   return (
     <div ref={rootRef} data-testid="simah-crystal-cursor" data-cursor-mode={resolvedMode}
       aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-[120] select-none"
       style={{ visibility: shouldShowCustom ? 'visible' : 'hidden' }}>
-      <svg width="32" height="32" overflow="visible" style={{
-        overflow: 'visible', transformOrigin: '0 0',
+      <canvas ref={arrowRef} style={{
+        position: 'absolute', top: -20, left: -20, width: 40, height: 40,
         transform: 'scale(' + (animated && isPointerDown ? 0.82 : animated && active ? 1.13 : 1) + ')',
         transition: animated ? 'transform 135ms ease-out' : 'none',
         filter: active ? 'drop-shadow(0 1px 4px #d8a234aa)' : 'drop-shadow(0 2px 2px #200629aa)',
-      }}>
-        <defs>
-          <linearGradient id="arrowPearl" x2="0.8" y2="1">
-            <stop stopColor="white"/><stop offset=".54" stopColor="#f6dafa"/>
-            <stop offset="1" stopColor={active ? '#ffcb65' : '#be69c8'}/>
-          </linearGradient>
-          <linearGradient id="arrowPlum" x2=".35" y2="1">
-            <stop stopColor="#fff4e1"/><stop offset=".46" stopColor={active ? '#df9836' : '#ac369e'}/>
-            <stop offset="1" stopColor="#421550"/>
-          </linearGradient>
-        </defs>
-        <g ref={arrowRef} stroke={active ? '#fff1c8' : '#fff6ff'} strokeWidth=".95" strokeLinejoin="round">
-          {[0,1,2,3].map(i => <polygon key={i}/>)}
-        </g>
-        <circle cx="0" cy="0" r="1.55" fill="white" stroke="#481345" strokeWidth=".85"/>
-      </svg>
+      }}/>
     </div>
   );
 }

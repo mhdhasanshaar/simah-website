@@ -1,7 +1,7 @@
 import {siteUrl} from '../sitePath';
 import { SectionLabel } from './SectionLabel';
 import { ArrowUpLeft, ArrowUpRight } from 'lucide-react';
-import { type CSSProperties, useMemo, useState } from 'react';
+import { type CSSProperties, memo, useMemo, useState } from 'react';
 import {
   type ClientBrandItem,
   CLIENTS_SECTION_COPY,
@@ -16,7 +16,7 @@ interface ClientsSectionProps {
   onOpenClientsPage: () => void;
 }
 
-export function ClientsSection({
+export const ClientsSection = memo(function ClientsSection({
   locale,
   onOpenClientsPage,
 }: ClientsSectionProps) {
@@ -170,7 +170,7 @@ export function ClientsSection({
       </div>
     </section>
   );
-}
+});
 
 function ClientRow({clients, locale, reverse = false}: {
   clients: readonly ClientBrandItem[];

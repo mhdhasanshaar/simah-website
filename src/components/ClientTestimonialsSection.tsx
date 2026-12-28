@@ -6,7 +6,7 @@ import {
   Play,
   X,
 } from 'lucide-react';
-import { MouseEvent, useState } from 'react';
+import { memo, MouseEvent, useState } from 'react';
 import { buildYouTubeEmbedUrl } from '../config/selectedWorksData';
 import {
   CLIENT_TESTIMONIALS_CONTENT,
@@ -33,7 +33,7 @@ function getYouTubePosterUrl(youtubeId: string, fallback = false): string {
     : `https://i.ytimg.com/vi/${youtubeId}/hq720.jpg`;
 }
 
-export function ClientTestimonialsSection({
+export const ClientTestimonialsSection = memo(function ClientTestimonialsSection({
   locale,
   onExploreRelatedWork,
 }: ClientTestimonialsSectionProps) {
@@ -323,4 +323,4 @@ export function ClientTestimonialsSection({
       </div>
     </section>
   );
-}
+});
