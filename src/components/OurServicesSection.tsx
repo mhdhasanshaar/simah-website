@@ -3,12 +3,13 @@ import { SectionLabel } from './SectionLabel';
 import { SimahCard } from './SimahCard';
 import { SectionStars } from './TestimonialParticles';
 import { ArrowUpLeft, Box, CalendarDays, ChevronLeft, Clapperboard, Mic, Smartphone } from 'lucide-react';
-import { useState, useLayoutEffect, useRef } from 'react';
+import { memo, type CSSProperties, useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { ServiceMark } from './ServiceMark';
-import { ServiceCoverCrest } from './ServiceCoverCrest';
+import {lazy, Suspense} from 'react';
+const ServiceModel=lazy(()=>import('./ServiceModel'));
 import { CatalogServiceItem, getCatalogServiceById, getServicesByDivision, SERVICES_SECTION_COPY } from '../config/siteContent';
 import { DivisionId, Locale, WORLD_SPECS } from '../config/universeData';
-import { serviceExamples } from '../config/serviceExamples';
+
 import '../styles/services.css';
 
 interface Props {
@@ -16,13 +17,7 @@ interface Props {
   onOpenServiceRoute: (routePath: string) => void;
 }
 
-const featuredVideos: Record<string, string> = {
-  monolith: 'cIDRSgS5Heo',
-  signal: 'EiY3SbUnVBk',
-  cinema: '2UxDMbz5wWY',
-};
-
-function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: CatalogServiceItem}) {
+const Showcase=memo(function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: CatalogServiceItem}) {
   const details = useRef<HTMLAnchorElement>(null);
   useLayoutEffect(() => {
     const link = details.current;
@@ -35,22 +30,15 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
     return () => observer.disconnect();
   }, [service.id]);
 
-  const examples = serviceExamples(service);
-  const featured = examples.find(item => item.video && item.video === featuredVideos[service.crestVariant]) ?? examples[0];
-  const behind = examples.filter(item => item !== featured).slice(0, 2);
   return (
-    <div className="service-stage" style={{backgroundImage: 'radial-gradient(ellipse at 45% 28%, '+service.accentHex+'44, transparent 70%)'}}>
+    <div className="service-stage" >
       <div className="service-art">
-        <ServiceCoverCrest variant={service.crestVariant} accentHex={service.accentHex}/>
-        {featured && <div className="service-stack">
-          {behind.map(item => <img className="stack-back" key={item.image} src={siteUrl(item.image)} alt="" loading="lazy"/>)}
-          <img className="stack-front" src={siteUrl(featured.image)} alt={featured.title} loading="lazy"/>
-        </div>}
+        <Suspense fallback={null}><ServiceModel variant={service.crestVariant} accentHex={service.accentHex}/></Suspense>
       </div>
       <div className="stage-copy">
         <h3 className="ar-subheading">{service.name[locale]}</h3>
-        <p>{service.summary[locale]}</p>
-        <a ref={details} className="simah-card-cta service-details" href={siteUrl(service.routePath)} onClick={event => {
+        <p key={service.id}>{service.summary[locale]}</p>
+        <a key={service.id+"-link"} ref={details} className="simah-card-cta service-details" href={siteUrl(service.routePath)} onClick={event => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           onOpenServiceRoute(service.routePath);
@@ -60,7 +48,7 @@ function Showcase({ service, locale, onOpenServiceRoute }: Props & {service: Cat
       </div>
     </div>
   );
-}
+});
 
 const studioCards = [
   {ar: 'المنتجات', en: 'Products', icon: Box, service: 'studio-product-photography', position: '100%'},
@@ -116,12 +104,126 @@ export function OurServicesSection(props: Props & { division: DivisionId }) {
 function ServiceShowroom(props: Props & { division: DivisionId }) {
   const {locale} = props;
   const {division} = props;
-  const [selected, setSelected] = useState(0);
   const services = getServicesByDivision(division);
-  useLayoutEffect(() => setSelected(0), [division]);
-  const active = services[selected] ?? services[0];
-  const ar = locale === 'ar';
+  const count=services.length;
+  const list=useRef<HTMLDivElement>(null);
+  const drag=useRef<{start:number;from:number;step:number;horizontal:boolean;moved:boolean}|null>(null);
+  const position=useRef(0);
+  const [cursor,setCursor]=useState(0);
+  const [target,setTarget]=useState(0);
+  const [dragging,setDragging]=useState(false);
+  const track=useRef<HTMLDivElement>(null);
+  const [visible,setVisible]=useState(false);
+  const [hover,setHover]=useState(false);
+  const [focused,setFocused]=useState(false);
+  const [reduce,setReduce]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const ar=locale==='ar';
+  const wrap=(i:number)=>((i%count)+count)%count;
+  const selected=wrap(Math.round(cursor));
+  const active=services[selected];
+  const playing=!reduce && visible && !dragging && !hover && !focused;
 
+  useLayoutEffect(()=>{
+    if(reduce) return;
+    const arc=list.current!;
+    const preview=track.current!.querySelector<HTMLElement>('.arc-preview')!;
+    // Trigger separately: on phones the list arrives after the preview.
+    const reveal=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        const el=entry.target as HTMLElement;
+        if(!entry.isIntersecting){
+          el.dataset.arrival='waiting';
+        }else if(entry.intersectionRatio>=.08 && el.dataset.arrival!=='in'){
+          // The circular list's DOM order differs from its visual order.
+          if(el===arc) {
+            const buttons=Array.from(arc.querySelectorAll('button'));
+            const slot=(button:HTMLButtonElement)=>Number(button.style.getPropertyValue('--slot'));
+            buttons.sort((a,b)=>slot(a)-slot(b)).forEach((button,index)=>{
+              button.style.setProperty('--entry-delay',index*105+'ms');
+            });
+          }
+          el.dataset.arrival='in';
+        }
+      }
+    },{threshold:[0,.08]});
+    for(const el of [preview,arc]){
+      el.dataset.arrival='waiting';
+      reveal.observe(el);
+    }
+    return ()=>{
+      reveal.disconnect();
+      for(const el of [preview,arc]) delete el.dataset.arrival;
+    };
+  },[reduce]);
+
+  useEffect(()=>{
+    const mq=matchMedia('(prefers-reduced-motion: reduce)');
+    const sync=()=>setReduce(mq.matches);
+    mq.addEventListener('change',sync);
+    const node=list.current!;
+    const observer=new IntersectionObserver(([e])=>setVisible(e.intersectionRatio>.45),{threshold:[0,.45,.5]});
+    observer.observe(node);
+    return ()=>{observer.disconnect();mq.removeEventListener('change',sync)};
+  },[]);
+
+  useLayoutEffect(()=>{
+    const runway=track.current!;
+    const panel=runway.firstElementChild as HTMLElement;
+    let last=0;
+    let top=0, length=0;
+    const slot=()=>Math.round(Math.min(1,Math.max(0,(window.scrollY-top)/length))*(count-1));
+    const measure=()=>{
+      const inset=Math.max(56,(window.innerHeight-panel.offsetHeight)/2+16);
+      panel.style.top=inset+'px';
+      top=runway.getBoundingClientRect().top+window.scrollY-inset;
+      length=Math.max(1,runway.offsetHeight-panel.offsetHeight);
+      last=slot();
+    };
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(runway);
+    observer.observe(panel);
+    // Follow actual page travel, keeping any manual or automatic selection as an offset.
+    const follow=()=>{
+      const next=slot();
+      const delta=next-last;
+      last=next;
+      if(delta && !drag.current?.moved) setTarget(n=>n+delta);
+    };
+    window.addEventListener('scroll',follow,{passive:true});
+    window.addEventListener('resize',measure);
+    return ()=>{
+      observer.disconnect();
+      window.removeEventListener('scroll',follow);
+      window.removeEventListener('resize',measure);
+    };
+  },[count]);
+
+  useEffect(()=>{
+    if(!playing) return;
+    const timer=setTimeout(()=>setTarget(n=>n+1),8000);
+    return ()=>clearTimeout(timer);
+  },[playing,target]);
+
+  useLayoutEffect(()=>{
+    if(dragging) return;
+    const start=performance.now(), from=position.current;
+    let id=0;
+    const tick=(time:number)=>{
+      const t=reduce?1:Math.min(1,Math.max(0,(time-start)/520));
+      position.current=from+(target-from)*(1-(1-t)**3);
+      setCursor(position.current);
+      if(t<1) id=requestAnimationFrame(tick);
+    };
+    if(from!==target) tick(start);
+    return ()=>cancelAnimationFrame(id);
+  },[target,dragging,reduce]);
+
+  function finishDrag(){
+    if(drag.current?.moved) setTarget(Math.round(position.current));
+    drag.current=null;
+    setDragging(false);
+  }
   return (
     <section id="our-services" data-section="our-services" className="services-showroom">
       <div className="mx-auto max-w-7xl">
@@ -132,35 +234,55 @@ function ServiceShowroom(props: Props & { division: DivisionId }) {
           </div>
 
         </div>
-        <div className="showroom-layout">
-          <div className="service-picker" role="group" aria-label={ar ? 'اختيار الخدمة' : 'Services'}>
-            {services.map((service, index) => (
-              <div key={service.id}>
-                <button aria-pressed={selected === index} onClick={event => {
-                  const button = event.currentTarget;
-                  setSelected(index);
-                  if (event.detail === 0 && matchMedia('(min-width: 900px)').matches) {
-                    requestAnimationFrame(() => document.querySelector<HTMLAnchorElement>('.desktop-stage a')?.focus());
-                  }
-                  if (matchMedia('(max-width: 899px)').matches) {
-                    requestAnimationFrame(() => button.scrollIntoView({block: 'start'}));
-                  }
-                }}
-                  onPointerEnter={event => {
-                    if (event.pointerType === 'mouse' && matchMedia('(min-width: 900px)').matches) setSelected(index);
-                  }}
-                  onFocus={event => {
-                    if (event.currentTarget.matches(':focus-visible')) setSelected(index);
+        <div className="service-track" ref={track}>
+          <div className="showroom-layout" dir={ar?'rtl':'ltr'}
+            onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true)}} onPointerLeave={()=>setHover(false)}
+            onFocus={e=>setFocused(e.target.matches(':focus-visible'))} onBlur={()=>setFocused(false)}>
+            <div className="service-arc" data-playing={playing} ref={list} role="group" aria-label={ar?'اختيار الخدمة':'Services'}
+              onKeyDown={e=>{
+                const delta=({ArrowDown:1,ArrowUp:-1,ArrowLeft:ar?1:-1,ArrowRight:ar?-1:1} as Record<string,number>)[e.key];
+                if(!delta) return;
+                e.preventDefault();
+                const next=target+delta;
+                setTarget(next);
+                list.current?.querySelectorAll('button')[wrap(next)].focus({preventScroll:true});
+              }}
+              onPointerDown={e=>{
+                if(!e.isPrimary || e.button!==0) return;
+                const horizontal=matchMedia('(max-width: 760px)').matches;
+                drag.current={horizontal,from:position.current,start:horizontal?e.clientX:e.clientY,
+                  step:horizontal?e.currentTarget.clientWidth*.66:e.currentTarget.clientHeight/7,moved:false};
+              }}
+              onPointerMove={e=>{
+                const d=drag.current;
+                if(!d||!e.isPrimary) return;
+                const px=d.horizontal?(e.clientX-d.start)*(ar?1:-1):d.start-e.clientY;
+                if(!d.moved && Math.abs(px)<6) return;
+                if(!d.moved){d.moved=true;e.currentTarget.setPointerCapture(e.pointerId);setDragging(true)}
+                position.current=d.from+px/d.step;
+                setCursor(position.current);
+              }}
+              onPointerLeave={()=>{if(!drag.current?.moved)drag.current=null}}
+              onPointerCancel={finishDrag} onPointerUp={finishDrag}>
+              {services.map((service,i)=>{
+                const offset=wrap(i-cursor+count/2)-count/2;
+                const distance=Math.abs(offset);
+                return <button key={service.id} aria-pressed={selected===i} tabIndex={selected===i?0:-1}
+                  style={{'--slot':offset,'--bend':distance**2,'--dist':distance,
+                    '--fade':Math.min(1-distance*.2,(3.5-distance)*1.3)} as CSSProperties}
+                  onClick={()=>{
+                    if(i===selected && !dragging) props.onOpenServiceRoute(service.routePath);
+                    else setTarget(Math.round(cursor+offset));
                   }}>
                   <ServiceMark variant={service.crestVariant}/>
                   <span>{service.name[locale]}</span>
-                  <ChevronLeft size={19}/>
-                </button>
-                {selected === index && <div className="mobile-stage"><Showcase {...props} service={active}/></div>}
-              </div>
-            ))}
+                  <ChevronLeft size={20}/>
+                </button>;
+              })}
+            </div>
+            <div className="arc-preview"><Showcase {...props} service={active}/></div>
           </div>
-          <div className="desktop-stage"><Showcase key={active.id} {...props} service={active}/></div>
+          <div aria-hidden="true" style={{height:(count-1)*32+'svh'}}/>
         </div>
       </div>
     </section>

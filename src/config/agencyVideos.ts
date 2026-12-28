@@ -57,13 +57,21 @@ export const agencyVideos: AgencyVideo[] = [
   },
   {
     id:'-x2Zbb4nEso', slug:'maalesh', title:'معليش — وائل الدحدوح', tags:[art],
+    feature:{title:'Maalesh — Wael Al-Dahdouh',category:'Music video',description:'A visual tribute to the resilience of journalist Wael Al-Dahdouh.'},
     description:'أنشودة عن الصمود والفقد تستحضر تجربة الصحفي وائل الدحدوح في غزة.',
     note:'تولّينا الإنتاج المرئي، وجمعنا الصور الشخصية ومشاهد المدينة مع الكلمات المتحرّكة. صمّم الغرافيك كرم المحاميد، ونفّذ التحريك علي فليطي بإشراف فني من محمد فراس صديقة.',
   },
   {
     id:'9AL2UhCctBE', slug:'hay-al-aqsab-2023', title:'إنجازات جمعية حيّ الأقصاب 2023', tags:[motion,reports],
+    feature:{title:'Hay Al-Aqsab Association — 2023 Highlights',category:'Annual report',description:'Eight doors introduce the association’s community services in 2023.'},
     description:'ثمانية أبواب للخير تحكي كيف قدّمت جمعية حيّ الأقصاب خدماتها في الحيّ وزملكا خلال 2023.',
     note:'بنينا التقرير على فكرة الأبواب. يفتح كل باب مجالًا من عمل الجمعية، وتظهر معه الأرقام التي توضّح حجم الخدمات المقدّمة فيه.', related:'hay-al-aqsab',
+  },
+  {
+    id:'W78W8aDoxlA', slug:'etanolla-factory', title:'مصنع إيتانولا', tags:[ads,'أفلام تعريفية'],
+    description:'فيلم ترويجي يعرّف الجمهور بمصنع إيتانولا من داخل موقع الإنتاج.',
+    note:'تولّينا الإنتاج المرئي للبرومو، من تصوير المصنع إلى مونتاج الفيلم التعريفي.',
+    feature:{title:'Etanolla Factory',category:'Promotional film',description:'A promotional film introducing the Etanolla factory.'},
   },
   {
     id:'UQbH4hx51WQ', slug:'shaheen', title:'شاهين', tags:[art],

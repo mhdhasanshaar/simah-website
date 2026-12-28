@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {ArrowUpLeft, Search} from 'lucide-react';
-import {stories} from '../config/projects';
+import {AGENCY_FILMS} from '../config/selectedWorksData';
+import {stories,projectForVideo} from '../config/projects';
 import {agencyVideos} from '../config/agencyVideos';
 import type {Work} from '../config/portfolio';
 import {siteUrl} from '../sitePath';
@@ -16,7 +17,13 @@ const normalize = (s:string)=>s.toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace
 const videoIds = new Set(agencyVideos.map(v=>v.id));
 const originals = projects.filter(s=>!videoIds.has(s.item.video ?? ''));
 const films = projects.filter(s=>videoIds.has(s.item.video ?? ''));
-const ordered = films.flatMap((film,i)=>originals[i] ? [film,originals[i]] : [film]).concat(originals.slice(films.length));
+const interleaved = films.flatMap((film,i)=>originals[i] ? [film,originals[i]] : [film]).concat(originals.slice(films.length));
+const featured = AGENCY_FILMS.map(film=>{
+  const story=projectForVideo(film.youtubeId)!;
+  return {...story,title:film.title.ar};
+});
+const featuredPaths = new Set(featured.map(project=>project.path));
+const ordered = [...featured,...interleaved.filter(project=>!featuredPaths.has(project.path))];
 const categories = ['الكل',...new Set(ordered.flatMap(s=>s.tags.map(category)))];
 
 export function AgencyArchive({media,onStory}:{media:(item:Work)=>ReactNode;onStory:(path:string)=>void}) {

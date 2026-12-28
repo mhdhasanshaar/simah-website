@@ -8,7 +8,7 @@ import {agencyWorks,studioFilms} from './portfolio';
 import {agencyVideos} from './agencyVideos';
 
 test('أفلام الوكالة لها صفحات فريدة وروابط لأعمال مرتبطة صالحة',()=>{
-  assert.equal(new Set(agencyVideos.map(v=>v.id)).size,24);
+  assert.equal(new Set(agencyVideos.map(v=>v.id)).size,25);
   for(const video of agencyVideos){
     const story=projectForVideo(video.id);
     assert.equal(story?.division,'agency');
@@ -31,6 +31,10 @@ test('كل عمل له صفحة مستقلة وغلاف وتصنيف',()=>{
   assert.equal(pageFor('/works/al-sabah/').path,'/works/al-sabah/');
 });
 test('لوحات المعرض مرتبطة بنفس ملفات الفيديو',()=>{
+  assert.deepEqual(AGENCY_FILMS.map(work=>work.youtubeId),[
+    '2UxDMbz5wWY','-lWoW9vwHC0','4FwFpPXe7so','h_G3EPO1luY',
+    'jcktzNAWQnA','W78W8aDoxlA','-x2Zbb4nEso','9AL2UhCctBE',
+  ]);
   for(const work of AGENCY_FILMS){
     const story=projectForVideo(work.youtubeId);
     assert.equal(story?.item.image,work.gallerySrc);

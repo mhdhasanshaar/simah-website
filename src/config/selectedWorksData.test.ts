@@ -16,7 +16,7 @@ import {
 } from './selectedWorksData';
 
 test('selected works catalog includes the featured YouTube films & vertical shorts', () => {
-  assert.equal(SELECTED_WORKS_CATALOG.length, 14);
+  assert.equal(SELECTED_WORKS_CATALOG.length, 17);
 
   const landscapeCount = SELECTED_WORKS_CATALOG.filter(
     (w) => w.aspectPreset === 'wide',
@@ -24,7 +24,7 @@ test('selected works catalog includes the featured YouTube films & vertical shor
   const portraitCount = SELECTED_WORKS_CATALOG.filter(
     (w) => w.aspectPreset === 'portrait',
   ).length;
-  assert.equal(landscapeCount, 10);
+  assert.equal(landscapeCount, 13);
   assert.equal(portraitCount, 4);
 
   for (const work of SELECTED_WORKS_CATALOG) {
@@ -51,8 +51,8 @@ test('selected works catalog includes the featured YouTube films & vertical shor
   assert.equal(SELECTED_WORKS_EXHIBITION_COPY.viewDetails.ar, 'تفاصيل العمل');
   assert.equal(SELECTED_WORKS_EXHIBITION_COPY.backToVideo.ar, 'العودة للفيديو');
 
-  assert.equal(filterExhibitionWorks('all').length, 14);
-  assert.equal(filterExhibitionWorks('agency').length, 7);
+  assert.equal(filterExhibitionWorks('all').length, 17);
+  assert.equal(filterExhibitionWorks('agency').length, 10);
   assert.equal(filterExhibitionWorks('studio').length, 5);
   assert.equal(filterExhibitionWorks('podcast').length, 2);
 });

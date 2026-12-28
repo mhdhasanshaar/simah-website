@@ -141,30 +141,93 @@
 .division-filter {display:flex;gap:4px;}
 .division-filter button {font-size:0.875rem;color:#c9becd;min-height:2.75rem;padding:0 0.9375rem;border-radius:2rem;}
 .division-filter button[aria-pressed=true] {color:var(--champagne);background:#f8cc7110;box-shadow:inset 0 0 0 1px #e6bf7861;}
-.showroom-layout {display:grid;grid-template-columns:1fr 1.07fr;gap:min(5vw,4.5rem);}
-.service-picker {border-top:1px solid var(--hairline);display:grid;grid-auto-rows:1fr;}
-.service-picker button {
-  width:100%;height:100%;display:flex;align-items:center;text-align:start;gap:1.125rem;
-  padding:1.0625rem 4px;scroll-margin-top:4.75rem;border-bottom:1px solid #fff2;
-  color:#c2b9c9;font:500 clamp(1.125rem,1.58vw,1.5rem)/1.5 var(--font-ar-display);
-  transition:color .25s, padding .35s;
+.showroom-layout {
+  position:sticky;top:56px;display:grid;grid-template-columns:1.12fr 1fr;align-items:center;
+  column-gap:3%;--step:clamp(58px,min(5.6vw,8svh),82px);
 }
-.service-picker svg {flex:none;transition:transform .35s;}
-.service-picker button svg:last-child {margin-inline-start:auto;}
-.service-picker button[aria-pressed=true] {color:var(--champagne);padding-inline-start:0.875rem;
-  background:linear-gradient(to left,#db944916,transparent);border-color:#d8aa6a94;}
-.service-picker button[aria-pressed=true] svg:last-child {transform:translateX(-4px);}
+.service-arc {
+  position:relative;height:calc(7 * var(--step));overflow:clip;touch-action:pan-y pinch-zoom;
+  user-select:none;cursor:grab;
+}
+.service-arc button {
+  position:absolute;top:50%;left:0;width:100%;height:var(--step);
+  display:flex;align-items:center;gap:.72em;text-align:start;padding-inline:1.2rem .25rem;
+  font:600 clamp(18px,2.05vw,31px)/1.35 var(--font-ar-display);
+  color:#d8cddf;opacity:var(--fade);transform-origin:right center;
+  transform:translate(calc(var(--bend) * -2.65%),calc(-50% + var(--slot) * 100%)) scale(calc(1 - var(--dist) * .084));
+  transition:color .28s;
+}
+.service-arc button svg {flex:none;width:1.2em;height:1.2em}
+.service-arc button svg:last-child {width:.8em;opacity:0}
+.service-arc button[aria-pressed=true] svg:last-child {opacity:1}
+.service-arc button:is(:hover,[aria-pressed=true]) {color:#ffdb8a}
+.service-arc button[aria-pressed=true] {text-shadow:0 0 18px #ffce7233}
+.service-arc button:focus-visible {outline-offset:-4px}
+.arc-preview {grid-column:2;grid-row:1;min-width:0;height:calc(var(--step)*7)}
+
+.arc-preview .service-art {min-height:0}
+.arc-preview .stage-copy h3 {display:none}
+.arc-preview .stage-copy {text-align:center;padding:1rem 6%}
+@media (prefers-reduced-motion:no-preference) {
+  .showroom-layout [data-arrival=waiting]:not(:focus-within) {opacity:0;pointer-events:none}
+  .arc-preview[data-arrival=in] {
+    position:relative;isolation:isolate;
+    animation:preview-enter .95s cubic-bezier(.32,.04,.22,1) backwards;
+  }
+  .service-arc[data-arrival=in] button {
+    animation:arc-enter .68s cubic-bezier(.32,.04,.22,1) var(--entry-delay,0ms) backwards;
+  }
+  @keyframes preview-enter {
+    from {opacity:0;transform:perspective(1000px) translate3d(-5%,32px,-155px) rotateY(14deg) rotateX(5deg)}
+    55% {opacity:1}
+    to {transform:perspective(1000px) translate3d(0,0,0) rotateY(0) rotateX(0)}
+  }
+  @keyframes arc-enter {
+    from {opacity:0;translate:0 16px}
+    to {opacity:var(--fade);translate:0 0}
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .service-arc[data-playing=true] button[aria-pressed=true] span {
+    background:linear-gradient(90deg,#d7c4ac 50%,#ffda85 50%) 100% 0 / 200% 100%;
+    background-clip:text;color:transparent;animation:arc-fill 8s linear backwards;
+  }
+  @keyframes arc-fill {from{background-position:0 0}}
+  .arc-preview .service-art {animation:arc-shift .42s ease-out}
+  @keyframes arc-shift {from{translate:0 8px}}
+}
+@media(max-width:760px){
+  .showroom-layout {display:flex;flex-direction:column}
+  .arc-preview {order:-1;width:100%;height:auto}
+  .arc-preview .service-art {min-height:0;height:clamp(180px,52vw,265px);flex:none}
+  .arc-preview .stage-copy {padding:0 4% 1rem;min-height:9.5rem}
+  .arc-preview .stage-copy p {font-size:.94rem}
+  .service-arc {width:100vw;height:8rem;touch-action:pan-y pinch-zoom;mask-image:linear-gradient(90deg,transparent,black 19% 81%,transparent)}
+  .service-arc button {
+    width:66%;left:17%;height:6rem;top:42%;padding:0 5px;gap:6px;
+    flex-direction:column;justify-content:center;text-align:center;text-wrap:balance;
+    transform-origin:center;transform:translate(calc(var(--slot) * -100%),calc(-50% + var(--bend) * 26%)) rotate(calc(var(--slot) * -10deg)) scale(calc(1 - var(--dist)*.12));
+  }
+  .service-arc button svg:last-child {display:none}
+  [dir=ltr]>.service-arc button {transform:translate(calc(var(--slot) * 100%),calc(-50% + var(--bend) * 26%)) rotate(calc(var(--slot) * 10deg)) scale(calc(1 - var(--dist)*.12))}
+}
 .service-stage {position:relative;overflow:hidden;border:1px solid var(--hairline);background-color:#120d18;
   height:100%;display:flex;flex-direction:column;justify-content:space-between;border-radius:1.625rem 4px;}
 .service-art {display:grid;place-items:center;position:relative;min-height:15.625rem;flex:1;perspective:53.125rem;container-type:size;}
 .service-art svg {position:absolute;width:95%;height:95%;filter:drop-shadow(0 0 0.75rem #f4ba5488);}
-.service-stack {position:absolute;filter:drop-shadow(0 1rem .875rem #0008);transform:rotateY(-12deg) rotateZ(4deg);}
-.service-stack img {border-radius:.5rem;box-shadow:0 .4rem 1rem #07040b85;}
-.stack-front {position:relative;display:block;width:auto;height:auto;max-width:68cqw;max-height:78cqh;}
-.stack-back {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.58) saturate(.8);transform:translateX(-13%) rotate(-12deg) scale(.93);}
-.stack-back:nth-child(2) {transform:translateX(13%) rotate(6deg) scale(.91);}
-@media (hover:hover) {
-  .service-stage:hover .service-stack {transform:none;}
+.service-art canvas {width:100%;height:100%;position:absolute;inset:0}
+.arc-preview .service-art::before {
+  content:"";position:absolute;bottom:3%;width:60%;height:10%;pointer-events:none;
+  background:radial-gradient(ellipse,#efc89524, #8e57871a 38%,transparent 70%);
+  filter:blur(4px);
+}
+.arc-preview .service-stage {background:none;border:0;overflow:visible}
+@media(prefers-reduced-motion:no-preference){
+  .arc-preview[data-arrival=in] .stage-copy {animation:copy-in .7s .16s backwards}
+  @keyframes copy-in {from{opacity:0;translate:0 12px}}
+}
+.arc-preview .service-art {
+  background:radial-gradient(ellipse 50% 50% at center,#59224a66,transparent 100%);
 }
 .stage-copy {padding: 1.25rem 8% 1.875rem;}
 .stage-copy h3 {font-size:clamp(1.375rem,2.1vw,2.1875rem);}
@@ -178,31 +241,17 @@
   color:var(--link-highlight);border-color:#f6cf7870;
   box-shadow:inset 0 0 16px #f6cf780d;
 }
-.mobile-stage {display:none;}
-@media (max-width:899px) {
-  .showroom-layout,.mobile-stage,.service-picker {display:block;}
-  .desktop-stage {display:none;}
-  .service-picker button[aria-pressed=true] svg:last-child {transform:rotate(-90deg);}
-  .service-picker button {gap:11px;font-size:18px;height:auto;}
-  .division-filter {display:grid;width:100%;grid-template-columns:1fr 1fr;}
-  .division-filter button {padding:0 4px;}
-  .service-art {height:clamp(185px,54vw,300px);min-height:0;flex:none;}
-  .stage-copy {padding:10px 6% 20px;}
-  .stage-copy h3 {display:none;}
-  .showroom-intro {margin-bottom:20px;}
-}
 @media (prefers-reduced-motion:no-preference) {
  .service-details[data-reveal-state=waiting]:not(:focus-visible) {opacity:0}
  .service-details[data-reveal-state=visible]:not(:focus-visible) {animation:details-arrive .48s cubic-bezier(.2,.7,.25,1) .08s backwards}
  @keyframes details-arrive {from {opacity:0;translate:0 9px}}
  .service-art svg {animation:crest-arrive .75s ease-out;}
- .stage-copy :is(h3,p) {--focus-radius:2px;animation:simah-focus .42s ease-out;}
- .service-stack {animation:stack-arrive .45s ease-out;transition:transform .45s;}
- @keyframes stack-arrive {from {opacity:0;translate:0 12px;}}
- @keyframes crest-arrive {from {transform:scale(.72) rotate(-22deg);opacity:.2;}}
+ .stage-copy p {animation:arc-shift .42s ease-out;}
+
+
+ @keyframes crest-arrive {from {transform:scale(.72) rotate(-22deg);}}
 }
 
 @media (min-width:1440px) {
-  .service-picker button svg:first-child {width:2.5rem;height:2.5rem;}
-  .service-picker button svg:last-child, .stage-copy a svg {width:1.125rem;height:1.125rem;}
+  .stage-copy a svg {width:1.125rem;height:1.125rem;}
 }

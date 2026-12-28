@@ -1,5 +1,5 @@
 import {memo, useEffect, useRef, useState} from 'react';
-import {ArrowUpLeft, Pause, Play} from 'lucide-react';
+import {ArrowUpLeft} from 'lucide-react';
 import {siteUrl} from '../sitePath';
 import {GalleryIntro} from './GalleryIntro';
 import {OrbitLink} from './OrbitLink';
@@ -52,9 +52,8 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
   const [narrow,setNarrow]=useState(()=>matchMedia('(max-width: 700px)').matches);
   const [visible,setVisible]=useState(false);
   const [ready,setReady]=useState(false);
-  const [paused,setPaused]=useState(false);
   const [index,setIndex]=useState<number|null>(null);
-  const running=visible && !paused && index===null && motion;
+  const running=visible && index===null && motion;
 
   useEffect(()=>{
     const mq=matchMedia('(max-width: 700px)');
@@ -73,10 +72,7 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
     <OrbitLink reverse/>
     <GalleryIntro index="06" label="التصميم" title="تصاميم منصات التواصل">
       <div className="design-tools">
-        <button onClick={()=>setIndex(0)}>استعرض التصاميم <ArrowUpLeft size={17}/></button>
-        {motion && <button onClick={()=>setPaused(!paused)} aria-label={paused?'تشغيل الحركة':'إيقاف الحركة'}>
-          {paused?<Play size={16}/>:<Pause size={16}/>}
-        </button>}
+        <button onClick={()=>setIndex(0)}>معرض التصاميم <ArrowUpLeft size={17}/></button>
       </div>
     </GalleryIntro>
     <div className="design-stage" ref={stage} dir="ltr" data-visible={visible || !motion} data-running={running} data-cursor="view"
@@ -93,21 +89,23 @@ export const SocialDesigns = memo(function SocialDesigns({motion}:{motion:boolea
         e.currentTarget.style.removeProperty('--lean-y');
       }}>
       {/* Keyboard and screen-reader users enter the same complete viewer via the header. */}
-      <div className="design-plane" aria-hidden="true">
-        {ready && (narrow?mobile:desktop).map((lane,col)=>
-          <div className="design-lane" key={col}
-            onPointerEnter={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(.24))}
-            onPointerLeave={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(1))}>
-            {[...lane,...lane].map((i,j)=>
-              <button key={i+'-'+j} tabIndex={-1} style={{aspectRatio:designs[i].aspectRatio}}
-                onMouseDown={e=>e.preventDefault()} onClick={e=>{
-                  e.currentTarget.style.visibility='hidden';
-                  setSource(e.currentTarget);
-                  setIndex(i);
-                }}>
-                <img loading="lazy" decoding="async" draggable="false" src={designs[i].preview} alt={designs[i].alt}/>
-              </button>)}
-          </div>)}
+      <div className="design-camera" aria-hidden="true">
+        <div className="design-plane">
+          {ready && (narrow?mobile:desktop).map((lane,col)=>
+            <div className="design-lane" key={col}
+              onPointerEnter={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(.24))}
+              onPointerLeave={e=>e.currentTarget.getAnimations().filter(a=>a instanceof CSSAnimation).forEach(a=>a.updatePlaybackRate(1))}>
+              {[...lane,...lane,...lane].map((i,j)=>
+                <button key={i+'-'+j} tabIndex={-1} style={{aspectRatio:designs[i].aspectRatio}}
+                  onMouseDown={e=>e.preventDefault()} onClick={e=>{
+                    e.currentTarget.style.visibility='hidden';
+                    setSource(e.currentTarget);
+                    setIndex(i);
+                  }}>
+                  <img loading="lazy" decoding="async" draggable="false" src={designs[i].preview} alt={designs[i].alt}/>
+                </button>)}
+            </div>)}
+        </div>
       </div>
     </div>
     {index!==null && <ImageViewer {...designs[index]} index={index} count={designs.length}

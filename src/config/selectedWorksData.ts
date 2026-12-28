@@ -821,7 +821,17 @@ export const SELECTED_WORKS_CATALOG: readonly SelectedWorkItem[] = [
   }),
 ];
 
-export const AGENCY_FILMS = SELECTED_WORKS_CATALOG.filter(item => item.divisionId === 'agency');
+// Curate the agency reel independently of the original division and archive.
+const agencySequence = [
+  '2UxDMbz5wWY', '-lWoW9vwHC0', '4FwFpPXe7so', 'h_G3EPO1luY',
+  'jcktzNAWQnA', 'W78W8aDoxlA', '-x2Zbb4nEso', '9AL2UhCctBE',
+];
+export const AGENCY_FILMS = agencySequence.map((id,i):SelectedWorkItem=>{
+  const film=SELECTED_WORKS_CATALOG.find(item=>item.youtubeId===id);
+  if(!film) throw new Error('Missing agency film: '+id);
+  const title=id==='jcktzNAWQnA' ? {...film.title,ar:'أدفانس ميديا في سوريا'} : film.title;
+  return {...film,index:String(i+1).padStart(2,'0'),divisionId:'agency',title};
+});
 
 export function filterExhibitionWorks(
   division: DivisionId | 'all',

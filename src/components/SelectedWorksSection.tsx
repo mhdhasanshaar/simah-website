@@ -185,7 +185,6 @@ export function SelectedWorksSection({
             <div className="gallery-caption" data-visible={galleryBlend > .7}>
               <button type="button" onClick={() => onOpenWorkModal(work)}
                 aria-label={(isArabic ? 'تشغيل ' : 'Play ') + work.title[locale]}>
-                <bdi dir="ltr" className="font-display tabular-nums">{String(current + 1).padStart(2,'0')} / {String(visibleWorks.length).padStart(2,'0')}</bdi>
                 <span className="ar-subheading">{work.title[locale]}</span>
               </button>
             </div>

@@ -44,9 +44,9 @@ test('site content defines ordered navigation, works, services and unique client
   assert.deepEqual(SITE_NAV_ITEMS.map(item => item.id), [
     'hero', 'who-we-are', 'our-worlds', 'our-clients', 'lets-create',
   ]);
-  assert.equal(SELECTED_WORKS_ITEMS.length, 14);
-  assert.equal(filterSelectedWorks('all').length, 14);
-  assert.equal(filterSelectedWorks('agency').length, 7);
+  assert.equal(SELECTED_WORKS_ITEMS.length, 17);
+  assert.equal(filterSelectedWorks('all').length, 17);
+  assert.equal(filterSelectedWorks('agency').length, 10);
   assert.equal(filterSelectedWorks('studio').length, 5);
   assert.equal(filterSelectedWorks('podcast').length, 2);
   assert.equal(AGENCY_CATALOG_SERVICES.length, 7);
