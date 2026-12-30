@@ -3,7 +3,10 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useRef, useState } from 'react';
 import { exhibitionProgress } from '../config/selectedWorksData';
 import { SectionId } from '../config/siteContent';
-import { agencyStageAtScroll, homeScrollStops, progressAtScroll, WORLD_ROUTE, SCROLL_CAMERA_KEYFRAMES, type ScrollStop } from '../config/scrollChoreography';
+import {
+  agencyStageAtScroll, homeScrollStops, nearestWorldStop, progressAtScroll,
+  WORLD_ROUTE, SCROLL_CAMERA_KEYFRAMES, type ScrollStop,
+} from '../config/scrollChoreography';
 import { Locale } from '../config/universeData';
 import { whenNearViewport } from './whenNearViewport';
 
@@ -106,6 +109,8 @@ export function useScrollChoreography({
       const chapters = Array.from(root.querySelectorAll<HTMLElement>('[data-world-chapter]'));
 
       if (home && about && numbers && journeyEnd && contactEl && chapters.length === WORLD_ROUTE.length) {
+        const markers = Array.from(journeyEnd.querySelectorAll<HTMLElement>('[data-world-stop]'));
+        const stage = journeyEnd.querySelector<HTMLElement>('.worlds-stage');
         // Read layout only on refresh. Card reveal transforms must not move the stops.
         const top = (el: HTMLElement) => {
           let y = 0;
@@ -115,19 +120,43 @@ export function useScrollChoreography({
           return y;
         };
         let stops: ScrollStop[] = [];
+        let routeHeight = 0;
+        let settled: number | null = null;
+        let timer = 0;
+        revealCleanups.push(() => window.clearTimeout(timer));
         const update = (trigger: ScrollTrigger) => {
           if (!stops.length) return;
           const p = progressAtScroll(stops, trigger.scroll());
-          setScrollProgress(prefersReducedMotion ? (p >= .72 ? .75 : 0) : p);
+          window.clearTimeout(timer);
+          const nearest = routeHeight ? nearestWorldStop(p) : null;
+          if (nearest !== settled) settled = null;
+          if (nearest !== null && settled === null) {
+            timer = window.setTimeout(() => {
+              settled = nearest;
+              setScrollProgress(nearest);
+            }, 120);
+          }
+          setScrollProgress(prefersReducedMotion ? (p >= .72 ? .75 : 0) : settled ?? p);
         };
         ScrollTrigger.create({
           start: 0,
           end: 'max',
           onRefresh: trigger => {
             const bounds = (el: HTMLElement) => ({ top: top(el), height: el.offsetHeight });
+            const route = bounds(journeyEnd);
+            const pinned = markers.length === chapters.length && markers[0].offsetHeight > 0;
+            const positions = pinned ? markers.map(top) : [];
+            // Rotating a phone changes the length of the route. An absolute
+            // scroll offset can otherwise land in the next section.
+            if (pinned && routeHeight && routeHeight !== route.height) {
+              const active = chapters.findIndex(card => card.hasAttribute('data-aligned'));
+              if (active >= 0) trigger.scroll(positions[active]);
+            }
+            routeHeight = pinned ? route.height : 0;
             stops = homeScrollStops(
-              bounds(about), bounds(numbers), chapters.map(bounds), bounds(journeyEnd),
+              bounds(about), bounds(numbers), pinned ? positions : chapters.map(bounds), route,
               top(contactEl), trigger.end, window.innerHeight, chapters[0].offsetWidth > window.innerWidth * .6,
+              pinned ? stage?.offsetHeight : 0,
             );
             update(trigger);
           },
@@ -254,8 +283,7 @@ export function useScrollChoreography({
           }
         }, {rootMargin});
         const nearby = watch('-1% 0px -4% 0px');
-        const approaching = watch('15% 0px');
-        revealObservers.push(nearby, approaching);
+        revealObservers.push(nearby);
 
         const scheduleReveal = (
           targetsOrResolver:
@@ -311,7 +339,7 @@ export function useScrollChoreography({
             }
           });
           reveals.set(triggerEl, group);
-          (triggerEl.hasAttribute('data-world-chapter') ? approaching : nearby).observe(triggerEl);
+          nearby.observe(triggerEl);
         };
 
         // Kicker headers: gentle upward fade + subtle hairline draw

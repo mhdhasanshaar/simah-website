@@ -1,0 +1,86 @@
+/* Keep the reading order and individual links in the static and reduced-motion views. */
+#our-worlds {display:grid;grid-template-columns:minmax(0,1fr)}
+.worlds-path,.worlds-orbit {display:none}
+.worlds-stage {
+  width:min(88%,86rem);margin-inline:auto;padding-block:var(--chapter-space);
+  display:grid;gap:2rem;
+}
+.worlds-intro {justify-self:end;max-width:34rem;text-align:right}
+.worlds-intro h2 {margin-top:.55rem}
+.worlds-intro p {margin-top:.55rem;line-height:1.75;text-wrap:pretty}
+.world-chapters {display:grid;gap:4rem;min-width:0}
+[data-world-chapter] {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8%}
+[data-world-chapter]::before {
+  content:"";height:clamp(7rem,20svh,14rem);pointer-events:none;
+  background:var(--world-logo) center / contain no-repeat;
+  filter:brightness(1.5) drop-shadow(0 0 1.5rem #97316455);
+}
+@media(max-width:559px),(max-aspect-ratio:1/1),(max-width:799px) and (max-aspect-ratio:6/5) {
+  .worlds-stage {width:min(calc(100% - 2.5rem),46rem)}
+  [data-world-chapter] {grid-template-columns:minmax(0,1fr);gap:1.5rem}
+}
+
+/* The route and the composition share one grid cell. Only the route scrolls.
+   The space reserved for the orbit is measured by the existing WebGL camera. */
+@media(prefers-reduced-motion:no-preference) and (min-height:32rem),
+      (prefers-reduced-motion:no-preference) and (min-width:35rem) and (min-height:20rem) {
+  [data-static-scene=false] #our-worlds {
+    & .worlds-path {display:block;grid-area:1 / 1;pointer-events:none}
+    & [data-world-stop] {height:max(26rem,96svh)}
+    & [data-world-stop]:last-child {height:118svh}
+    & .worlds-stage {
+      grid-area:1 / 1;align-self:start;position:sticky;top:0;height:100svh;
+      padding-block:max(4.5rem,9svh) max(3.5rem,7svh);
+      grid-template-columns:41% 55%;grid-template-rows:auto minmax(0,1fr);gap:1svh 4%;
+      grid-template-areas:"cards intro" "cards orbit";
+    }
+    & .worlds-intro {grid-area:intro}
+    & .worlds-orbit {display:block;grid-area:orbit;pointer-events:none}
+    & .world-chapters {grid-area:cards;align-self:center;gap:0;align-items:center}
+    & [data-world-chapter] {
+      grid-area:1 / 1;display:block;opacity:0;pointer-events:none;
+      transform:translateY(.9rem);transition:opacity .14s ease,transform .3s ease;
+    }
+    & [data-world-chapter]::before {display:none}
+    & [data-world-chapter] :is(p,a) {pointer-events:none}
+    & [data-world-chapter][data-current=true][data-aligned] {
+      opacity:1;pointer-events:auto;transform:none;
+      transition:opacity .28s ease-out,transform .48s cubic-bezier(.2,.76,.25,1);
+      & :is(p,a) {pointer-events:auto}
+    }
+    @media(min-height:701px) {
+      & .worlds-stage {grid-template-areas:". intro" "cards orbit"}
+    }
+    @media(max-width:559px),(max-aspect-ratio:1/1),(max-width:799px) and (max-aspect-ratio:6/5) {
+      & .worlds-stage {
+        padding-block:max(3.5rem,8svh) max(2.5rem,7svh);
+        grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+        grid-template-areas:"intro" "orbit" "cards";row-gap:0;
+      }
+      & .worlds-intro {max-width:100%}
+      & .worlds-intro h2 {margin-top:.25rem}
+      & .worlds-intro p {font-size:clamp(.875rem,2.4vw,1rem);line-height:1.55;margin-top:.25rem}
+      & .world-chapters .simah-card {padding:clamp(1rem,2.4svh,1.7rem)}
+      & .world-chapters .ar-body {line-height:1.7}
+    }
+    @media(max-height:700px) {
+      & .worlds-stage {padding-block:3.6rem max(1.5rem,6svh)}
+      & .worlds-intro {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;column-gap:1rem}
+      & .worlds-intro h2 {font-size:clamp(1.5rem,4svh,1.85rem);margin:0}
+      & .worlds-intro p {width:100%;margin-top:.2rem;font-size:.81rem;line-height:1.5}
+      & .world-chapters .simah-card {padding:.875rem 1rem}
+      & .world-chapters .ar-body {font-size:.875rem;line-height:1.55;margin-top:.55rem}
+      & .world-chapters :is(a,.ar-meta) {margin-top:.25rem}
+      & .world-chapters .ar-subheading {font-size:1.15rem}
+    }
+    @media(min-width:560px) and (max-width:799px) and (aspect-ratio > 6/5) {
+      & .worlds-stage {width:94%;grid-template-columns:49% 48%;column-gap:3%}
+    }
+    @media(max-height:360px) {
+      & .worlds-stage {padding-block:3.25rem 1.25rem}
+      & .world-chapters .simah-card {padding:.6rem .8rem}
+      & .world-chapters .ar-meta {font-size:.6875rem}
+      & .world-chapters .ar-body {font-size:.8125rem;line-height:1.45;margin-top:.25rem}
+    }
+  }
+}

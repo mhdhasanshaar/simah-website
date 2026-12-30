@@ -155,6 +155,9 @@ export class SimahUniverseEngine {
   private sceneDock = 0;
   private headerMark: HTMLElement | null = null;
   private heroCopy: HTMLElement | null = null;
+  private chapterOrbit: HTMLElement | null = null;
+  private chapterTravel = 0;
+  private alignedCard: HTMLElement | null = null;
   private heroLayout: ReturnType<typeof frameHero>;
   private readonly flight = new WorldFlight();
   private readonly floor: ReturnType<typeof createSpectralFloor>;
@@ -457,6 +460,16 @@ export class SimahUniverseEngine {
       if (copy?.parentElement) this.resizeObserver.observe(copy.parentElement);
     }
     this.headerMark = root?.querySelector<HTMLElement>('.world-header:not(.inner-header) .world-mark') ?? null;
+    const orbit = root?.querySelector<HTMLElement>('.worlds-orbit') ?? null;
+    if (orbit !== this.chapterOrbit) {
+      if (this.chapterOrbit) this.resizeObserver.unobserve(this.chapterOrbit);
+      this.chapterOrbit = orbit;
+      this.alignedCard = null;
+      if (orbit) this.resizeObserver.observe(orbit);
+    }
+    // Measure relative to the sticky stage, not its current scroll position.
+    const area = orbit?.getBoundingClientRect();
+    const stage = orbit?.parentElement?.getBoundingClientRect();
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
     return frameHero(width, height, {
@@ -464,6 +477,9 @@ export class SimahUniverseEngine {
       copyTop: copy?.offsetTop ?? height / 2,
       heroHeight: copy?.parentElement?.offsetHeight || height,
       headerHeight: this.headerMark?.parentElement?.offsetHeight || 48,
+      orbit: area?.height && stage ? {
+        left: area.left, top: area.top - stage.top, width: area.width, height: area.height,
+      } : undefined,
       chapterRight: root?.querySelector('.world-chapters')?.getBoundingClientRect().right,
       aboutRight: root?.querySelector('.world-about-card')?.getBoundingClientRect().right,
     });
@@ -479,6 +495,10 @@ export class SimahUniverseEngine {
     }
     this.latestScrollRig = rig;
     if (!this.headerMark?.isConnected || !this.heroCopy?.isConnected) this.heroLayout = this.measureHero();
+    // Keep the fixed canvas in step with the title on entry and exit.
+    // The stage stays at zero throughout the pinned sequence.
+    this.chapterTravel = rig.chapterBlend && rig.chapterBlend < 1
+      ? this.chapterOrbit?.parentElement?.getBoundingClientRect().top ?? 0 : 0;
     if (this.inspectModeEnabled) return;
 
     this.syncCameraTargetsFromScroll();
@@ -1163,7 +1183,9 @@ export class SimahUniverseEngine {
     const shiftX = THREE.MathUtils.lerp(layout.offsetX, -Math.min(width * .22, height * .48), agencyShift) * blend
       + layout.chapters.offsetX * this.chapterBlend + layout.chapters.coreOffsetX * this.aboutBlend;
     const lift = this.motionEnabled ? .065 * Math.sin(Math.PI * agencyShift) : 0;
-    const openingY = layout.chapters.offsetY * this.chapterBlend + blend * (height * lift + layout.offsetY * (1 - agencyShift));
+    const travel = THREE.MathUtils.clamp(this.chapterTravel, -height * .16, height * .45);
+    const openingY = layout.chapters.offsetY * this.chapterBlend - travel * THREE.MathUtils.smoothstep(this.chapterBlend, .42, .8)
+      + blend * (height * lift + layout.offsetY * (1 - agencyShift));
     const frame = !this.inspectModeEnabled && this.galleryView > 0 ? this.galleryFrame : null;
     const galleryY = frame ? (height - frame.offsetHeight) * .5 - frame.offsetTop : 0;
     const after = this.latestScrollRig?.sceneDepth ?? 0;
@@ -1188,13 +1210,16 @@ export class SimahUniverseEngine {
     const selected = this.inspectModeEnabled ? undefined : this.latestScrollRig?.world;
     const focus = this.flight.advance(selected ?? null, dt, this.motionEnabled);
     const dockFade = 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, .66);
+    // Clear distant logos before the first orbit passes beneath the heading.
+    const closeUp = THREE.MathUtils.smoothstep(this.chapterBlend, 0, .8);
+    let aligned: DivisionId | null = null;
     this.camera.updateMatrixWorld();
     for (const world of this.worlds) {
       const spec = WORLD_SPECS.find(item => item.id === world.id)!;
       if (world.id === 'core') {
         world.group.position.set(spec.position.x, spec.position.y, spec.position.z);
         world.group.rotation.set(0, spec.rotationY, 0);
-        const presence = (1 - THREE.MathUtils.smoothstep(focus, 0, .64)) * (1 - this.chapterBlend);
+        const presence = (1 - THREE.MathUtils.smoothstep(focus, 0, .64)) * (1 - closeUp);
         world.group.visible = presence > .001;
         const coreScale = THREE.MathUtils.lerp(1 - compact * .26, layout.chapters.coreScale, this.aboutBlend);
         world.group.scale.setScalar(Math.max(.001, presence) *
@@ -1218,8 +1243,12 @@ export class SimahUniverseEngine {
       // marks share the stage without shrinking twice or reviving the core.
       // On very wide displays a neighbouring orbit can still peek out behind
       // the card. Ease it out by distance to the actual camera aim, in either direction.
-      const proximity = 1 - THREE.MathUtils.smoothstep(pos.distanceTo(this.controls.target), 3.4, 6.1);
-      const stageScale = THREE.MathUtils.lerp(1, layout.chapters.scale * proximity, this.chapterBlend);
+      const distance = pos.distanceTo(this.controls.target);
+      const proximity = 1 - THREE.MathUtils.smoothstep(distance, 3.4, 6.1);
+      // Wait for the damped camera, including on a fast flick or reversal.
+      if (this.chapterOrbit && this.chapterBlend > .9 && this.latestScrollRig?.focusWorld === world.id &&
+          distance < .62 * layout.chapters.scale) aligned = world.id;
+      const stageScale = THREE.MathUtils.lerp(1, layout.chapters.scale * proximity, closeUp);
       const worldScale = scale * orbitReveal * stageScale * (1 - this.aboutBlend) * (1 - focus) + size * amount;
       world.group.visible = worldScale > .001;
       world.group.scale.setScalar(Math.max(.001, worldScale * (selected === world.id ? 1 : dockFade)));
@@ -1227,6 +1256,12 @@ export class SimahUniverseEngine {
       world.group.rotation.set(0, yaw, 0);
       world.hitProxy.scale.set(blend > .8 && !selected ? 1.45 : 1, 1, 1);
       if (world.id === selected) this.frameWorldMark(world, yaw, width, height);
+    }
+    if ((this.alignedCard?.dataset.worldChapter ?? null) !== aligned) {
+      this.alignedCard?.removeAttribute('data-aligned');
+      this.alignedCard = aligned ? this.chapterOrbit?.parentElement?.querySelector<HTMLElement>(
+        `[data-world-chapter="${aligned}"]`) ?? null : null;
+      this.alignedCard?.setAttribute('data-aligned', '');
     }
     this.conduits.group.visible = blend < 0.05 && compact < 0.05 && focus < .01;
   }
@@ -1262,7 +1297,8 @@ export class SimahUniverseEngine {
     }
 
     if (this.isTransitioningCamera) {
-      const lambda = this.mouseOrbit?.moved ? 22 : this.galleryView > 0 ? 11 : this.isSoftwareGl ? 9.5 : 5.6;
+      const lambda = this.mouseOrbit?.moved ? 22 : this.galleryView > 0 ? 11 :
+        this.isSoftwareGl ? 9.5 : 5.6 + 2.8 * this.chapterBlend;
       const approach = this.motionEnabled ? 1 - Math.exp(-lambda * camDelta) : 1;
       this.camera.position.lerp(this.desiredCamPos, approach);
       this.controls.target.lerp(this.desiredTarget, approach);

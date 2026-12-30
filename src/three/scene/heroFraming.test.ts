@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { getWorldSpec, UNIVERSE_CAMERA_PRESET } from '../../config/universeData';
-import { agencyStageAtScroll, homeScrollStops, WORLD_ROUTE } from '../../config/scrollChoreography';
+import {
+  agencyStageAtScroll, evaluateScrollCameraRig, homeScrollStops, nearestWorldStop, progressAtScroll, WORLD_ROUTE,
+} from '../../config/scrollChoreography';
 import { dockProgress, frameChapters, frameHero, HERO_FOV } from './heroFraming';
 import { WorldFlight } from './worldFlight';
 
@@ -40,6 +42,43 @@ test('the stage follows the measured card column and reserves space above a long
   const stops = homeScrollStops({top: 600, height: 450}, {top: 1050, height: 900}, cards,
     {top: 1950, height: 2900}, 6800, 8000, 568, true);
   cards.forEach((card, i) => assert.ok(card.top - stops[4 + i].y >= .43 * 568 - .001));
+});
+
+test('the pinned cards and the camera settle on the same world from either direction', () => {
+  const marks = [2200, 3010, 3820, 4630];
+  const stops = homeScrollStops({top: 720, height: 460}, {top: 1180, height: 1020}, marks,
+    {top: marks[0], height: 3430}, 7740, 9200, 844, true, 844);
+  const at = (y: number) => progressAtScroll(stops, y);
+  assert.equal(nearestWorldStop(at(marks[0] - 200)), null);
+  assert.equal(nearestWorldStop(at(marks.at(-1)! + 500)), null);
+  const release = marks[0] + 3430 - 844;
+  assert.equal(at(release), at(marks.at(-1)!));
+  assert.ok(at(release + 1) > at(release));
+  for (const [i, y] of marks.entries()) {
+    const goal = evaluateScrollCameraRig(at(y), 'ar');
+    assert.equal(goal.focusWorld, WORLD_ROUTE[i]);
+    assert.equal(goal.chapterBlend, 1);
+    for (const direction of [-1, 1]) {
+      if (!marks[i + direction]) continue;
+      const step = marks[i + direction] - y;
+      const {x, y: py, z} = evaluateScrollCameraRig(at(y + step * .18), 'ar').position;
+      assert.ok(Math.hypot(x - goal.position.x, py - goal.position.y, z - goal.position.z) < 1e-8);
+      assert.equal(nearestWorldStop(at(y + step * .45)), at(y));
+      assert.equal(nearestWorldStop(at(y + step * .55)), at(marks[i + direction]));
+    }
+  }
+});
+
+test('chapter logos centre in the reserved slot on wide, stacked and short screens', () => {
+  for (const [width, height, left, top, w, h] of [
+    [1920, 1199, 876, 279, 929, 837], [390, 844, 20, 182, 350, 273], [568, 320, 295, 126, 256, 174],
+  ]) {
+    const orbit = {left, top, width: w, height: h};
+    const frame = frameChapters(width, height, 48, left, undefined, orbit);
+    assert.equal(width / 2 - frame.offsetX, left + w / 2);
+    assert.equal(height / 2 - frame.offsetY, top + h / 2);
+    assert.ok(frame.scale > 0 && frame.scale * height * .8 <= w && frame.scale * height * .65 <= h);
+  }
 });
 
 test('the agency mark crosses the stage before docking, even during an early scroll or resize', () => {

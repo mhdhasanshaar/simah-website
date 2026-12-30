@@ -145,7 +145,16 @@ function Site() {
   const [landing,setLanding] = useState(() => ({hash:location.hash,y:undefined as number|undefined}));
   useLayoutEffect(()=>{
     const section = document.getElementById(landing.hash.slice(1));
-    if(landing.y!==undefined) window.scrollTo({top:landing.y,behavior:'instant'});
+    if (landing.y !== undefined) {
+      const restore = () => window.scrollTo({top:landing.y,behavior:'instant'});
+      restore();
+      // On Back the browser can still start a smooth trip to #our-worlds
+      // after popstate. Keep the saved position within the pinned sequence.
+      if (section?.closest('#our-worlds')) {
+        const frame = requestAnimationFrame(restore);
+        return () => cancelAnimationFrame(frame);
+      }
+    }
     else if (section) {
       section.scrollIntoView({behavior:'instant'});
       // Arabic font metrics can shift deep links after the initial layout.

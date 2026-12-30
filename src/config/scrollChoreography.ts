@@ -47,6 +47,7 @@ export const WORLD_RIGHT_STAGE_PRESETS: Record<
 
 // Follow the perimeter of the 3D constellation instead of crossing its centre.
 export const WORLD_ROUTE = ['agency', 'training', 'podcast', 'studio'] as const;
+const WORLD_STOPS = [.39, .48, .57, .65] as const;
 
 export interface ScrollStop { y: number; progress: number }
 
@@ -67,11 +68,12 @@ export function agencyStageAtScroll(distance: number, span: number, height: numb
 }
 
 export function homeScrollStops(
-  about: SectionBounds, numbers: SectionBounds, cards: SectionBounds[], worlds: SectionBounds,
-  contactTop: number, end: number, height: number, stacked: boolean,
+  about: SectionBounds, numbers: SectionBounds, cards: (SectionBounds | number)[], worlds: SectionBounds,
+  contactTop: number, end: number, height: number, stacked: boolean, pinnedHeight = 0,
 ): ScrollStop[] {
-  // Keep the logo's stage free even when a long card wraps on a short phone.
-  const cardStop = (card: SectionBounds) => stacked
+  // Pinned stops are absolute scroll targets. In the static list each card
+  // still has a separate bounding box.
+  const cardStop = (card: SectionBounds | number) => typeof card === 'number' ? card : stacked
     ? card.top - Math.min(.49 * height, Math.max(.43 * height, .65 * height - card.height / 2))
     : card.top + card.height / 2 - (height < 540 ? height / 2 + 24 : .49 * height);
   const positions = [
@@ -85,10 +87,27 @@ export function homeScrollStops(
     end,
   ];
   let last = -1;
-  return SCROLL_CAMERA_KEYFRAMES.map(({ progress }, i) => {
+  const stops = SCROLL_CAMERA_KEYFRAMES.map(({ progress }, i) => {
     last = Math.max(last + 1, positions[i]);
     return { y: last, progress };
   });
+  // Hold the final logo until the sticky stage actually starts to leave.
+  if (pinnedHeight) {
+    const release = worlds.top + worlds.height - pinnedHeight;
+    const final = stops.findIndex(stop => stop.progress === WORLD_STOPS[WORLD_STOPS.length - 1]);
+    if (release > stops[final].y && release < stops[final + 1].y) {
+      stops.splice(final + 1, 0, {y: release, progress: stops[final].progress});
+    }
+  }
+  return stops;
+}
+
+// If the visitor stops between two logos, finish the turn without moving the
+// page. Only the camera settles, so scrolling can reverse at any time.
+export function nearestWorldStop(progress: number): number | null {
+  if (progress < WORLD_STOPS[0] || progress > WORLD_STOPS[WORLD_STOPS.length - 1]) return null;
+  return WORLD_STOPS.reduce((nearest, stop) =>
+    Math.abs(progress - nearest) <= Math.abs(progress - stop) ? nearest : stop);
 }
 
 // Interpolate from absolute scroll position so reversing follows exactly the same path.
@@ -139,7 +158,7 @@ export const SCROLL_CAMERA_KEYFRAMES: readonly ScrollCameraKeyFrame[] = [
     focusWorld: null,
   },
   ...WORLD_ROUTE.map((id, i) => ({
-    progress: [0.39, 0.48, 0.57, 0.65][i],
+    progress: WORLD_STOPS[i],
     ...WORLD_RIGHT_STAGE_PRESETS[id],
     veilOpacity: 0.28,
     focusWorld: id,
@@ -215,7 +234,7 @@ export function evaluateScrollCameraRig(
 
   // Pause briefly at each logo. Pull back between worlds to clear the foreground orbits.
   const betweenWorlds = start.progress >= 0.39 && end.progress <= 0.65;
-  const edge = betweenWorlds ? (end.progress - start.progress) * 0.12 : 0;
+  const edge = betweenWorlds ? (end.progress - start.progress) * 0.20 : 0;
   const localT = smoothStep(start.progress + edge, end.progress - edge, p);
   const arc = betweenWorlds ? 4 * localT * (1 - localT) : 0;
 

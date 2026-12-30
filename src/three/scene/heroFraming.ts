@@ -11,21 +11,26 @@ interface HeroBounds {
   headerHeight: number;
   chapterRight?: number;
   aboutRight?: number;
+  orbit?: OrbitBounds;
 }
+
+interface OrbitBounds { left: number; top: number; width: number; height: number }
 
 /** The chapter cards change columns independently of the hero. Size the tilted
  * 2.15-unit orbits and their badges for the shallowest camera stop. */
 export function frameChapters(width: number, height: number, headerHeight: number,
-  chapterRight = width < 1024 ? width : width * .43, aboutRight = chapterRight) {
+  chapterRight = width < 1024 ? width : width * .43, aboutRight = chapterRight, orbit?: OrbitBounds) {
   const stacked = chapterRight > width * .7;
   const stackedAbout = aboutRight > width * .7;
   const halfStage = stacked ? width / 2 : Math.max(1, (width - chapterRight) / 2);
   const radius = Math.max(1, halfStage - Math.max(12, halfStage * .12));
   const halfHeight = Math.max(1, (.43 * height - headerHeight) / 2);
   return {
-    offsetX: stacked ? 0 : -chapterRight / 2,
-    offsetY: stacked ? height / 2 - headerHeight - halfHeight : height < 540 ? -headerHeight / 2 : 0,
-    scale: Math.min(1, 2.1 * radius / height, stacked ? 2.65 * Math.max(1, halfHeight - 10) / height : 1),
+    offsetX: orbit ? (width - orbit.width) / 2 - orbit.left : stacked ? 0 : -chapterRight / 2,
+    offsetY: orbit ? (height - orbit.height) / 2 - orbit.top :
+      stacked ? height / 2 - headerHeight - halfHeight : height < 540 ? -headerHeight / 2 : 0,
+    scale: orbit ? Math.min(1.12, 1.15 * orbit.width / height, 1.42 * orbit.height / height) :
+      Math.min(1, 2.1 * radius / height, stacked ? 2.65 * Math.max(1, halfHeight - 10) / height : 1),
     coreOffsetX: stackedAbout ? 0 : -aboutRight / 2,
     coreScale: Math.min(.9, .93 * (stackedAbout ? width : width - aboutRight) / height),
   };
@@ -80,7 +85,7 @@ export function frameHero(width: number, height: number, bounds: HeroBounds) {
 
   return {
     stacked, satellites,
-    chapters: frameChapters(width, height, headerHeight, bounds.chapterRight, bounds.aboutRight),
+    chapters: frameChapters(width, height, headerHeight, bounds.chapterRight, bounds.aboutRight, bounds.orbit),
     offsetX: width / 2 + origin.x * unit - centerX,
     offsetY: height / 2 - origin.y * unit - centerY,
     coreScale: coreRadius / (3.16 * unit),
