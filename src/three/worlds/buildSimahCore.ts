@@ -10,8 +10,7 @@ import {
 } from './neuralCoreGeometry';
 import { WorldSculptureHandle } from './types';
 
-// Swap the flattened emblem and the header mask on the same frame.
-export const CORE_MARK_HANDOFF = 0.68;
+import { homeMarkOpacity } from '../scene/heroFraming';
 
 interface NeuralFilamentRuntime {
   spec: NeuralStreamSpec;
@@ -32,6 +31,7 @@ function createCoreHairlineHaloMaterial(): THREE.ShaderMaterial {
       uColorGold: { value: new THREE.Color('#E5C158') },
       uColorViolet: { value: new THREE.Color('#b66bd6') },
       uTime: { value: 0 },
+      uOpacity: { value: 1 },
     },
     vertexShader: `
       varying vec3 vLocalPos;
@@ -44,6 +44,7 @@ function createCoreHairlineHaloMaterial(): THREE.ShaderMaterial {
       uniform vec3 uColorGold;
       uniform vec3 uColorViolet;
       uniform float uTime;
+      uniform float uOpacity;
       varying vec3 vLocalPos;
 
       void main() {
@@ -56,7 +57,7 @@ function createCoreHairlineHaloMaterial(): THREE.ShaderMaterial {
         float warmth = 0.4 + 0.2 * sin(angle - uTime * 0.05);
         vec3 tint = mix(uColorViolet, uColorGold, mix(warmth, 1.0, arc));
         float halo = exp(-dist * 50.0) * 0.12;
-        gl_FragColor = vec4(tint, (line + halo) * mix(0.32, 0.78, arc));
+        gl_FragColor = vec4(tint, (line + halo) * mix(0.32, 0.78, arc) * uOpacity);
         #include <colorspace_fragment>
       }
     `,
@@ -83,6 +84,7 @@ function createNeuralFilamentMaterial(
       uBaseColor: { value: new THREE.Color(spec.colorHex) },
       uPulseColor: { value: new THREE.Color(spec.pulseColorHex) },
       uTime: { value: 0 },
+      uOpacity: { value: 1 },
       uSpeed: { value: spec.pulseSpeed },
       uOffset: { value: spec.pulseOffset },
     },
@@ -101,6 +103,7 @@ function createNeuralFilamentMaterial(
       uniform vec3 uBaseColor;
       uniform vec3 uPulseColor;
       uniform float uTime;
+      uniform float uOpacity;
       uniform float uSpeed;
       uniform float uOffset;
 
@@ -130,7 +133,7 @@ function createNeuralFilamentMaterial(
         vec3 col = uBaseColor * (0.58 * breath) + uPulseColor * (pulse * 1.24);
         float alpha = clamp(0.24 * breath + pulse * 0.56, 0.0, 0.86);
 
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(col, alpha * uOpacity);
       }
     `,
     transparent: true,
@@ -234,6 +237,7 @@ export function buildSimahCore(
   bevel.color.set('#ffce72');
   bevel.emissive.set('#f49020');
   bevel.emissiveIntensity = 0.34;
+  face.transparent = bevel.transparent = true;
   disposableMaterials.push(face, bevel);
 
   // 1. Sleek, refined, chamfered central SIMAH calligraphic badge inside the crystal orb
@@ -467,6 +471,14 @@ export function buildSimahCore(
 
   updateNeuralStreams(0.35, 0);
 
+  // Shrink the small accents in place without touching shared world materials.
+  const accents = [...facetsGroup.children, ...meridianGroup.children.slice(1),
+    ...filaments.flatMap(f => [f.synapseBeadA, f.synapseBeadB])]
+    .map(mesh => ({mesh, scale: mesh.scale.clone()}));
+  const shellOpacity = materials.coreCrystalShell.opacity;
+  const glowOpacity = halo.material.opacity;
+  let lastDock = -1;
+
   return {
     id: 'core',
     group: root,
@@ -479,7 +491,21 @@ export function buildSimahCore(
     setLocale: () => {},
     update: (elapsed, delta, motionEnabled, _camera, dock = 0) => {
       const drift = 1 - THREE.MathUtils.smoothstep(dock, .25, .6);
-      floatGroup.visible = dock < CORE_MARK_HANDOFF;
+      if (dock !== lastDock) {
+        lastDock = dock;
+        const glass = 1 - THREE.MathUtils.smoothstep(dock, .1, .56);
+        const gold = 1 - homeMarkOpacity(dock);
+        floatGroup.visible = gold > 0;
+        face.opacity = bevel.opacity = gold;
+        halo.material.opacity = glowOpacity * glass;
+        materials.coreCrystalShell.opacity = shellOpacity * glass;
+        materials.coreFresnelGlass.uniforms.uOpacity.value = glass;
+        hairlineHaloMat.uniforms.uOpacity.value = glass;
+        for (const f of filaments) f.material.uniforms.uOpacity.value = glass;
+        for (const {mesh, scale} of accents) mesh.scale.copy(scale).multiplyScalar(glass);
+        neuralGroup.visible = facetsGroup.visible = meridianGroup.visible = glass > 0;
+        outerGlassMesh.visible = fresnelCoatMesh.visible = glass > 0;
+      }
       emblemGroup.position.y = .06 * drift;
       floatGroup.position.y = motionEnabled ? Math.sin(elapsed * .18) * .07 * drift : 0;
       emblemGroup.rotation.y = motionEnabled ? Math.sin(elapsed * .09) * .11 * drift : 0;

@@ -9,14 +9,15 @@ export type CursorMode =
   | 'text';
 
 interface SimahCrystalCursorProps {
+  studio?: boolean;
   /** True when hovering a 3D world monolith or orbiting service medallion */
-  isHoveringSculpture: boolean;
+  isHoveringSculpture?: boolean;
   /** True when hovering a 3D portfolio canvas in Selected Works */
-  isHoveringProject: boolean;
+  isHoveringProject?: boolean;
   /** True when WebGL viewport supports direct 3D orbiting drag (Hero / Inspect Mode) */
-  isOrbitableSpace: boolean;
+  isOrbitableSpace?: boolean;
   /** Explicit override to disable animations from app motion toggle */
-  motionEnabled: boolean;
+  motionEnabled?: boolean;
 }
 
 const INTERACTIVE_SELECTOR = [
@@ -34,59 +35,12 @@ const TEXT_INPUT_SELECTOR = [
   '[contenteditable="true"]',
 ].join(', ');
 
-// A tiny local surface avoids compiling an SVG gradient pipeline the first
-// time the pointer meets a link. Keep the original projected crystal faces.
-function drawCrystal(ctx: CanvasRenderingContext2D, angle: number, roll: number, active: boolean) {
-  const scale = ctx.canvas.width / 40;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.clearRect(0, 0, 40, 40);
-  ctx.translate(20, 20);
-  ctx.save();
-  ctx.rotate(angle);
-  ctx.translate(-13, 0);
-  ctx.lineWidth = .95;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = active ? '#fff1c8' : '#fff6ff';
-  const c = Math.cos(roll), s = Math.sin(roll);
-  const points = [[26,-11,0],[18,0,4],[26,11,0],[18,0,-4]].map(([x,v,w]) =>
-    ({x, y: v*c - w*s, z: v*s + w*c}));
-  const depth = (i: number) => points[i].z + points[(i+1)%4].z;
-  for (const i of [0,1,2,3].sort((a,b) => depth(a) - depth(b))) {
-    const a = points[i], b = points[(i+1)%4];
-    ctx.beginPath();
-    ctx.moveTo(0,0);
-    ctx.lineTo(a.x,a.y);
-    ctx.lineTo(b.x,b.y);
-    ctx.closePath();
-    const plum = i % 2 === 1;
-    const top = Math.min(0, a.y, b.y);
-    ctx.save();
-    ctx.translate(0, top);
-    ctx.scale(Math.max(a.x,b.x), Math.max(.01, Math.max(0,a.y,b.y) - top));
-    const fill = ctx.createLinearGradient(0, 0, plum ? .35 : .8, 1);
-    fill.addColorStop(0, plum ? '#fff4e1' : '#fff');
-    fill.addColorStop(plum ? .46 : .54, plum ? (active ? '#df9836' : '#ac369e') : '#f6dafa');
-    fill.addColorStop(1, plum ? '#421550' : (active ? '#ffcb65' : '#be69c8'));
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.restore();
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.beginPath();
-  ctx.arc(0, 0, 1.55, 0, Math.PI*2);
-  ctx.fillStyle = '#fff';
-  ctx.fill();
-  ctx.strokeStyle = '#481345';
-  ctx.lineWidth = .85;
-  ctx.stroke();
-}
-
 export function SimahCrystalCursor({
-  isHoveringSculpture,
-  isHoveringProject,
-  isOrbitableSpace,
-  motionEnabled,
+  studio = false,
+  isHoveringSculpture = false,
+  isHoveringProject = false,
+  isOrbitableSpace = false,
+  motionEnabled = true,
 }: SimahCrystalCursorProps) {
   const [finePointerSupported, setFinePointerSupported] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -99,13 +53,14 @@ export function SimahCrystalCursor({
   const [isDraggingCanvas, setIsDraggingCanvas] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const arrowRef = useRef<HTMLCanvasElement>(null);
+  const shapeRef = useRef<HTMLDivElement>(null);
+  const focusRef = useRef<Element | null>(null);
   const redraw = useRef<(() => void) | null>(null);
   const isOrbitableSpaceRef = useRef(isOrbitableSpace);
   isOrbitableSpaceRef.current = isOrbitableSpace;
 
   const pointerPos = useRef({ x: -100, y: -100 });
-  const facing = useRef(-1);
+
   const downOrigin = useRef<{ x: number; y: number; onCanvas: boolean } | null>(
     null,
   );
@@ -147,12 +102,6 @@ export function SimahCrystalCursor({
   const shouldShowCustom =
     finePointerSupported && visible && domState !== 'iframe' && resolvedMode !== 'text';
   const active = resolvedMode === 'interactive' || resolvedMode === 'sculpture' || resolvedMode === 'view';
-  const highlighted = useRef(active);
-  useEffect(() => {
-    highlighted.current = active;
-    redraw.current?.();
-  }, [active]);
-
   // Suppress native cursor only while custom cursor is actively engaged
   useEffect(() => {
     const rootEl = document.documentElement;
@@ -171,6 +120,9 @@ export function SimahCrystalCursor({
     if (!finePointerSupported) return;
 
     const classifyTarget = (target: EventTarget | null) => {
+      focusRef.current = studio && target instanceof Element
+        ? target.closest(INTERACTIVE_SELECTOR + ', select, [role="link"], [data-cursor="sculpture"], [data-cursor="view"]')
+        : null;
       if (!(target instanceof Element)) {
         setIsOverCanvas(false);
         setDomState('none');
@@ -179,7 +131,7 @@ export function SimahCrystalCursor({
 
       setIsOverCanvas(target instanceof HTMLCanvasElement);
 
-      if (target.tagName === 'IFRAME') {
+      if (target.tagName === 'IFRAME' || target.closest('dialog')) {
         setDomState('iframe');
         return;
       }
@@ -212,6 +164,7 @@ export function SimahCrystalCursor({
       pointerPos.current.y = e.clientY;
 
       setVisible(true);
+      redraw.current?.();
       classifyTarget(e.target);
 
       if (downOrigin.current) {
@@ -267,7 +220,9 @@ export function SimahCrystalCursor({
     const onScroll = () => {
       const { x, y } = pointerPos.current;
       if (x >= 0 && y >= 0) classifyTarget(document.elementFromPoint(x, y));
+      redraw.current?.();
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
@@ -285,83 +240,93 @@ export function SimahCrystalCursor({
       document.removeEventListener('mouseout', onWindowMouseOut);
       window.removeEventListener('blur', onBlur);
     };
-  }, [finePointerSupported]);
+  }, [finePointerSupported, studio]);
 
+  const animated = motionEnabled && !prefersReducedMotion;
   useEffect(() => {
     const root = rootRef.current;
-    const arrow = arrowRef.current;
-    if (!shouldShowCustom || !root || !arrow) return;
-    const animated = motionEnabled && !prefersReducedMotion;
-    // Prefer a CPU-backed 80–120 px cursor. Compiling a separate GPU
-    // gradient pipeline on first hover can block the main WebGL scene.
-    const context = arrow.getContext('2d', {willReadFrequently: true});
-    if (!context) {
-      setFinePointerSupported(false);
-      return;
-    }
-    const resolution = Math.round(40 * Math.min(3, Math.max(2, window.devicePixelRatio)));
-    if (arrow.width !== resolution) arrow.width = arrow.height = resolution;
+    const shape = shapeRef.current;
+    if (!shouldShowCustom || !root || !shape) return;
     let frame = 0, last = performance.now();
-    let { x, y } = pointerPos.current;
-    let bank = 0, pitch = 0, sweep = 0, spin = 0, direction = 0;
-    let cooldown = 0;
-    let heading = facing.current;
-    let turnOrigin = x;
-
-    function draw(now: number) {
-      frame = 0;
-      const dt = Math.min(50, Math.max(1, now - last));
-      last = now;
-      const dx = pointerPos.current.x - x;
-      const dy = pointerPos.current.y - y;
-      ({ x, y } = pointerPos.current);
-      root!.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
-      const follow = 1 - Math.exp(-dt / 65);
-      bank += (Math.tanh(dx / dt) * 0.72 - bank) * follow;
-      pitch += (Math.tanh(dy / dt) * 0.32 - pitch) * follow;
-      if (sweep * dx < 0) sweep = 0;
-      sweep = sweep * Math.exp(-dt / 120) + dx;
-      if (animated && now > cooldown && Math.abs(sweep) > 105 && Math.abs(dx) > dt) {
-        spin = now;
-        direction = Math.sign(dx);
-        cooldown = now + 760;
-        sweep = 0;
-      }
-      const t = direction ? Math.min(1, (now - spin) / 420) : 1;
-      const roll = animated ? bank + direction * 2 * Math.PI * t*t*(3-2*t) : 0;
-      // Require six pixels of reversal before changing direction.
-      if ((x - turnOrigin) * facing.current < -6) facing.current *= -1;
-      if ((x - turnOrigin) * facing.current > 0) turnOrigin = x;
-      heading += (facing.current - heading) * follow;
-      const angle = Math.PI / 2 + (animated ? heading * 1.05 + pitch : -1.05);
-      drawCrystal(context!, angle, roll, highlighted.current);
-      if (animated && (t < 1 || Math.abs(heading-facing.current)+Math.abs(bank)+Math.abs(pitch) > 0.001)) wake();
-    }
-    function wake() {
+    let {x, y} = pointerPos.current;
+    let angle = -Math.PI / 4, heading = angle, velocity = 0, speed = 0;
+    let cx = x, cy = y, halfWidth = 14, halfHeight = 14;
+    let spin = 0;
+    const wake = () => {
       if (!frame) frame = requestAnimationFrame(draw);
-    }
-    draw(last);
+    };
+    const draw = (now: number) => {
+      frame = 0;
+      const dt = Math.max(.001, Math.min(.05, (now - last) / 1000));
+      last = now;
+      const point = pointerPos.current;
+      const dx = point.x - x, dy = point.y - y;
+      x = point.x;
+      y = point.y;
+      root.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+      if (studio) {
+        const target = focusRef.current;
+        const rect = target?.isConnected ? target.getBoundingClientRect() : null;
+        const locked = rect && rect.width && rect.height && rect.width < innerWidth * .95 &&
+          rect.height < innerHeight * .85 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+        const tx = locked ? rect.left + rect.width / 2 : x;
+        const ty = locked ? rect.top + rect.height / 2 : y;
+        const w = locked ? rect.width / 2 + 5 : 14;
+        const h = locked ? rect.height / 2 + 5 : 14;
+        const ease = animated ? 1 - Math.exp(-26 * dt) : 1;
+        cx += (tx - cx) * ease;
+        cy += (ty - cy) * ease;
+        halfWidth += (w - halfWidth) * ease;
+        halfHeight += (h - halfHeight) * ease;
+        if (!animated) spin = 0;
+        else if (locked) spin *= 1 - ease;
+        else spin = (spin + dt * 45 + 135) % 90 - 45;
+        shape.style.transform = 'translate3d(' + (cx-x) + 'px,' + (cy-y) + 'px,0) rotate(' + spin + 'deg)';
+        shape.style.setProperty('--rx', halfWidth + 'px');
+        shape.style.setProperty('--ry', halfHeight + 'px');
+        shape.toggleAttribute('data-locked', Boolean(locked));
+        if (animated) wake();
+        return;
+      }
+      if (!animated) return;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= 1) heading = Math.atan2(dx, -dy);
+      // Use the shortest arc across the -π/π boundary and a damped angular spring.
+      const diff = Math.atan2(Math.sin(heading-angle), Math.cos(heading-angle));
+      const decay = Math.exp(-32 * dt);
+      const impulse = velocity - 32 * diff;
+      angle += diff + (-diff + impulse * dt) * decay;
+      velocity = (velocity - 32 * impulse * dt) * decay;
+      speed += (Math.min(1, distance / (dt * 1300)) - speed) * (1 - Math.exp(-19 * dt));
+      shape.style.transform = 'rotate(' + angle + 'rad) translateY(' + (speed * 2) + 'px) scale(' + (1-speed*.09) + ',' + (1+speed*.15) + ')';
+      if (Math.abs(diff) + Math.abs(velocity) + speed > .002) wake();
+    };
     redraw.current = wake;
-    window.addEventListener('pointermove', wake, { passive: true });
+    draw(last);
     return () => {
-      window.removeEventListener('pointermove', wake);
       redraw.current = null;
       cancelAnimationFrame(frame);
     };
-  }, [shouldShowCustom, motionEnabled, prefersReducedMotion]);
+  }, [shouldShowCustom, animated, studio]);
 
   if (!finePointerSupported) return null;
-  const animated = motionEnabled && !prefersReducedMotion;
   return (
     <div ref={rootRef} data-testid="simah-crystal-cursor" data-cursor-mode={resolvedMode}
-      aria-hidden="true" className="pointer-events-none fixed top-0 left-0 z-[120] select-none"
-      style={{ visibility: shouldShowCustom ? 'visible' : 'hidden' }}>
-      <canvas ref={arrowRef} style={{
-        position: 'absolute', top: -20, left: -20, width: 40, height: 40,
-        transform: 'scale(' + (animated && isPointerDown ? 0.82 : animated && active ? 1.13 : 1) + ')',
-        transition: animated ? 'transform 135ms ease-out' : 'none',
-        filter: active ? 'drop-shadow(0 1px 4px #d8a234aa)' : 'drop-shadow(0 2px 2px #200629aa)',
-      }}/>
+      data-style={studio ? 'target' : 'directional'} aria-hidden="true"
+      className="simah-pointer pointer-events-none fixed top-0 left-0 select-none"
+      style={{ visibility: shouldShowCustom ? 'visible' : 'hidden', color: active ? '#f6cf78' : '#fff9f0' }}>
+      <div ref={shapeRef} className="pointer-shape">
+        {studio ? [0,1,2,3].map(i => <i key={i}/>) : (
+          <svg viewBox="0 0 28 32" width="26" height="30" style={{
+            transform: animated ? 'scale(' + (isPointerDown ? .83 : active ? 1.12 : 1) + ')' : undefined,
+            transition: animated ? 'transform .15s ease-out' : undefined,
+          }}>
+            <path d="M13 2Q14 0 15 2L26 28Q26.6 30 24.5 29L14 23 3.5 29Q1.4 30 2 28Z" fill="currentColor" stroke="#29152f" strokeWidth="1.1"/>
+            <path d="M14 4L24 27 14 21.5Z" fill="#622453" opacity=".24"/>
+          </svg>
+        )}
+      </div>
+      {studio && <b style={{ transform: isPointerDown ? 'scale(.65)' : undefined }}/>}
     </div>
   );
 }

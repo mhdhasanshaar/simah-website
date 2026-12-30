@@ -174,6 +174,19 @@ textarea:focus-visible {
   body:has(dialog[open]) [data-testid=simah-crystal-cursor] {display:none}
 }
 
+.simah-pointer {z-index:2147483646;width:0;height:0;direction:ltr}
+.pointer-shape {position:absolute;width:0;height:0;transform:rotate(-45deg)}
+.pointer-shape svg {position:absolute;left:-13px;top:-15px;filter:drop-shadow(0 2px 3px #13052388)}
+.simah-pointer b {position:absolute;inset:-2.5px;width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 4px #180c21}
+.pointer-shape i {
+  position:absolute;width:10px;height:10px;border:solid currentColor;border-width:2px 0 0 2px;
+  border-top-left-radius:2px;filter:drop-shadow(0 1px 2px #160826aa);
+  left:calc(-1 * var(--rx));top:calc(-1 * var(--ry));
+}
+.pointer-shape[data-locked] i {color:#f6cf78}
+.pointer-shape i:nth-child(2) {left:calc(var(--rx) - 10px);rotate:90deg}
+.pointer-shape i:nth-child(3) {left:calc(var(--rx) - 10px);top:calc(var(--ry) - 10px);rotate:180deg}
+.pointer-shape i:nth-child(4) {top:calc(var(--ry) - 10px);rotate:270deg}
 @keyframes simahOrbitSpin {
   from {
     transform: rotate(0deg);

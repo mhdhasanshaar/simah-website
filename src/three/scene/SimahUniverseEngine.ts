@@ -30,9 +30,9 @@ import {
   buildAllDivisionWorlds,
   buildEnergyConduits,
 } from '../worlds/buildDivisionWorlds';
-import { buildSimahCore, CORE_MARK_HANDOFF } from '../worlds/buildSimahCore';
+import { buildSimahCore } from '../worlds/buildSimahCore';
 import { buildSceneStars } from '../worlds/buildUniverseParticles';
-import { dockProgress, frameHero, HERO_FOV } from './heroFraming';
+import { dockProgress, frameHero, HERO_FOV, homeMarkOpacity } from './heroFraming';
 import { createSpectralFloor, FLOOR_Y } from './spectralFloor';
 import { WorldFlight } from './worldFlight';
 import {
@@ -1099,7 +1099,8 @@ export class SimahUniverseEngine {
     } else {
       // A single wheel flick can cover the entire approach. Limit the speed of the handoff.
       const next = THREE.MathUtils.damp(this.sceneDock, target, 10, dt);
-      this.sceneDock += THREE.MathUtils.clamp(next - this.sceneDock, -2.6 * dt, 2.6 * dt);
+      const step = this.latestScrollRig?.world ? 2.6 * dt : Math.min(.075, 1.65 * dt);
+      this.sceneDock += THREE.MathUtils.clamp(next - this.sceneDock, -step, step);
     }
     const opacity = 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, .6);
     this.materials.stageFloor.opacity = opacity;
@@ -1115,7 +1116,7 @@ export class SimahUniverseEngine {
     group.rotation.set(0, rotationY, 0);
     if (!link || !mark) return;
     if (world.id === 'core') {
-      const visible = t >= CORE_MARK_HANDOFF ? '1' : '0';
+      const visible = String(homeMarkOpacity(t));
       if (mark.style.getPropertyValue('--home-mark-visible') !== visible) {
         mark.style.setProperty('--home-mark-visible', visible);
       }
@@ -1140,7 +1141,11 @@ export class SimahUniverseEngine {
     const endWidth = Math.max(1, mark.offsetWidth * world.inkWidthRatio);
     const logoWidth = THREE.MathUtils.lerp(startWidth, endWidth, shrink);
     position.applyMatrix4(this.camera.projectionMatrix);
-    const dx = ((position.x + 1) * width * .5 - endX) * (1 - travel);
+    // On a portrait screen the departing studio can leave the core outside
+    // the left edge. Bring it into view before the white mark fades in.
+    const center = world.id === 'core'
+      ? THREE.MathUtils.smoothstep(height / width, 1, 1.6) * THREE.MathUtils.smoothstep(t, 0, .28) : 0;
+    const dx = ((position.x * (1 - center) + 1) * width * .5 - endX) * (1 - travel);
     const dy = ((1 - position.y) * height * .5 - endY) * (1 - rise);
     position.x = (endX + dx) * 2 / width - 1;
     position.y = 1 - (endY + dy) * 2 / height;
@@ -1209,7 +1214,7 @@ export class SimahUniverseEngine {
     const orbitReveal = Math.max(.0001, THREE.MathUtils.smootherstep(elapsed, 1130, 1740));
     const selected = this.inspectModeEnabled ? undefined : this.latestScrollRig?.world;
     const focus = this.flight.advance(selected ?? null, dt, this.motionEnabled);
-    const dockFade = 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, .66);
+    const dockFade = 1 - THREE.MathUtils.smoothstep(this.sceneDock, 0, selected ? .66 : .32);
     // Clear distant logos before the first orbit passes beneath the heading.
     const closeUp = THREE.MathUtils.smoothstep(this.chapterBlend, 0, .8);
     let aligned: DivisionId | null = null;

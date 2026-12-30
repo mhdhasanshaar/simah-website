@@ -172,6 +172,7 @@ function createOpticalCrystalRimShader(options: {
       uRimStrength: { value: options.rimStrength },
       uFresnelPower: { value: options.fresnelPower },
       uTime: { value: 0 },
+      uOpacity: { value: 1 },
     },
     vertexShader: `
       varying vec3 vWorldNormal;
@@ -191,6 +192,7 @@ function createOpticalCrystalRimShader(options: {
       uniform float uRimStrength;
       uniform float uFresnelPower;
       uniform float uTime;
+      uniform float uOpacity;
 
       varying vec3 vWorldNormal;
       varying vec3 vWorldPos;
@@ -230,7 +232,7 @@ function createOpticalCrystalRimShader(options: {
           0.56
         );
 
-        gl_FragColor = vec4(col, alpha);
+        gl_FragColor = vec4(col, alpha * uOpacity);
         #include <colorspace_fragment>
       }
     `,

@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import {photoGalleryPage} from './config/pages';
 import {StudioPhotos} from './components/StudioPhotos';
+import {SimahCrystalCursor} from './components/SimahCrystalCursor';
 
 // Preserve bookmarked links from the former service catalog.
 const previous = sitePath().match(/^\/services\/(training|podcast)(?:\/|$)/);
@@ -16,4 +17,4 @@ if (sitePath() === '/') {
 }
 const gallery = sitePath().replace(/\/+$/, '')+'/' === photoGalleryPage.path;
 if(gallery) document.title=photoGalleryPage.title;
-createRoot(document.getElementById('root')!).render(gallery ? <StudioPhotos/> : <App />);
+createRoot(document.getElementById('root')!).render(gallery ? <><StudioPhotos/><SimahCrystalCursor/></> : <App />);

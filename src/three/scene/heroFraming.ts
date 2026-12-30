@@ -93,6 +93,11 @@ export function frameHero(width: number, height: number, bounds: HeroBounds) {
   };
 }
 
+// Both renderers sample the same eased scroll position in either direction.
+export function homeMarkOpacity(dock: number) {
+  return MathUtils.smoothstep(dock, .28, .71);
+}
+
 /** On a split screen, rise on the empty side before travelling along the
  * header. Stacked heroes and the agency's right-hand stage have a clear path. */
 export function dockProgress(t: number, crossCopy: boolean) {

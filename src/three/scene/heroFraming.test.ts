@@ -5,7 +5,7 @@ import { getWorldSpec, UNIVERSE_CAMERA_PRESET } from '../../config/universeData'
 import {
   agencyStageAtScroll, evaluateScrollCameraRig, homeScrollStops, nearestWorldStop, progressAtScroll, WORLD_ROUTE,
 } from '../../config/scrollChoreography';
-import { dockProgress, frameChapters, frameHero, HERO_FOV } from './heroFraming';
+import { dockProgress, frameChapters, frameHero, HERO_FOV, homeMarkOpacity } from './heroFraming';
 import { WorldFlight } from './worldFlight';
 
 test('the projected home constellation stays between the header and the copy after resize', () => {
@@ -94,6 +94,16 @@ test('the agency mark crosses the stage before docking, even during an early scr
   }
   assert.equal(agencyStageAtScroll(0, 0, 844), 0);
   assert.equal(agencyStageAtScroll(0, 1180, 0), 0);
+});
+
+test('the white home mark fades in continuously before the 3D scene retires', () => {
+  assert.equal(homeMarkOpacity(0), 0);
+  assert.equal(homeMarkOpacity(.75), 1);
+  assert.ok(Math.abs(homeMarkOpacity(.495) - .5) < .001);
+  for (let i = 1; i <= 100; i++) {
+    const change = homeMarkOpacity(i / 100) - homeMarkOpacity((i - 1) / 100);
+    assert.ok(change >= 0 && change < .04);
+  }
 });
 
 test('a split-screen mark clears the headline before crossing into the header', () => {
