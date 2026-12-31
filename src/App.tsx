@@ -111,7 +111,7 @@ const Director = lazy(() => import('./director/Director'));
 
 export default function App() {
   if (pageFor(sitePath()) === directorPage) {
-    return <Suspense fallback={<p role="status" className="p-8 text-center">جارٍ تجهيز الاستوديو…</p>}><Director /><SimahCrystalCursor /></Suspense>;
+    return <Suspense fallback={<p role="status" className="p-8 text-center">جارٍ تجهيز الاستوديو…</p>}><Director /></Suspense>;
   }
   return <Site />;
 }

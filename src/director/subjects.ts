@@ -15,19 +15,20 @@ function sculpt(parent:T.Group) {
     return m;
   }
   function box(mat:T.Material, pos:Point, size:Point, bevel=.015) {
-    return mesh(new RoundedBoxGeometry(...size, 3, bevel), mat, pos);
+    return mesh(new RoundedBoxGeometry(...size, bevel>=.05?2:1, bevel), mat, pos);
   }
   function oval(mat:T.Material, pos:Point, size:Point) {
-    const m = mesh(new T.SphereGeometry(1,32,20), mat, pos);
+    const hero=Math.max(...size)>.14;
+    const m = mesh(new T.SphereGeometry(1,hero?24:16,hero?16:10), mat, pos);
     m.scale.set(...size);
     return m;
   }
   function column(mat:T.Material, y:number, radius:number, height:number, bottom=radius) {
-    return mesh(new T.CylinderGeometry(radius, bottom, height, 96), mat, [0,y,0]);
+    return mesh(new T.CylinderGeometry(radius, bottom, height, radius>.4?64:40), mat, [0,y,0]);
   }
   function rod(mat:T.Material, a:Point, b:Point, r:number, end=r) {
     const start = new T.Vector3(...a), delta = new T.Vector3(...b).sub(start);
-    const m = mesh(new T.CylinderGeometry(end, r, delta.length(), 24), mat,
+    const m = mesh(new T.CylinderGeometry(end, r, delta.length(), r>.07?16:12), mat,
       start.addScaledVector(delta,.5).toArray());
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
     return m;
@@ -192,8 +193,8 @@ function model(seated=false) {
   const face=sculpt(head);
   const blush=finish('#9c533c'), eyes=finish('#fff2d8'), iris=finish('#512c20');
   face.oval(skin,[0,.02,0],[.165,.201,.158]);
-  face.oval(hair,[0,-.074,.028],[.148,.151,.137]);
-  face.oval(skin,[0,-.019,.044],[.145,.147,.132]);
+  face.oval(hair,[0,-.093,.019],[.143,.124,.133]);
+  face.oval(skin,[0,-.019,.044],[.145,.161,.132]);
   face.oval(skin,[0,-.037,.169],[.021,.045,.02]);
   face.oval(skin,[0,-.064,.18],[.03,.019,.02]);
   face.oval(blush,[0,-.118,.144],[.043,.009,.01]);
